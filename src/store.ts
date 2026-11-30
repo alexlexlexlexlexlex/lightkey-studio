@@ -1,0 +1,335 @@
+import * as THREE from 'three'
+import { create } from 'zustand'
+import type { FileUnit, Part } from './lib/model'
+import type { RenderStyle } from './lib/display'
+import type { MaterialJSON } from './lib/nodes'
+
+export type EnvId = 'studio-light' | 'studio-dark' | 'outdoor' | 'custom'
+export type ToneMap = 'aces' | 'agx' | 'neutral'
+export type RightTab = 'scene' | 'tech' | 'annotate' | 'camera' | 'light' | 'export'
+export type ExplodeMode = 'y' | 'radial' | 'x' | 'z'
+export type SectionAxis = 'x' | 'y' | 'z'
+export type SectionFill = 'part' | 'hatch' | 'solid'
+export type Aspect = 'view' | '16:9' | '4:3' | '1:1' | '4:5' | '9:16' | 'a4'
+export type VideoFormat = 'mp4' | 'webm' | 'png'
+
+export const ASPECTS: { id: Aspect; label: string; ratio: number | null }[] = [
+  { id: 'view', label: 'Vue', ratio: null },
+  { id: '16:9', label: '16:9', ratio: 16 / 9 },
+  { id: '4:3', label: '4:3', ratio: 4 / 3 },
+  { id: '1:1', label: '1:1', ratio: 1 },
+  { id: '4:5', label: '4:5', ratio: 4 / 5 },
+  { id: '9:16', label: '9:16', ratio: 9 / 16 },
+  { id: 'a4', label: 'A4', ratio: 1 / Math.SQRT2 },
+]
+
+export interface CameraView {
+  id: string
+  name: string
+  position: [number, number, number]
+  target: [number, number, number]
+  fov: number
+}
+
+export interface ExplodeSettings {
+  amount: number // 0..1, what the animation drives
+  strength: number // spacing multiplier
+  mode: ExplodeMode
+  level: number // 0 = every mesh, n = hierarchy depth n
+}
+
+export interface SectionSettings {
+  enabled: boolean
+  axis: SectionAxis
+  position: number // 0..1 across the model's rest bounding box
+  flip: boolean
+  fill: SectionFill
+  fillColor: string
+}
+
+export interface VideoSettings {
+  duration: number
+  fps: number
+  quality: number // short edge in px
+  format: VideoFormat
+  rotate: boolean
+  degrees: number
+  lightFollowsCamera: boolean
+  explode: 'none' | 'out' | 'outback'
+  sectionSweep: boolean
+}
+
+export const ENVIRONMENTS: { id: Exclude<EnvId, 'custom'>; name: string; hint: string; preview: string }[] = [
+  {
+    id: 'studio-light',
+    name: 'Studio clair',
+    hint: 'Softbox zénithale, bandes latérales',
+    preview: 'radial-gradient(ellipse at 50% 0%, #ffffff 0 18%, #d4d4d8 45%, #a1a1aa 100%)',
+  },
+  {
+    id: 'studio-dark',
+    name: 'Studio sombre',
+    hint: 'Fond noir, éclairage en strip',
+    preview:
+      'linear-gradient(90deg, transparent 0 12%, rgba(255,255,255,.85) 13% 16%, transparent 17% 83%, rgba(255,255,255,.85) 84% 87%, transparent 88%), radial-gradient(ellipse at 50% 0%, #52525b 0 15%, #09090b 60%)',
+  },
+  {
+    id: 'outdoor',
+    name: 'Extérieur',
+    hint: 'HDRI parc ensoleillé',
+    preview: 'linear-gradient(180deg, #7dd3fc 0%, #bae6fd 45%, #a3b18a 55%, #4d6b3c 100%)',
+  },
+]
+
+/** A point glued to a part: stable node index + local coordinates (follows the exploded view). */
+export interface Anchor {
+  node: number
+  p: [number, number, number]
+  n: [number, number, number]
+}
+export interface Annotation {
+  id: string
+  anchor: Anchor
+  text: string
+}
+export interface Measure {
+  id: string
+  a: Anchor
+  b: Anchor
+}
+export interface AnnotationStyle {
+  mode: 'labels' | 'numbers'
+  legend: boolean
+  legendPos: 'bl' | 'br' | 'tl' | 'tr'
+  theme: 'dark' | 'light'
+  size: number
+}
+export interface DimSettings {
+  show: boolean
+  height: boolean
+  width: boolean
+  depth: boolean
+  unit: 'mm' | 'cm' | 'm'
+}
+export interface ScaleFigureSettings {
+  show: boolean
+  height: number // mm
+  side: 'left' | 'right'
+}
+export interface Variant {
+  id: string
+  name: string
+  nodes: { i: number; material?: MaterialJSON; hidden?: boolean }[]
+}
+export interface Flow {
+  id: string
+  name: string
+  points: Anchor[]
+  color: string
+  speed: number
+  diameter: number // mm
+  through: boolean // drawn on top of the parts
+  drip: boolean
+}
+export interface BoardSettings {
+  title: string
+  subtitle: string
+  author: string
+  exploded: boolean
+  section: boolean
+  mainView: string // '' = current view, else a saved view id
+}
+export type Interaction = 'select' | 'annotate' | 'measure' | 'flow'
+
+export interface ExportProgress {
+  label: string
+  done: number
+  total: number
+}
+
+export interface State {
+  model: THREE.Object3D | null
+  modelName: string
+  parts: Part[]
+  triangles: number
+  selectedId: string | null
+  hoveredId: string | null
+  dropTargetId: string | null
+  /** bumped after a material / per-part setting is mutated so panels re-read it */
+  matVersion: number
+  loading: boolean
+  rightTab: RightTab
+  toast: { kind: 'info' | 'error'; text: string } | null
+
+  envId: EnvId
+  customHdr: THREE.Texture | null
+  customHdrName: string
+  envIntensity: number
+  envRotation: number // degrees
+  showEnvBackground: boolean
+  bgColor: string
+  bgBlur: number
+  groundShadow: boolean
+  toneMapping: ToneMap
+
+  explode: ExplodeSettings
+  section: SectionSettings
+  renderStyle: RenderStyle
+  xrayOpacity: number
+  lineWidth: number
+
+  fileUnit: FileUnit
+  upAxis: 'y' | 'z'
+  dims: DimSettings
+  measures: Measure[]
+  annotations: Annotation[]
+  annotStyle: AnnotationStyle
+  scaleFigure: ScaleFigureSettings
+  interaction: Interaction
+  pendingMeasure: Anchor | null
+  variants: Variant[]
+  flows: Flow[]
+  flowEditId: string | null
+  flowCentered: boolean
+  board: BoardSettings
+
+  focal: number // mm (35 mm equivalent)
+  views: CameraView[]
+
+  aspect: Aspect
+  imageSize: number // long edge in px
+  transparentCapture: boolean
+  video: VideoSettings
+  exporting: ExportProgress | null
+  viewportSize: { w: number; h: number }
+
+  set: (partial: Partial<State>) => void
+  setExplode: (p: Partial<ExplodeSettings>) => void
+  setSection: (p: Partial<SectionSettings>) => void
+  setVideo: (p: Partial<VideoSettings>) => void
+  setModel: (model: THREE.Object3D, name: string, parts: Part[]) => void
+  bump: () => void
+  notify: (kind: 'info' | 'error', text: string) => void
+}
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+
+export const DEFAULT_EXPLODE: ExplodeSettings = { amount: 0, strength: 1, mode: 'y', level: 0 }
+export const DEFAULT_SECTION: SectionSettings = {
+  enabled: false,
+  axis: 'z',
+  position: 0.5,
+  flip: false,
+  fill: 'part',
+  fillColor: '#e11d48',
+}
+export const DEFAULT_VIDEO: VideoSettings = {
+  duration: 8,
+  fps: 30,
+  quality: 1080,
+  format: 'mp4',
+  rotate: true,
+  degrees: 360,
+  lightFollowsCamera: true,
+  explode: 'outback',
+  sectionSweep: false,
+}
+
+export const useStore = create<State>((set) => ({
+  model: null,
+  modelName: '',
+  parts: [],
+  triangles: 0,
+  selectedId: null,
+  hoveredId: null,
+  dropTargetId: null,
+  matVersion: 0,
+  loading: false,
+  rightTab: 'scene',
+  toast: null,
+
+  envId: 'studio-light',
+  customHdr: null,
+  customHdrName: '',
+  envIntensity: 1,
+  envRotation: 0,
+  showEnvBackground: true,
+  bgColor: '#1c1c20',
+  bgBlur: 0.4,
+  groundShadow: true,
+  toneMapping: 'agx',
+
+  explode: DEFAULT_EXPLODE,
+  section: DEFAULT_SECTION,
+  renderStyle: 'real',
+  xrayOpacity: 0.18,
+  lineWidth: 1.5,
+
+  fileUnit: 'm',
+  upAxis: 'y',
+  dims: { show: false, height: true, width: true, depth: true, unit: 'mm' },
+  measures: [],
+  annotations: [],
+  annotStyle: { mode: 'labels', legend: false, legendPos: 'bl', theme: 'dark', size: 1 },
+  scaleFigure: { show: false, height: 1750, side: 'right' },
+  interaction: 'select',
+  pendingMeasure: null,
+  variants: [],
+  flows: [],
+  flowEditId: null,
+  flowCentered: true,
+  board: { title: '', subtitle: '', author: '', exploded: true, section: true, mainView: '' },
+
+  focal: 50,
+  views: [],
+
+  aspect: 'view',
+  imageSize: 3840,
+  transparentCapture: false,
+  video: DEFAULT_VIDEO,
+  exporting: null,
+  viewportSize: { w: 0, h: 0 },
+
+  set: (partial) => set(partial),
+  setExplode: (p) => set((s) => ({ explode: { ...s.explode, ...p } })),
+  setSection: (p) => set((s) => ({ section: { ...s.section, ...p } })),
+  setVideo: (p) => set((s) => ({ video: { ...s.video, ...p } })),
+  setModel: (model, modelName, parts) => {
+    let triangles = 0
+    for (const p of parts) {
+      const g = p.mesh.geometry
+      triangles += (g.index ? g.index.count : (g.attributes.position?.count ?? 0)) / 3
+    }
+    set({ model, modelName, parts, triangles: Math.round(triangles), selectedId: null, hoveredId: null })
+  },
+  bump: () => set((s) => ({ matVersion: s.matVersion + 1 })),
+  notify: (kind, text) => {
+    clearTimeout(toastTimer)
+    set({ toast: { kind, text } })
+    toastTimer = setTimeout(() => set({ toast: null }), kind === 'error' ? 6000 : 3000)
+  },
+}))
+
+/** Imperative hooks registered by components living inside the <Canvas>. */
+export const viewportApi: {
+  ctx?: {
+    gl: THREE.WebGLRenderer
+    scene: THREE.Scene
+    camera: THREE.PerspectiveCamera
+    controls: import('three-stdlib').OrbitControls | null
+    setFrameloop: (f: 'always' | 'demand' | 'never') => void
+  }
+  pickAt?: (clientX: number, clientY: number) => Part | null
+  /** on-screen 2D overlay (annotations, dimensions) */
+  overlay?: HTMLCanvasElement | null
+  /** extra objects to include when framing (human scale figure) */
+  frameExtras?: THREE.Object3D[]
+  frame?: (dir?: THREE.Vector3) => void
+  goTo?: (position: THREE.Vector3, target: THREE.Vector3, fov?: number, instant?: boolean) => void
+  /** camera to restore instead of auto-framing the next loaded model (project restore) */
+  pendingCamera?: { position: THREE.Vector3; target: THREE.Vector3; fov: number }
+} = {}
+
+/** 35 mm full-frame equivalent: vertical FOV for a 24 mm sensor height */
+export const focalToFov = (mm: number) => THREE.MathUtils.radToDeg(2 * Math.atan(12 / mm))
+export const fovToFocal = (fov: number) => 12 / Math.tan(THREE.MathUtils.degToRad(fov) / 2)

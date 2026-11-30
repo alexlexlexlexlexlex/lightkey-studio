@@ -1,0 +1,95 @@
+# Guide d'utilisation
+
+Ce guide parcourt l'interface de gauche à droite : bibliothèque, vue 3D, puis les six onglets du
+panneau de droite.
+
+## 1. Importer un modèle
+
+Glissez un fichier dans la vue 3D ou utilisez **Ouvrir / importer…**.
+
+| Logiciel | Export conseillé |
+|----------|------------------|
+| Fusion 360 | Fichier → Exporter → **STEP** |
+| SolidWorks | Enregistrer sous → **STEP AP214** (garde les couleurs) |
+| Onshape, Inventor, FreeCAD… | STEP |
+| Blender, SketchUp… | glTF binaire (**.glb**) |
+
+Le STEP conserve l'arborescence de l'assemblage et les noms des composants : c'est ce qui permet
+l'éclaté par sous-ensemble et des annotations bien nommées.
+
+Dans **Scène → Modèle**, vérifiez une fois :
+- **Unité du fichier** : les dimensions affichées doivent correspondre à la réalité.
+- **Axe vertical** : si le modèle arrive couché, choisissez « Z vers le haut ».
+
+Vous pouvez aussi déposer une HDRI (`.hdr`, `.exr`) ou un projet `.lumiere`.
+
+## 2. Matériaux
+
+- Cliquez une pièce dans la vue (ou dans la liste **Scène → Pièces**), puis un matériau de la
+  bibliothèque. Vous pouvez aussi **glisser** un matériau directement sur une pièce.
+- Le bouton **Tout** (au survol d'un matériau) l'applique à toutes les pièces.
+- Dans **Scène → Matériau** : couleur, rugosité, métallique, et en « Avancé » transmission, indice de
+  réfraction et vernis. Le champ **RAL** accepte un code (ex. `7016`) et applique la teinte.
+- **Réinitialiser** revient au matériau d'origine du fichier.
+- La pastille ● devant chaque pièce la masque ou l'affiche.
+
+## 3. Lumière et caméra
+
+- **Environnements** (bibliothèque) : studio clair, studio sombre, extérieur, ou votre HDRI.
+- **Lumière** : intensité, rotation, fond (environnement flouté ou couleur unie), ombre au sol.
+- **Caméra** : vues prédéfinies (3/4, face, profils, dessus…), focale de 15 mm à **Ortho**
+  (lignes parallèles, idéal pour les élévations et les coupes), vues enregistrées et renommables.
+- Raccourcis : **F** recadre, **Échap** désélectionne ou termine un mode de placement.
+
+## 4. Technique : éclaté, coupe, styles
+
+- **Vue éclatée** : curseur de 0 à 100 %, direction (verticale, radiale, axe X ou Z), écartement,
+  et « Éclater par » pièce ou par sous-ensemble.
+- **Pièce sélectionnée** : décalage supplémentaire X/Y/Z, pièce fixe, rayons X, masquer, et son
+  comportement dans la coupe (tranche pleine, sans remplissage, ou non coupée).
+- **Coupe** : plan X, Y ou Z, position, côté conservé, remplissage (couleur de la pièce, hachures,
+  couleur unie).
+- **Style de rendu** : Réaliste, Argile, Illustration (contours), Trait (dessin noir sur fond blanc).
+
+## 5. Annoter
+
+- **Annotations** : « + Placer » puis cliquez sur les pièces. Chaque clic crée une bulle numérotée,
+  renommable et réordonnable. Mode « bulle + texte » ou « bulles numérotées » avec **nomenclature**.
+- **Cotes** : encombrement (hauteur, largeur, profondeur) et cotes libres entre deux points. Les
+  cotes sont masquées en vue éclatée.
+- **Flux de fluide** : « + Nouveau flux », puis cliquez les points du parcours dans l'ordre
+  (entrée → sortie). L'option « Placer les points au cœur des tuyaux » centre automatiquement chaque
+  point dans le conduit cliqué. Réglez couleur, diamètre, vitesse, sens et goutte-à-goutte.
+  Astuce : utilisez la coupe ou les rayons X pour atteindre les conduits internes.
+- **Échelle humaine** : silhouette à taille réelle à côté du produit.
+
+## 6. Variantes
+
+Dans **Scène → Variantes**, « + Enregistrer l'état actuel » mémorise les matériaux et les pièces
+visibles. ▶ applique une variante ; « Exporter les variantes » produit un PNG par variante dans un zip.
+
+## 7. Exporter
+
+Onglet **Export** :
+- **Cadrage** : 16:9, 4:3, 1:1, 4:5, 9:16, A4 ou la vue entière ; le cadre s'affiche dans la vue.
+- **Image PNG** jusqu'en 8K, fond transparent possible.
+- **Vidéo** : rotation, décomposition (ouverture ou aller-retour), balayage de coupe ; MP4, WebM ou
+  séquence PNG ; bouton **Aperçu** pour vérifier avant l'export.
+- **Planche A3 (PDF)** : titre, sous-titre, auteur, vue principale ; éclaté et coupe en option.
+- **Visionneuse web** : un fichier `.html` unique à envoyer à un client.
+- **GLB** : l'état affiché, en mètres réels, pour Twinmotion, Unreal ou Blender.
+
+Les annotations, cotes, flux et la silhouette apparaissent dans les images, vidéos et planches ; le
+contour de sélection et l'interface n'y apparaissent jamais.
+
+## 8. Projets et sauvegarde
+
+- **Enregistrer** crée un fichier `.lumiere` (modèle, matériaux, vues, annotations, réglages).
+- Le travail est aussi **sauvegardé automatiquement** dans le navigateur et restauré à l'ouverture.
+- `?demo` à la fin de l'adresse ouvre une session isolée avec le modèle de démonstration.
+
+## Limites connues
+
+- Avec un fond transparent, le verre peut paraître laiteux à l'export.
+- L'environnement « Extérieur », le décodeur Draco et la visionneuse exportée ont besoin d'internet.
+- Les très gros assemblages (plusieurs millions de triangles) ralentissent les styles à contours.

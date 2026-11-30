@@ -1,0 +1,781 @@
+import * as THREE from 'three'
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Canvas, createPortal, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { ContactShadows, Environment, Lightformer, OrbitControls, Outlines } from '@react-three/drei'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
+import { focalToFov, fovToFocal, useStore, viewportApi } from '../store'
+import { applyPresetToPart, importFiles } from '../lib/actions'
+import { PRESET_BY_ID, type PresetId } from '../lib/materials'
+import { applyExplode, buildUnits } from '../lib/explode'
+import { attachScene, HELPER_LAYER, partSectionMode, plane, setHatchScale, syncSection, updatePlane } from '../lib/section'
+import { cancelExport, cropRect } from '../lib/render'
+import { scheduleAutosave } from '../lib/project'
+import { applyDisplay, setLineResolution, setLineWidth } from '../lib/display'
+import { drawOverlay, realScale, visibleBox } from '../lib/overlay'
+import { nodeIndex } from '../lib/nodes'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import type { Anchor, Flow } from '../store'
+import { centreInPart, flowClock, flowGeometry, flowMaterial, flowPoints } from '../lib/flows'
+
+export const MATERIAL_MIME = 'application/x-lumiere-material'
+
+export default function Viewport() {
+  const [fileDrag, setFileDrag] = useState(false)
+  const loading = useStore((s) => s.loading)
+  const hovered = useStore((s) => s.parts.find((p) => p.id === s.hoveredId)?.name)
+  const dropTarget = useStore((s) => s.parts.find((p) => p.id === s.dropTargetId)?.name)
+  const set = useStore((s) => s.set)
+  const ref = useRef<HTMLDivElement>(null)
+
+  const onDragOver = (e: React.DragEvent) => {
+    const types = Array.from(e.dataTransfer.types)
+    if (types.includes(MATERIAL_MIME)) {
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'copy'
+      const id = viewportApi.pickAt?.(e.clientX, e.clientY)?.id ?? null
+      if (useStore.getState().dropTargetId !== id) set({ dropTargetId: id })
+    } else if (types.includes('Files')) {
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'copy'
+      if (!fileDrag) setFileDrag(true)
+    }
+  }
+  const onDragLeave = (e: React.DragEvent) => {
+    if (ref.current?.contains(e.relatedTarget as Node)) return
+    setFileDrag(false)
+    set({ dropTargetId: null })
+  }
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setFileDrag(false)
+    const presetId = e.dataTransfer.getData(MATERIAL_MIME) as PresetId
+    if (presetId) {
+      const part = viewportApi.pickAt?.(e.clientX, e.clientY)
+      set({ dropTargetId: null })
+      if (part) {
+        applyPresetToPart(part.id, presetId)
+        set({ selectedId: part.id })
+        useStore.getState().notify('info', `${PRESET_BY_ID[presetId].name} → ${part.name}`)
+      }
+      return
+    }
+    if (e.dataTransfer.files.length) importFiles(Array.from(e.dataTransfer.files))
+  }
+
+  return (
+    <div
+      ref={ref}
+      className="relative min-w-0 flex-1 overflow-hidden bg-zinc-900"
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+    >
+      <Canvas
+        camera={{ position: [3.4, 2.4, 4.6], fov: focalToFov(50), near: 0.05, far: 200 }}
+        dpr={[1, 2]}
+        gl={{ antialias: true, stencil: true }}
+        onCreated={({ gl }) => {
+          gl.localClippingEnabled = true
+        }}
+        onPointerMissed={(e) => {
+          if (e.type === 'click') useStore.getState().set({ selectedId: null })
+        }}
+      >
+        <SceneBridge />
+        <TechSync />
+        <Background />
+        <EnvironmentLayer />
+        <ModelLayer />
+        <GroundShadow />
+        <ScaleFigure />
+        <Flows />
+        <OverlayPainter />
+        <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.05} maxDistance={5000} onEnd={scheduleAutosave} />
+      </Canvas>
+
+      <canvas
+        ref={(c) => {
+          viewportApi.overlay = c
+        }}
+        className="pointer-events-none absolute inset-0 h-full w-full"
+      />
+      <CropOverlay />
+      <InteractionHint />
+
+      <div className="pointer-events-none absolute left-3 top-3 rounded-md bg-black/45 px-2.5 py-1.5 text-[11px] text-zinc-300 backdrop-blur">
+        Clic : sélectionner · Glisser un matériau sur une pièce · <kbd className="text-zinc-100">F</kbd> recadrer
+      </div>
+      {(hovered || dropTarget) && (
+        <div className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-black/55 px-2.5 py-1 text-xs text-zinc-100 backdrop-blur">
+          {dropTarget ? (
+            <>
+              Appliquer sur <b className="text-amber-300">{dropTarget}</b>
+            </>
+          ) : (
+            hovered
+          )}
+        </div>
+      )}
+
+      {fileDrag && (
+        <div className="pointer-events-none absolute inset-3 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-accent bg-sky-950/60 text-center backdrop-blur-sm">
+          <div className="text-lg font-semibold text-white">Déposez votre fichier</div>
+          <div className="text-sm text-sky-100/80">CAO .step · .iges (Fusion 360, SolidWorks)</div>
+          <div className="text-sm text-sky-100/80">Maillages .glb · .gltf · .obj (avec .bin, .mtl, textures)</div>
+          <div className="text-sm text-sky-100/80">HDRI .hdr · .exr — ou projet .lumiere</div>
+        </div>
+      )}
+      {loading && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+          <div className="flex items-center gap-3 rounded-lg bg-zinc-900/90 px-4 py-3 text-sm text-zinc-100 shadow-xl">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-600 border-t-accent" />
+            Chargement…
+          </div>
+        </div>
+      )}
+      <ExportOverlay />
+    </div>
+  )
+}
+
+/* ---------------- Overlays ---------------- */
+
+function InteractionHint() {
+  const mode = useStore((s) => s.interaction)
+  const pending = useStore((s) => s.pendingMeasure)
+  if (mode === 'select') return null
+  const text =
+    mode === 'flow'
+      ? "Cliquez les points du parcours de l'eau, dans l'ordre (entrée → sortie)"
+      : mode === 'annotate'
+      ? 'Cliquez sur une pièce pour placer une annotation'
+      : pending
+        ? 'Cliquez le second point de la cote'
+        : 'Cliquez le premier point de la cote'
+  return (
+    <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-amber-400 px-3 py-1 text-xs font-medium text-zinc-900 shadow-lg">
+      {text} · <span className="opacity-70">Échap pour terminer</span>
+    </div>
+  )
+}
+
+function CropOverlay() {
+  const aspect = useStore((s) => s.aspect)
+  const vp = useStore((s) => s.viewportSize)
+  if (aspect === 'view' || !vp.w) return null
+  const r = cropRect(vp.w, vp.h, aspect)
+  const shade = 'absolute bg-black/55'
+  return (
+    <div className="pointer-events-none absolute inset-0">
+      <div className={shade} style={{ left: 0, top: 0, width: vp.w, height: r.y }} />
+      <div className={shade} style={{ left: 0, top: r.y + r.h, width: vp.w, height: vp.h - r.y - r.h }} />
+      <div className={shade} style={{ left: 0, top: r.y, width: r.x, height: r.h }} />
+      <div className={shade} style={{ left: r.x + r.w, top: r.y, width: vp.w - r.x - r.w, height: r.h }} />
+      <div className="absolute border border-white/60" style={{ left: r.x, top: r.y, width: r.w, height: r.h }}>
+        {/* rule-of-thirds guides */}
+        <div className="absolute inset-y-0 left-1/3 border-l border-white/15" />
+        <div className="absolute inset-y-0 left-2/3 border-l border-white/15" />
+        <div className="absolute inset-x-0 top-1/3 border-t border-white/15" />
+        <div className="absolute inset-x-0 top-2/3 border-t border-white/15" />
+      </div>
+    </div>
+  )
+}
+
+function ExportOverlay() {
+  const p = useStore((s) => s.exporting)
+  if (!p) return null
+  const pct = Math.round((p.done / p.total) * 100)
+  return (
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+      <div className="w-80 rounded-xl bg-zinc-900 p-5 shadow-2xl ring-1 ring-white/10">
+        <div className="mb-1 text-sm font-medium text-zinc-100">{p.label}</div>
+        <div className="mb-3 text-xs tabular-nums text-zinc-400">
+          Image {p.done} / {p.total} · {pct}%
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
+          <div className="h-full bg-accent transition-[width]" style={{ width: `${pct}%` }} />
+        </div>
+        <button onClick={cancelExport} className="mt-4 w-full rounded-md border border-zinc-700 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800">
+          Annuler
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/* ---------------- Scene pieces ---------------- */
+
+const TONE: Record<string, THREE.ToneMapping> = {
+  aces: THREE.ACESFilmicToneMapping,
+  agx: THREE.AgXToneMapping,
+  neutral: THREE.NeutralToneMapping,
+}
+
+const VIEW_DIR = new THREE.Vector3(0.62, 0.36, 0.86).normalize()
+
+function SceneBridge() {
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
+  const size = useThree((s) => s.size)
+  const controls = useThree((s) => s.controls) as OrbitControlsImpl | null
+  const setFrameloop = useThree((s) => s.setFrameloop)
+  const toneMapping = useStore((s) => s.toneMapping)
+  const model = useStore((s) => s.model)
+  const focal = useStore((s) => s.focal)
+  const tween = useRef<{ p0: THREE.Vector3; p1: THREE.Vector3; t0: THREE.Vector3; t1: THREE.Vector3; f0: number; f1: number; k: number } | null>(null)
+  const skipDolly = useRef(false)
+  const radius = useRef(2)
+  const frameCount = useRef(0)
+
+  useEffect(() => {
+    gl.toneMapping = TONE[toneMapping]
+  }, [gl, toneMapping])
+
+  useEffect(() => {
+    useStore.getState().set({ viewportSize: { w: size.width, h: size.height } })
+    const db = gl.getDrawingBufferSize(new THREE.Vector2())
+    setLineResolution(db.x, db.y, gl.getPixelRatio())
+  }, [size.width, size.height, gl])
+
+  useEffect(() => {
+    camera.layers.enable(HELPER_LAYER) // section caps live on layer 1 (hidden from contact shadows)
+    attachScene(scene)
+    setHatchScale(gl.getPixelRatio())
+  }, [camera, scene, gl])
+
+  useEffect(() => {
+    viewportApi.ctx = { gl, scene, camera, controls, setFrameloop }
+    const raycaster = new THREE.Raycaster()
+
+    viewportApi.pickAt = (x, y) => {
+      const { model, parts } = useStore.getState()
+      if (!model) return null
+      const rect = gl.domElement.getBoundingClientRect()
+      const ndc = new THREE.Vector2(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1)
+      raycaster.setFromCamera(ndc, camera)
+      const byId = new Map(parts.map((p) => [p.id, p]))
+      const { section } = useStore.getState()
+      for (const hit of raycaster.intersectObject(model, true)) {
+        const p = byId.get(hit.object.uuid)
+        if (!p || !p.mesh.visible || p.mesh.userData.ghost) continue
+        // ignore the half that the section plane removed
+        if (section.enabled && partSectionMode(p.mesh) !== 'exclude' && plane.distanceToPoint(hit.point) < 0) continue
+        return p
+      }
+      return null
+    }
+
+    viewportApi.goTo = (position, target, fov, instant) => {
+      const f1 = fov ?? camera.fov
+      if (instant || !controls) {
+        camera.position.copy(position)
+        camera.fov = f1
+        camera.updateProjectionMatrix()
+        if (controls) {
+          controls.target.copy(target)
+          controls.update()
+        } else camera.lookAt(target)
+      } else {
+        tween.current = {
+          p0: camera.position.clone(),
+          p1: position.clone(),
+          t0: controls.target.clone(),
+          t1: target.clone(),
+          f0: camera.fov,
+          f1,
+          k: 0,
+        }
+      }
+      const focal = Math.round(fovToFocal(f1))
+      if (focal !== useStore.getState().focal) {
+        skipDolly.current = true
+        useStore.getState().set({ focal })
+      }
+    }
+
+    viewportApi.frame = (wanted) => {
+      if (wanted) return frameAlong(wanted.clone().normalize())
+      const dir = controls ? camera.position.clone().sub(controls.target).normalize() : VIEW_DIR.clone()
+      frameAlong(dir.lengthSq() > 0 ? dir : VIEW_DIR.clone())
+    }
+  }, [gl, scene, camera, controls, setFrameloop])
+
+  // Frame each newly loaded model, or restore a saved camera
+  useEffect(() => {
+    if (!model || !controls) return
+    const sphere = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere())
+    radius.current = sphere.radius
+    const pending = viewportApi.pendingCamera
+    if (pending) {
+      viewportApi.pendingCamera = undefined
+      viewportApi.goTo?.(pending.position, pending.target, pending.fov, true)
+    } else frameAlong(VIEW_DIR.clone(), true)
+  }, [model, controls])
+
+  // Focal change: dolly so the subject keeps the same size on screen (pseudo-orthographic at long focals)
+  useEffect(() => {
+    if (skipDolly.current) {
+      skipDolly.current = false
+      return
+    }
+    const newFov = focalToFov(focal)
+    if (Math.abs(newFov - camera.fov) < 1e-4) return
+    const target = controls ? controls.target : new THREE.Vector3()
+    const off = camera.position.clone().sub(target)
+    const k = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / Math.tan(THREE.MathUtils.degToRad(newFov) / 2)
+    camera.position.copy(target).add(off.multiplyScalar(k))
+    camera.fov = newFov
+    camera.updateProjectionMatrix()
+    controls?.update()
+    scheduleAutosave()
+  }, [focal, camera, controls])
+
+  useFrame((_, dt) => {
+    const tw = tween.current
+    if (tw && controls) {
+      tw.k = Math.min(1, tw.k + dt / 0.6)
+      const e = 1 - Math.pow(1 - tw.k, 3)
+      camera.position.lerpVectors(tw.p0, tw.p1, e)
+      controls.target.lerpVectors(tw.t0, tw.t1, e)
+      camera.fov = tw.f0 + (tw.f1 - tw.f0) * e
+      camera.updateProjectionMatrix()
+      if (tw.k >= 1) {
+        tween.current = null
+        scheduleAutosave()
+      }
+    }
+    // keep depth precision good from macro to pseudo-orthographic focals:
+    // the depth window hugs the model (re-measured regularly: explode changes its extent)
+    if (++frameCount.current % 15 === 0) {
+      const m = useStore.getState().model
+      if (m) radius.current = new THREE.Box3().setFromObject(m).getBoundingSphere(new THREE.Sphere()).radius
+    }
+    const dist = controls ? camera.position.distanceTo(controls.target) : camera.position.length()
+    const r = radius.current * 1.5 + 0.5
+    const near = Math.max(dist * 0.002, dist - r * 2)
+    const far = dist + r * 4
+    if (Math.abs(camera.near - near) > r * 0.01 || Math.abs(camera.far - far) > r * 0.01) {
+      camera.near = near
+      camera.far = far
+      camera.updateProjectionMatrix()
+    }
+  })
+
+  function frameAlong(dir: THREE.Vector3, instant = false) {
+    const { model } = useStore.getState()
+    if (!model) return
+    const box = visibleBox()
+    if (box.isEmpty()) box.setFromObject(model)
+    for (const o of viewportApi.frameExtras ?? []) if (o.visible) box.expandByObject(o)
+    const sphere = box.getBoundingSphere(new THREE.Sphere())
+    const vFov = THREE.MathUtils.degToRad(camera.fov) / 2
+    const hFov = Math.atan(Math.tan(vFov) * camera.aspect)
+    const dist = (sphere.radius / Math.sin(Math.min(vFov, hFov))) * 1.05
+    viewportApi.goTo?.(sphere.center.clone().addScaledVector(dir, dist), sphere.center, camera.fov, instant)
+  }
+
+  return null
+}
+
+/** Keeps the exploded view and the cross-section in sync with the store. */
+function TechSync() {
+  const model = useStore((s) => s.model)
+  const parts = useStore((s) => s.parts)
+  const matVersion = useStore((s) => s.matVersion)
+  const explode = useStore((s) => s.explode)
+  const section = useStore((s) => s.section)
+
+  // structure: rebuild units (resets to rest, measures rest bbox)
+  useEffect(() => {
+    buildUnits(model, parts, explode.level)
+    const s = useStore.getState()
+    applyExplode(s.explode)
+    syncSection(parts, s.section)
+  }, [model, parts, explode.level])
+
+  useEffect(() => {
+    applyExplode(explode)
+  }, [explode.amount, explode.strength, explode.mode, matVersion]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const renderStyle = useStore((s) => s.renderStyle)
+  const xrayOpacity = useStore((s) => s.xrayOpacity)
+  const lineWidth = useStore((s) => s.lineWidth)
+  useEffect(() => {
+    applyDisplay(parts, { style: renderStyle, xrayOpacity })
+    syncSection(parts, useStore.getState().section)
+  }, [parts, section.enabled, section.fill, section.fillColor, matVersion, renderStyle, xrayOpacity]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => setLineWidth(lineWidth), [lineWidth])
+
+  useEffect(() => {
+    if (section.enabled) updatePlane(section)
+  }, [section.axis, section.position, section.flip, section.enabled]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return null
+}
+
+/**
+ * Solid background colour. Enforced every frame: <Environment> restores the previous
+ * scene.background in its cleanup, which would otherwise wipe a colour set at the same time.
+ */
+function Background() {
+  const show = useStore((s) => s.showEnvBackground)
+  const color = useStore((s) => s.bgColor)
+  const scene = useThree((s) => s.scene)
+  const col = useMemo(() => new THREE.Color(color), [color])
+  useFrame(() => {
+    if (!show && scene.background !== col) scene.background = col
+  })
+  useEffect(() => {
+    if (show && scene.background === col) scene.background = null
+  }, [show, col, scene])
+  return null
+}
+
+function EnvironmentLayer() {
+  const envId = useStore((s) => s.envId)
+  const customHdr = useStore((s) => s.customHdr)
+  const intensity = useStore((s) => s.envIntensity)
+  const rotation = useStore((s) => s.envRotation)
+  const showBg = useStore((s) => s.showEnvBackground)
+  const blur = useStore((s) => s.bgBlur)
+
+  const rot = useMemo(() => [0, THREE.MathUtils.degToRad(rotation), 0] as [number, number, number], [rotation])
+  const common = {
+    background: showBg,
+    backgroundBlurriness: blur,
+    backgroundIntensity: intensity,
+    environmentIntensity: intensity,
+    environmentRotation: rot,
+    backgroundRotation: rot,
+  }
+
+  if (envId === 'custom' && customHdr) return <Environment map={customHdr} {...common} />
+  if (envId === 'outdoor')
+    return (
+      <EnvErrorBoundary>
+        <Suspense fallback={null}>
+          <Environment preset="park" {...common} />
+        </Suspense>
+      </EnvErrorBoundary>
+    )
+  if (envId === 'studio-dark')
+    return (
+      <Environment key="dark" resolution={512} {...common}>
+        <color attach="background" args={['#030304']} />
+        <Lightformer form="rect" intensity={1.6} position={[0, 6, 0]} scale={[4, 4, 1]} />
+        <Lightformer form="rect" intensity={6} position={[-4.5, 1.5, -1.5]} scale={[0.6, 8, 1]} />
+        <Lightformer form="rect" intensity={6} position={[4.5, 1.5, -1.5]} scale={[0.6, 8, 1]} />
+        <Lightformer form="rect" intensity={0.6} position={[0, 1, 6]} scale={[6, 2, 1]} />
+        <Lightformer form="ring" intensity={3} position={[0, 3, -7]} scale={2.5} />
+      </Environment>
+    )
+  return (
+    <Environment key="light" resolution={512} {...common}>
+      <color attach="background" args={['#b9bcc2']} />
+      <Lightformer form="rect" intensity={2.4} position={[0, 6, 0]} scale={[10, 10, 1]} />
+      <Lightformer form="rect" intensity={2.2} position={[-6, 1.5, 1]} scale={[2.5, 12, 1]} />
+      <Lightformer form="rect" intensity={2.2} position={[6, 1.5, 1]} scale={[2.5, 12, 1]} />
+      <Lightformer form="rect" intensity={1.6} position={[3, 2.5, 6]} scale={[5, 3, 1]} />
+      <Lightformer form="rect" intensity={1} position={[0, 2, -8]} scale={[16, 6, 1]} />
+      <Lightformer form="rect" intensity={0.5} position={[0, -5, 0]} scale={[14, 14, 1]} color="#e8e4dc" />
+    </Environment>
+  )
+}
+
+class EnvErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch() {
+    const st = useStore.getState()
+    st.notify('error', "Impossible de télécharger l'HDRI extérieure (connexion ?). Retour au studio clair.")
+    st.set({ envId: 'studio-light' })
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
+function GroundShadow() {
+  const show = useStore((s) => s.groundShadow)
+  if (!show) return null
+  return <ContactShadows position={[0, 0.0005, 0]} scale={10} blur={2.2} opacity={0.65} far={3} resolution={1024} color="#000000" />
+}
+
+function ModelLayer() {
+  const model = useStore((s) => s.model)
+  const parts = useStore((s) => s.parts)
+  const selectedId = useStore((s) => s.selectedId)
+  const dropTargetId = useStore((s) => s.dropTargetId)
+  const sectionOn = useStore((s) => s.section.enabled)
+  useStore((s) => s.matVersion)
+  const set = useStore((s) => s.set)
+
+  const byId = useMemo(() => new Map(parts.map((p) => [p.id, p])), [parts])
+  const pickHit = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
+    for (const i of e.intersections) {
+      const p = byId.get(i.object.uuid)
+      if (!p || !p.mesh.visible || p.mesh.userData.ghost) continue
+      if (sectionOn && partSectionMode(p.mesh) !== 'exclude' && plane.distanceToPoint(i.point) < 0) continue
+      return { part: p, hit: i }
+    }
+    return null
+  }
+  const pick = (e: ThreeEvent<PointerEvent | MouseEvent>) => pickHit(e)?.part ?? null
+  const anchorFrom = (e: ThreeEvent<MouseEvent>): { anchor: Anchor; name: string } | null => {
+    const r = pickHit(e)
+    if (!r || !model) return null
+    const mesh = r.part.mesh
+    const local = mesh.worldToLocal(r.hit.point.clone())
+    const n = r.hit.face?.normal ?? new THREE.Vector3(0, 1, 0)
+    return {
+      anchor: { node: nodeIndex(model, mesh), p: local.toArray() as Anchor['p'], n: n.toArray() as Anchor['n'] },
+      name: r.part.name,
+    }
+  }
+
+  useEffect(() => () => void (document.body.style.cursor = ''), [])
+
+  if (!model) return null
+  const selected = selectedId ? byId.get(selectedId)?.mesh : undefined
+  const dropMesh = dropTargetId ? byId.get(dropTargetId)?.mesh : undefined
+  const clipFor = (m?: THREE.Mesh) => (m && sectionOn && partSectionMode(m) !== 'exclude' ? [plane] : undefined)
+
+  return (
+    <>
+      <primitive
+        object={model}
+        onClick={(e: ThreeEvent<MouseEvent>) => {
+          if (e.delta > 4) return
+          e.stopPropagation()
+          const st = useStore.getState()
+          if (st.interaction === 'annotate') {
+            const a = anchorFrom(e)
+            if (a) set({ annotations: [...st.annotations, { id: crypto.randomUUID(), anchor: a.anchor, text: a.name }] })
+            return
+          }
+          if (st.interaction === 'flow' && st.flowEditId) {
+            const r = pickHit(e)
+            if (!r || !model) return
+            const mesh = r.part.mesh
+            let p = r.hit.point.clone()
+            if (st.flowCentered && r.hit.face) {
+              const nw = r.hit.face.normal.clone().transformDirection(mesh.matrixWorld)
+              p = centreInPart(mesh, p, nw)
+            }
+            const anchor: Anchor = { node: nodeIndex(model, mesh), p: mesh.worldToLocal(p).toArray() as Anchor['p'], n: [0, 0, 0] }
+            set({ flows: st.flows.map((f) => (f.id === st.flowEditId ? { ...f, points: [...f.points, anchor] } : f)) })
+            return
+          }
+          if (st.interaction === 'measure') {
+            const a = anchorFrom(e)
+            if (!a) return
+            if (!st.pendingMeasure) set({ pendingMeasure: a.anchor })
+            else set({ measures: [...st.measures, { id: crypto.randomUUID(), a: st.pendingMeasure, b: a.anchor }], pendingMeasure: null })
+            return
+          }
+          set({ selectedId: pick(e)?.id ?? null })
+        }}
+        onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+          e.stopPropagation()
+          const id = pick(e)?.id ?? null
+          if (useStore.getState().hoveredId !== id) set({ hoveredId: id })
+          document.body.style.cursor = useStore.getState().interaction !== 'select' ? 'crosshair' : id ? 'pointer' : ''
+        }}
+        onPointerOut={() => {
+          set({ hoveredId: null })
+          document.body.style.cursor = ''
+        }}
+      />
+      {selected &&
+        createPortal(<SelectionOutline key={'s' + selected.uuid} color="#38bdf8" clip={clipFor(selected)} />, selected)}
+      {dropMesh &&
+        dropMesh !== selected &&
+        createPortal(<SelectionOutline key={'d' + dropMesh.uuid} color="#fbbf24" clip={clipFor(dropMesh)} />, dropMesh)}
+    </>
+  )
+}
+
+function SelectionOutline({ color, clip }: { color: string; clip?: THREE.Plane[] }) {
+  // userData flag: hidden by exports so the image has no selection outline.
+  // Note: drei's shader branches are swapped — screenspace={false} is the pixel-width mode.
+  return (
+    <Outlines
+      userData={{ captureHidden: true }}
+      screenspace={false}
+      transparent
+      thickness={3}
+      color={color}
+      angle={0}
+      renderOrder={10}
+      clippingPlanes={clip ?? []}
+    />
+  )
+}
+
+/** Paints annotations / dimensions on the overlay canvas every frame. */
+function OverlayPainter() {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
+  const gl = useThree((s) => s.gl)
+  useFrame(() => {
+    const c = viewportApi.overlay
+    if (!c) return
+    const dpr = gl.getPixelRatio()
+    const w = Math.round(c.clientWidth * dpr)
+    const h = Math.round(c.clientHeight * dpr)
+    if (c.width !== w || c.height !== h) {
+      c.width = w
+      c.height = h
+    }
+    const g = c.getContext('2d')!
+    g.clearRect(0, 0, w, h)
+    drawOverlay(g, camera, { x: 0, y: 0, w, h }, dpr)
+  }) // priority 0: a positive priority would take over R3F's render loop
+  return null
+}
+
+/** Flat silhouette at real scale next to the product (architectural scale figure). */
+function silhouetteGeometry() {
+  const half: [number, number][] = [
+    [0.028, 0.86], [0.11, 0.825], [0.135, 0.8], [0.15, 0.64], [0.152, 0.475], [0.128, 0.455],
+    [0.118, 0.6], [0.106, 0.69], [0.096, 0.57], [0.106, 0.49], [0.092, 0.26], [0.078, 0.035],
+    [0.09, 0.0], [0.02, 0.0], [0.02, 0.44], [0.0, 0.455],
+  ]
+  const shape = new THREE.Shape()
+  shape.moveTo(-half[0][0], half[0][1])
+  for (const [x, y] of half) shape.lineTo(x, y)
+  for (let i = half.length - 1; i >= 0; i--) shape.lineTo(-half[i][0], half[i][1])
+  const head = new THREE.Shape()
+  head.absarc(0, 0.928, 0.062, 0, Math.PI * 2, false)
+  const body = new THREE.ShapeGeometry(shape)
+  const headGeo = new THREE.ShapeGeometry(head, 24)
+  const g = mergeGeometries([body.toNonIndexed(), headGeo.toNonIndexed()])!
+  body.dispose()
+  headGeo.dispose()
+  return g
+}
+
+function ScaleFigure() {
+  const fig = useStore((s) => s.scaleFigure)
+  const model = useStore((s) => s.model)
+  useStore((s) => s.fileUnit)
+  useStore((s) => s.explode)
+  const camera = useThree((s) => s.camera)
+  const ref = useRef<THREE.Mesh>(null)
+  const geo = useMemo(() => silhouetteGeometry(), [])
+
+  useEffect(() => {
+    viewportApi.frameExtras = ref.current && fig.show ? [ref.current] : []
+  }, [fig.show])
+
+  useFrame(() => {
+    const m = ref.current
+    if (!m || !model) return
+    const box = visibleBox()
+    if (box.isEmpty()) return
+    const h = fig.height * realScale()
+    m.scale.setScalar(h)
+    const gapX = h * 0.35
+    const x = fig.side === 'right' ? box.max.x + gapX : box.min.x - gapX
+    m.position.set(x, 0, (box.min.z + box.max.z) / 2)
+    // face the camera around the vertical axis
+    m.rotation.y = Math.atan2(camera.position.x - m.position.x, camera.position.z - m.position.z)
+  })
+
+  if (!fig.show || !model) return null
+  return (
+    <mesh ref={ref} geometry={geo}>
+      <meshBasicMaterial color="#9aa0a8" side={THREE.DoubleSide} />
+    </mesh>
+  )
+}
+
+/* ---------------- Fluid flows ---------------- */
+
+function Flows() {
+  const flows = useStore((s) => s.flows)
+  useFrame((_, dt) => {
+    if (!flowClock.manual) flowClock.t += Math.min(dt, 0.1)
+  })
+  return (
+    <>
+      {flows.map((f) => (
+        <FlowMesh key={f.id} flow={f} />
+      ))}
+    </>
+  )
+}
+
+function FlowMesh({ flow }: { flow: Flow }) {
+  const mat = useMemo(() => flowMaterial(), [])
+  const dropMat = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85 }), [])
+  const dropGeo = useMemo(() => new THREE.SphereGeometry(1, 12, 8), [])
+  const mesh = useRef<THREE.Mesh>(null)
+  const drops = useRef<THREE.InstancedMesh>(null)
+  const st = useRef({ key: '', radius: 0.01, end: new THREE.Vector3() })
+  const dummy = useMemo(() => new THREE.Object3D(), [])
+
+  useEffect(
+    () => () => {
+      mat.dispose()
+      dropMat.dispose()
+      dropGeo.dispose()
+      mesh.current?.geometry.dispose()
+    },
+    [mat, dropMat, dropGeo],
+  )
+
+  useFrame(() => {
+    const m = mesh.current
+    const d = drops.current
+    if (!m || !d) return
+    const pts = flowPoints(flow)
+    if (pts.length < 2) {
+      m.visible = false
+      d.visible = false
+      return
+    }
+    const key = `${pts.map((p) => `${p.x.toFixed(4)},${p.y.toFixed(4)},${p.z.toFixed(4)}`).join(';')}|${flow.diameter}|${realScale()}`
+    if (key !== st.current.key) {
+      const built = flowGeometry(pts, flow.diameter)
+      m.geometry.dispose()
+      m.geometry = built.geo
+      mat.uniforms.uDashes.value = Math.max(2, built.length / (built.radius * 12))
+      st.current = { key, radius: built.radius, end: built.end }
+    }
+    m.visible = true
+    mat.uniforms.uTime.value = flowClock.t
+    mat.uniforms.uSpeed.value = flow.speed
+    mat.uniforms.uColor.value.set(flow.color)
+    mat.depthTest = !flow.through
+    m.renderOrder = flow.through ? 2000 : 5
+    // drip at the outlet
+    d.visible = flow.drip
+    if (flow.drip) {
+      dropMat.color.set(flow.color)
+      dropMat.depthTest = !flow.through
+      d.renderOrder = m.renderOrder
+      const r = st.current.radius
+      const fall = r * 16
+      for (let k = 0; k < 3; k++) {
+        const ph = (flowClock.t * flow.speed * 0.5 + k / 3) % 1
+        dummy.position.copy(st.current.end).add(new THREE.Vector3(0, -r * 1.5 - ph * ph * fall, 0))
+        dummy.scale.set(r * 0.9, r * 1.25, r * 0.9).multiplyScalar(1 - ph * 0.4)
+        dummy.updateMatrix()
+        d.setMatrixAt(k, dummy.matrix)
+      }
+      d.instanceMatrix.needsUpdate = true
+    }
+  })
+
+  return (
+    <>
+      <mesh ref={mesh} material={mat} frustumCulled={false} raycast={() => null} userData={{ flowName: flow.name, flowColor: flow.color }} />
+      <instancedMesh ref={drops} args={[dropGeo, dropMat, 3]} frustumCulled={false} raycast={() => null} />
+    </>
+  )
+}

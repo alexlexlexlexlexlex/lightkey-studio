@@ -1,0 +1,61 @@
+{
+  "name": "lumiere-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Browser-based product visualization studio: PBR materials, HDRI lighting, exploded views, cross-sections, annotations, animation, video and PDF export.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alexlexlexlexlexlex/lumiere-studio.git"
+  },
+  "homepage": "https://github.com/alexlexlexlexlexlex/lumiere-studio#readme",
+  "bugs": {
+    "url": "https://github.com/alexlexlexlexlexlex/lumiere-studio/issues"
+  },
+  "keywords": [
+    "3d",
+    "product-visualization",
+    
+    "three.js",
+    "react-three-fiber",
+    "exploded-view",
+    "cross-section",
+    "step",
+    "cad",
+    "packshot",
+    "rendering"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "copy-occt": "node -e \"const fs=require('fs');fs.mkdirSync('public/occt',{recursive:true});for(const f of ['occt-import-js.js','occt-import-js.wasm','license.occt-import-js.txt','license.occt.txt'])fs.copyFileSync('node_modules/occt-import-js/dist/'+f,'public/occt/'+f)\"",
+    "postinstall": "npm run copy-occt"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "fflate": "^0.8.3",
+    "jspdf": "^4.2.1",
+    "mediabunny": "^1.66.5",
+    "occt-import-js": "^0.0.23",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}

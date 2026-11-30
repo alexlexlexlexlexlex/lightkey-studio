@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-11-30
+
+First public release.
+
+### Added
+- Import of STEP / IGES (OpenCascade in a Web Worker), glTF / GLB and OBJ / MTL with real-world units.
+- PBR material library, per-part editing, RAL Classic colours, drag-and-drop assignment.
+- Studio and HDRI lighting, custom `.hdr` / `.exr`, tone mapping, contact shadows.
+- Exploded views (per part or sub-assembly), cross-sections with filled or hatched caps.
+- Render styles (realistic, clay, illustration, line drawing) and X-ray parts.
+- Annotations with parts list, overall and free dimensions, human scale figure.
+- Animated fluid flows along pipes.
+- Camera presets, focal length up to pseudo-orthographic, saved views.
+- PNG export up to 8K with framing guides; MP4 / WebM / PNG-sequence video export rendered frame by frame.
+- Variants with batch export, A3 PDF presentation board, stand-alone HTML viewer, GLB export in metres.
+- `.lumiere` project files and browser auto-save.

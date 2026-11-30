@@ -1,0 +1,19 @@
+# dependencies & build output
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+
+# OpenCascade runtime is copied from node_modules by `npm install` (postinstall)
+public/occt/*
+!public/occt/worker.js
+
+# editor / OS / local tooling
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.local
+.env
+.env.*

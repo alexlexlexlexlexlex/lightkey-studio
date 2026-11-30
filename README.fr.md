@@ -1,0 +1,69 @@
+# Lumière Studio
+
+**Un studio de visualisation produit qui tourne dans le navigateur.** Importez un modèle CAO ou un maillage, habillez-le de matériaux PBR, éclairez-le en studio ou avec une HDRI, puis produisez packshots, vues éclatées, coupes, planches techniques annotées, vidéos de présentation et visionneuses 3D à partager — sans rien installer.
+
+Construit avec [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs.pmnd.rs) et [Tailwind CSS](https://tailwindcss.com).
+
+> 🇬🇧 English version: [README.md](README.md)
+
+---
+
+## Fonctionnalités
+
+**Import**
+- Glisser-déposer de fichiers **STEP / IGES** (Fusion 360, SolidWorks, Onshape…), convertis en arrière-plan par OpenCascade : arborescence d'assemblage, noms des composants et couleurs CAO conservés.
+- **glTF / GLB**, **OBJ** (+ MTL et textures). L'unité réelle est détectée (ou réglable) pour des cotes justes.
+
+**Matériaux et éclairage**
+- Bibliothèque PBR : acier galvanisé (fleurage procédural), fibre de verre, aluminium, thermolaqué, métal brossé, chrome, or, aluminium anodisé, plastiques, caoutchouc, verre, verre fumé, bois, céramique.
+- Réglages par pièce (couleur, rugosité, métallique, transmission, indice de réfraction, vernis) et saisie d'une teinte **RAL Classic**.
+- Cliquez une pièce puis un matériau, ou glissez le matériau sur la pièce.
+- Studio clair / studio sombre et HDRI extérieure, ou votre propre `.hdr` / `.exr` ; intensité, rotation, flou du fond, fond uni, ombre au sol, tone mapping AgX / ACES / neutre.
+
+**Communication technique**
+- **Vues éclatées** : verticale, radiale ou par axe, par pièce ou par sous-ensemble, avec décalages manuels et pièces fixes.
+- **Coupes** avec tranche remplie (couleur de la pièce, hachures ou couleur unie), réglables pièce par pièce.
+- **Styles de rendu** : réaliste, argile, illustration (couleurs + contours), trait ; pièces en **rayons X**.
+- **Annotations** : bulles numérotées reliées aux pièces, qui suivent l'éclaté, et nomenclature en légende.
+- **Cotes** : encombrement (largeur, hauteur, profondeur) et cotes libres entre deux points, en unités réelles ; **silhouette humaine** à l'échelle.
+- **Flux de fluide animés** le long des conduits (points centrés automatiquement dans les tuyaux), avec goutte-à-goutte optionnel.
+- **Variantes** : coloris et configurations enregistrés, appliqués en un clic ou exportés en lot.
+
+**Sorties**
+- PNG jusqu'en 8K avec cadres (16:9, 4:3, 1:1, 4:5, 9:16, A4), fond transparent possible.
+- **Vidéo** : rotation, éclatement / réassemblage, balayage de coupe — rendu image par image en **MP4 (H.264)**, **WebM** ou **séquence PNG**.
+- **Planche A3 en PDF** : vue d'ensemble, éclaté, coupe et cartouche (nomenclature, finitions, encombrement).
+- **Visionneuse web autonome** : un seul fichier `.html` que vos clients ouvrent dans n'importe quel navigateur.
+- **Export GLB** de l'état affiché, en mètres réels (Twinmotion, Unreal, Blender…).
+- **Projets** `.lumiere` (modèle, matériaux, vues et réglages réunis) et sauvegarde automatique dans le navigateur.
+
+## Démarrage rapide
+
+Prérequis : [Node.js](https://nodejs.org) 20 ou plus récent.
+
+```bash
+git clone https://github.com/alexlexlexlexlexlex/lumiere-studio.git
+cd lumiere-studio
+npm install      # copie aussi le moteur OpenCascade dans public/occt
+npm run dev      # http://localhost:5173
+```
+
+Version de production (fichiers statiques dans `dist/`, hébergeables n'importe où) :
+
+```bash
+npm run build
+npm run preview
+```
+
+Ajoutez `?demo` à l'adresse pour ouvrir une session isolée, sans lecture ni écriture de la sauvegarde automatique.
+
+## Documentation
+
+- [Guide d'utilisation](docs/GUIDE_UTILISATEUR.md)
+- [Architecture (en anglais)](docs/ARCHITECTURE.md)
+- [Format de projet `.lumiere` (en anglais)](docs/PROJECT_FORMAT.md)
+- [Contribuer](CONTRIBUTING.md)
+
+## Licence
+
+[MIT](LICENSE). Les composants tiers conservent leur licence, notamment OpenCascade / occt-import-js (LGPL-2.1) et Mediabunny (MPL-2.0) — voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
