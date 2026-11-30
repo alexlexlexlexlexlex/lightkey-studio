@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5173/?demo> to work on an isolated session (the demo model is loaded and the
+Open <http://localhost:5173/app/?demo> to work on an isolated session (the demo model is loaded and the
 browser auto-save is neither read nor written).
 
 Before opening a pull request, make sure the project type-checks and builds:

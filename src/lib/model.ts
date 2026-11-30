@@ -300,6 +300,7 @@ export function createDemoModel(): THREE.Object3D {
     parent.add(g)
     return g
   }
+  // exploded-view offsets are in normalised scene units (the model is scaled to 2 units tall)
   const offset = (o: THREE.Object3D, x: number, y: number, z: number) => (o.userData.explode = { offset: [x, y, z], fixed: false })
 
   // dimensions in metres
@@ -325,7 +326,7 @@ export function createDemoModel(): THREE.Object3D {
     createPresetMaterial('brushed'),
     body,
   )
-  offset(inner, 0.1, 0, 0)
+  offset(inner, 0.85, 0, 0)
   const liquid = mesh(
     'Liquide',
     new THREE.CylinderGeometry(0.033, 0.033, 0.15, 64),
@@ -333,12 +334,12 @@ export function createDemoModel(): THREE.Object3D {
     body,
   )
   liquid.position.y = PAD + 0.0095 + 0.075
-  offset(liquid, 0.1, 0, 0)
+  offset(liquid, 0.85, 0, 0)
   const sleeve = mesh('Manchon', new THREE.LatheGeometry(ringProfile(0.0402, 0.0428, 0.07, 0.03), 96), tinted('rubber', '#b4532a', { roughness: 0.8 }), body)
-  offset(sleeve, -0.1, 0, 0)
+  offset(sleeve, -0.75, 0, 0)
   const pad = mesh('Patin', new THREE.CylinderGeometry(0.036, 0.036, PAD, 64), createPresetMaterial('rubber'), body)
   pad.position.y = PAD / 2
-  offset(pad, 0, -0.04, 0)
+  offset(pad, 0, -0.25, 0)
 
   // --- lid: cap, gasket, handle, straw
   const lid = group('Bouchon', root)
@@ -358,12 +359,12 @@ export function createDemoModel(): THREE.Object3D {
   const gasket = mesh('Joint', new THREE.TorusGeometry(0.0245, 0.0016, 12, 64), createPresetMaterial('rubber'), lid)
   gasket.rotation.x = Math.PI / 2
   gasket.position.y = 0.2475
-  offset(gasket, 0, -0.025, 0)
+  offset(gasket, 0, -0.18, 0)
   const handle = mesh('Poignée', new THREE.TorusGeometry(0.016, 0.0038, 14, 48, Math.PI), tinted('plastic-matte', '#1f2328'), lid)
   handle.position.y = 0.2755
   const straw = mesh('Paille', new THREE.CylinderGeometry(0.0035, 0.0035, 0.24, 24), tinted('plastic-gloss', '#e5e7eb'), lid)
   straw.position.set(0.012, 0.03 + 0.12, 0)
-  offset(straw, 0, 0.06, 0)
+  offset(straw, 0.45, 0.25, 0)
 
   return root
 }

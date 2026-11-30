@@ -4,7 +4,7 @@
   "short_name": "Lightkey",
   "description": "Studio de visualisation produit : matériaux PBR, éclairage, vues éclatées, coupes, annotations, vidéo et PDF.",
   "lang": "fr",
-  "start_url": "./",
+  "start_url": "./app/",
   "scope": "./",
   "display": "standalone",
   "background_color": "#09090b",
@@ -17,7 +17,7 @@
   ],
   "file_handlers": [
     {
-      "action": "./",
+      "action": "./app/",
       "accept": {
         "application/x-lightkey": [".lightkey", ".lumiere"],
         "model/step": [".step", ".stp"],

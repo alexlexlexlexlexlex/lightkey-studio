@@ -1,8 +1,17 @@
-# Lightkey Studio
+# Lightkey Studio — free product rendering, exploded views & cross-sections in your browser
 
-**A product visualization studio that runs in the browser.** Import a CAD or mesh model, dress it with PBR materials, light it with studio or HDRI environments, then produce packshots, exploded views, cross-sections, annotated technical boards, turntable videos and shareable 3D viewers — without installing anything.
+[![Open the app](https://img.shields.io/badge/Open%20the%20app-0ea5e9?style=for-the-badge)](https://alexlexlexlexlexlex.github.io/lightkey-studio/app/)
+[![Website](https://img.shields.io/badge/Website-18181b?style=for-the-badge)](https://alexlexlexlexlexlex.github.io/lightkey-studio/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
+[![Deploy](https://img.shields.io/github/actions/workflow/status/alexlexlexlexlexlex/lightkey-studio/pages.yml?label=deploy&style=for-the-badge)](https://github.com/alexlexlexlexlexlex/lightkey-studio/actions)
 
-**▶ Open the app: <https://alexlexlexlexlexlex.github.io/lightkey-studio/>** — or install it as a desktop app (see below).
+**Lightkey Studio is a free, open-source 3D product visualization tool that runs entirely in the web browser.** Import a CAD model (STEP from Fusion 360, SolidWorks, Onshape…) or a mesh (glTF, OBJ), dress it with PBR materials, light it with studio or HDRI environments, then produce packshots, **exploded views**, **cross-sections**, annotated technical illustrations, turntable videos, A3 PDF boards and shareable 3D viewers — no installation, no account, and your files never leave your computer.
+
+![Exploded view of a product with numbered callouts, rendered with Lightkey Studio](public/media/hero.jpg)
+
+| Cross-section with dimensions | Technical line drawing with parts list |
+|---|---|
+| ![Cross-section with filled caps and real-world dimensions](public/media/section.jpg) | ![Line-drawing style with numbered callouts and a bill of materials](public/media/technical.jpg) |
 
 Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs.pmnd.rs) and [Tailwind CSS](https://tailwindcss.com).
 
@@ -41,9 +50,20 @@ Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs
 - **GLB export** of the current state in real metres, e.g. for Twinmotion / Unreal / Blender.
 - **Projects**: `.lightkey` files bundle the model, materials, views and settings; the session is also auto-saved in the browser.
 
+## Why Lightkey Studio?
+
+- **You need product visuals, not a render farm.** Packshots, exploded views, sections and annotated
+  boards for a client deck, a datasheet or a website, in minutes.
+- **It is free and open source.** A lightweight alternative to commercial product renderers for
+  everyday presentation work — no licence, no watermark.
+- **It reads your CAD files directly.** STEP/IGES are converted locally with OpenCascade (WebAssembly),
+  keeping the assembly tree and part names, so exploded views work per sub-assembly.
+- **It plays well with the rest of your pipeline.** Export GLB in real metres for Twinmotion, Unreal
+  or Blender when you need full context scenes.
+
 ## Install as an app
 
-Open <https://alexlexlexlexlexlex.github.io/lightkey-studio/> in **Chrome** or **Edge** and click **“Installer l'application”** in the top bar (or the
+Open <https://alexlexlexlexlexlex.github.io/lightkey-studio/app/> in **Chrome** or **Edge** and click **“Installer l'application”** in the top bar (or the
 install icon in the address bar). You get:
 
 - a desktop / Start-menu icon and its own window,
@@ -76,7 +96,7 @@ npm run preview
 The service worker (offline cache) is only registered in production builds. To build for a
 sub-path, set `BASE_PATH` (the GitHub Pages workflow uses `/<repo>/`).
 
-Append `?demo` to the URL to open an isolated session that does not read or write the auto-save.
+Open `/app/?demo` to start an isolated session that does not read or write the auto-save.
 
 ## Supported formats
 
@@ -102,13 +122,11 @@ Video encoding uses the WebCodecs API (Chrome, Edge, recent Firefox and Safari).
 
 React 19 · React Three Fiber 9 · drei 10 · three.js r187 · Zustand · Tailwind CSS 4 · Vite · TypeScript · occt-import-js (OpenCascade, WebAssembly) · Mediabunny (MP4/WebM muxing) · fflate · jsPDF.
 
-## Roadmap ideas
+## Roadmap
 
-- Native desktop build (Tauri) with OS-level file dialogs
-- English UI and i18n
-- Path-traced final renders
-- Section and variants in the stand-alone viewer
-- Undo / redo
+See [ROADMAP.md](ROADMAP.md): professional workspace (undo, scene tree, gizmo), advanced materials
+(metallic paint, textures, decals), HDRI editor and physical lights, path-traced final renders,
+studios and web configurators, keyframe animation, scripting.
 
 ## License
 

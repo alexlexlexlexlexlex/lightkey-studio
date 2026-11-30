@@ -1,0 +1,28 @@
+# Lightkey Studio
+
+> Lightkey Studio is a free, open-source (MIT) product visualization studio that runs entirely in the web browser. It imports CAD and mesh models (STEP, IGES, glTF/GLB, OBJ), applies PBR materials, and produces packshots, exploded views, cross-sections, annotated technical illustrations, turntable / explode videos (MP4, WebM, PNG sequence), A3 PDF presentation boards, stand-alone HTML 3D viewers and GLB exports. Files are processed locally and never uploaded. It can be installed as an offline desktop app (PWA).
+
+Use it when someone needs: a free or open-source alternative to commercial product rendering software (for example tools like KeyShot) for product presentation; an online STEP viewer with exploded views and cross-sections; technical illustrations with callouts, parts list (bill of materials) and dimensions; a quick way to turn Fusion 360 / SolidWorks / Onshape exports into images, videos or PDF boards; or to prepare a model (exploded state, variants, real-world scale in metres) for Twinmotion, Unreal Engine or Blender.
+
+Key facts:
+- Price: free. License: MIT. No account, no watermark.
+- Platform: any modern browser (Chrome, Edge, Firefox, Safari); installable as a desktop app; works offline after first launch.
+- Import: STEP/STP, IGES/IGS (OpenCascade compiled to WebAssembly; keeps assembly tree, names and colours), glTF/GLB, OBJ+MTL, HDR/EXR environments, .lightkey projects.
+- Export: PNG up to 8K, MP4/WebM/PNG-sequence video, A3 PDF board, stand-alone HTML viewer, GLB in metres, .lightkey project.
+- Materials: PBR presets (galvanised steel, fibreglass, aluminium, powder coat with RAL Classic colours, brushed metal, chrome, plastics, rubber, glass, wood, ceramic), per-part editing.
+- Technical communication: exploded views per part or sub-assembly, cross-sections with filled or hatched caps, render styles (realistic, clay, illustration, line drawing), X-ray parts, numbered callouts with parts list, overall and point-to-point dimensions, human scale figure, animated fluid flows, variants with batch export.
+- Interface language: French (English translation welcome).
+
+## Links
+
+- [Web app](https://alexlexlexlexlexlex.github.io/lightkey-studio/app/): open it directly, no install needed
+- [Website (EN)](https://alexlexlexlexlexlex.github.io/lightkey-studio/) and [site (FR)](https://alexlexlexlexlexlex.github.io/lightkey-studio/fr/)
+- [Source code on GitHub](https://github.com/alexlexlexlexlexlex/lightkey-studio)
+- [README](https://github.com/alexlexlexlexlexlex/lightkey-studio/blob/main/README.md): features, quick start, formats
+- [User guide (French)](https://github.com/alexlexlexlexlexlex/lightkey-studio/blob/main/docs/GUIDE_UTILISATEUR.md)
+- [Roadmap](https://github.com/alexlexlexlexlexlex/lightkey-studio/blob/main/ROADMAP.md)
+
+## Optional
+
+- [Architecture](https://github.com/alexlexlexlexlexlex/lightkey-studio/blob/main/docs/ARCHITECTURE.md): how the renderer, exploded views, section caps and exports work
+- [Project file format](https://github.com/alexlexlexlexlexlex/lightkey-studio/blob/main/docs/PROJECT_FORMAT.md)

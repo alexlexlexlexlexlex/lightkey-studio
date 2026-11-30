@@ -139,7 +139,8 @@ export function applyDisplay(parts: Part[], s: DisplaySettings) {
       shown = [new THREE.MeshStandardMaterial({ color: '#ecebe8', roughness: 0.85, metalness: 0 })]
       created.push(...shown)
     } else if (s.style === 'line') {
-      shown = [new THREE.MeshBasicMaterial({ color: '#ffffff' })]
+      // pure paper white: not affected by tone mapping
+      shown = [new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })]
       created.push(...shown)
     } else {
       shown = reals

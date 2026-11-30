@@ -1,0 +1,121 @@
+# Roadmap
+
+Where Lightkey Studio stands compared with professional desktop product renderers, and the batches
+planned to close the gap. Each batch is meant to ship on its own as a minor version. Contributions
+are welcome on any item — open an issue to discuss the approach first.
+
+Legend: ✅ done · 🟡 partial · ⬜ planned
+
+## Where we are (v0.3)
+
+| Area | Status | Notes |
+|------|:------:|-------|
+| Import (STEP, IGES, glTF, OBJ), real-world units | ✅ | Assembly tree, names and CAD colours kept |
+| Scene tree, hide / show parts | 🟡 | Flat parts list with parent name; no tree, groups or search yet |
+| Move / rotate / duplicate parts | ⬜ | Only exploded-view offsets |
+| Material presets & per-part editing | ✅ | 15 presets, RAL Classic |
+| Material types (metallic paint, translucent, emissive, toon…) | 🟡 | One physical model with presets; no dedicated types |
+| Node-based material graph | ⬜ | |
+| Textures & mapping (bump, normal, roughness, box / cylindrical / UV) | 🟡 | Procedural textures only |
+| Labels / decals | ⬜ | |
+| Studio & HDRI lighting | ✅ | Procedural studios, outdoor HDRI, custom HDR/EXR |
+| HDRI editor, physical lights (area, spot, point, IES) | ⬜ | |
+| Cameras, focal length, saved views | ✅ | Presets, focal 15 mm → pseudo-ortho |
+| Depth of field, perspective match | ⬜ | |
+| Image styles / post-processing | 🟡 | Tone mapping only |
+| Studios (camera + environment + look + variant combos) | 🟡 | Saved views and variants exist separately |
+| Model sets / multi-materials | 🟡 | Variants store materials + visibility |
+| Exploded views, cross-sections, annotations, dimensions | ✅ | Beyond most renderers |
+| Render styles (clay, illustration, line), X-ray | ✅ | |
+| Final-quality path tracing, denoising | ⬜ | Real-time raster renderer today |
+| Render passes (alpha, depth, normals, ID masks), region render, queue | 🟡 | Transparent PNG only |
+| Animation | 🟡 | Turntable, explode, section sweep; no keyframe timeline |
+| Web viewer / configurator / interactive turntable | 🟡 | Stand-alone viewer with explode + callouts |
+| Scripting / automation | ⬜ | |
+| Geometry tools (simplify, normals, UV unwrap, re-tessellate) | ⬜ | |
+| Offline install, project files, auto-save | ✅ | PWA, `.lightkey` |
+
+## Batch A — v0.4 · Professional workspace
+
+Make day-to-day work faster and less error-prone.
+
+- **Undo / redo** for materials, offsets, annotations and settings.
+- **Hierarchical scene tree** with groups, search, multi-select, isolate (solo) and bulk visibility.
+- **Transform gizmo** to move / rotate parts or groups; duplicate and pattern (linear / circular arrays).
+- **Keyboard shortcuts** with an overlay cheat-sheet; right-click context menus in the viewport.
+- **Status HUD**: FPS, triangle count, render resolution.
+- **Collapsible / resizable panels**, light theme, saved workspace layouts.
+- **English UI** and an i18n layer (French stays the default for now).
+
+## Batch B — v0.5 · Materials like a pro
+
+The biggest visual gain for product shots.
+
+- **Dedicated material types**: metallic paint (base, flakes, clear coat), translucent / subsurface,
+  emissive, anisotropic metal, toon, X-ray, plastic with transparency.
+- **Texture maps** on any material (colour, roughness, metalness, bump, normal, opacity) with
+  **mapping modes** (planar, box, cylindrical, spherical, UV, triplanar) and an interactive placement tool.
+- **Labels / decals**: drop a PNG or SVG logo on a part, move / scale / rotate it on the surface, several layers.
+- **In-project material library** (reuse a tuned material on many parts) and material import / export.
+- **Material templates**: automatic assignment by part-name rules — essential when re-importing a new
+  STEP revision.
+- **Revision manager**: re-import an updated model and keep materials, annotations and views.
+- More colour systems (NCS, Pantone-like palettes) alongside RAL.
+
+## Batch C — v0.6 · Light & image
+
+- **HDRI editor**: add soft boxes, strips and highlights onto the environment, adjust sun / sky.
+- **Physical lights**: area, spot, point and IES profiles; **click-to-place highlight** on a part.
+- **Lighting presets** tuned for product, jewellery and interior scenes.
+- **Backplates** and ground reflections / shadow catcher for compositing.
+- **Image styles**: exposure, contrast, saturation, white balance, curves, bloom, vignette, chromatic
+  aberration — saved as presets and applied per view.
+- **Camera**: depth of field with focus picking, lens shift, **perspective match** to a photo.
+
+## Batch D — v0.7 · Final-quality rendering
+
+- **Progressive path tracer** (WebGL / WebGPU) for final stills, with accurate glass, soft shadows
+  and global illumination, plus an AI **denoiser**.
+- **Render passes** for compositing: alpha, depth, normals, ambient occlusion, per-part / per-material
+  ID masks, shadow layer.
+- **Region render** and quality settings (samples, bounces, caustics, time limit).
+- **Render queue**: queue any combination of views × variants × studios, with file-name templates.
+
+## Batch E — v0.8 · Studios, configurations & interactive outputs
+
+- **Studios**: named combinations of camera + environment + image style + variant + model set;
+  switch in one click and render all.
+- **Model sets**: alternative geometries / options (lengths, accessories) inside one project.
+- **Multi-materials** per part (colourways) and a **configurator wizard**.
+- **Web configurator** export: a shareable page where clients pick colours and options.
+- **Interactive turntable** (image-sequence 360° spin) export and embed snippets for websites.
+- Viewer upgrades: variants, sections and studios in the exported HTML viewer.
+
+## Batch F — v0.9 · Animation
+
+- **Keyframe timeline** with tracks for parts (move, rotate, fade), camera (orbit, dolly, path, focus),
+  materials, environment and studio switches.
+- Easing curves, **motion blur**, an **animation wizard** for common moves.
+- **Physics drop**: let parts settle naturally on the ground or on each other.
+
+## Batch G — v1.0 · Geometry & automation
+
+- **Mesh tools**: simplification (LOD), normal smoothing / flip, close holes, split objects, UV unwrap.
+- **Re-tessellation** of STEP files at a chosen quality; rounded-edge shader for sharp CAD edges.
+- **Scripting API** (JavaScript) and command palette for batch jobs (e.g. render every variant of
+  every product in a folder).
+- Large-assembly performance: instancing, workers, progressive loading.
+- Optional **native desktop build** (Tauri) with OS-level dialogs.
+
+## Batch H — v1.x · Collaboration & AI
+
+- Shareable hosted viewer links and comments / markup on views.
+- Shared material and asset libraries (community packs).
+- Local AI helpers: background generation for packshots, upscaling, automatic part naming,
+  material suggestions — running on-device.
+
+## Suggested order
+
+**A → B → D → C → E → F → G → H.** Batch A pays back on every later feature, Batch B and the
+path tracer (D) bring the largest jump in perceived quality, and studios / configurators (E) turn
+the tool into a sales asset.

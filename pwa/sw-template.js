@@ -40,10 +40,10 @@ self.addEventListener('fetch', (event) => {
       fetch(req)
         .then((res) => {
           const copy = res.clone()
-          caches.open(APP_CACHE).then((c) => c.put(new URL('./', self.registration.scope).href, copy))
+          caches.open(APP_CACHE).then((c) => c.put(req.url.split('?')[0], copy))
           return res
         })
-        .catch(() => caches.match(new URL('./', self.registration.scope).href)),
+        .catch(async () => (await caches.match(req, { ignoreSearch: true })) || caches.match(new URL('./app/', self.registration.scope).href)),
     )
     return
   }

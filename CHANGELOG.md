@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-11-30
+
+### Added
+- Static landing pages in English and French with Open Graph cards, JSON-LD (software, source code, FAQ),
+  sitemap and `llms.txt`; the application now lives at `/app/`.
+- Rendered screenshots and a social preview image; public roadmap (`ROADMAP.md`).
+
+### Fixed
+- Exploded-view offsets of the demo model; pure white fills in the line-drawing style.
+
 ## [0.3.0] - 2026-11-30
 
 ### Changed

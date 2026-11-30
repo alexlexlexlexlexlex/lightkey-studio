@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -29,7 +29,7 @@ function pwa(): Plugin {
       ],
     },
     generateBundle(_, bundle) {
-      const files = ['./', ...Object.keys(bundle), ...publicFiles().filter((f) => !f.endsWith('.txt'))]
+      const files = ['./', './app/', './fr/', ...Object.keys(bundle), ...publicFiles().filter((f) => !f.endsWith('.txt'))]
       const unique = [...new Set(files)].filter((f) => f !== 'sw.js' && !f.endsWith('.map'))
       const sw = readFileSync('pwa/sw-template.js', 'utf8')
         .replace('__VERSION__', Date.now().toString(36))
@@ -42,4 +42,14 @@ function pwa(): Plugin {
 export default defineConfig({
   base,
   plugins: [react(), tailwindcss(), pwa()],
+  build: {
+    // landing pages (static, indexable) + the app itself under /app/
+    rolldownOptions: {
+      input: {
+        home: resolve(import.meta.dirname, 'index.html'),
+        fr: resolve(import.meta.dirname, 'fr/index.html'),
+        app: resolve(import.meta.dirname, 'app/index.html'),
+      },
+    },
+  },
 })

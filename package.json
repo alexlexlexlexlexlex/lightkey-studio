@@ -1,8 +1,8 @@
 {
   "name": "lightkey-studio",
   "private": true,
-  "version": "0.3.0",
-  "description": "Browser-based product visualization studio: PBR materials, HDRI lighting, exploded views, cross-sections, annotations, animation, video and PDF export.",
+  "version": "0.4.0",
+  "description": "Free, open-source product visualization in the browser: STEP/glTF/OBJ import, PBR materials, exploded views, cross-sections, annotations, video and PDF export.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -15,14 +15,17 @@
   "keywords": [
     "3d",
     "product-visualization",
-    "three.js",
-    "react-three-fiber",
+    "product-rendering",
     "exploded-view",
     "cross-section",
     "step",
     "cad",
+    "technical-illustration",
     "packshot",
-    "rendering"
+    "three.js",
+    "react-three-fiber",
+    "webgl",
+    "pwa"
   ],
   "type": "module",
   "engines": {

@@ -1,8 +1,14 @@
-# Lightkey Studio
+# Lightkey Studio — rendu produit, vues éclatées et coupes, gratuit dans le navigateur
 
-**Un studio de visualisation produit qui tourne dans le navigateur.** Importez un modèle CAO ou un maillage, habillez-le de matériaux PBR, éclairez-le en studio ou avec une HDRI, puis produisez packshots, vues éclatées, coupes, planches techniques annotées, vidéos de présentation et visionneuses 3D à partager — sans rien installer.
+[![Ouvrir l'application](https://img.shields.io/badge/Ouvrir%20l'application-0ea5e9?style=for-the-badge)](https://alexlexlexlexlexlex.github.io/lightkey-studio/app/)
+[![Site](https://img.shields.io/badge/Site-18181b?style=for-the-badge)](https://alexlexlexlexlexlex.github.io/lightkey-studio/fr/)
+[![Licence MIT](https://img.shields.io/badge/Licence-MIT-22c55e?style=for-the-badge)](LICENSE)
 
-**▶ Ouvrir l'application : <https://alexlexlexlexlexlex.github.io/lightkey-studio/>** — ou l'installer comme un logiciel (voir ci-dessous).
+![Vue éclatée annotée rendue avec Lightkey Studio](public/media/hero.jpg)
+
+**Un studio de visualisation produit gratuit et open source qui tourne dans le navigateur.** Importez un modèle CAO ou un maillage, habillez-le de matériaux PBR, éclairez-le en studio ou avec une HDRI, puis produisez packshots, vues éclatées, coupes, planches techniques annotées, vidéos de présentation et visionneuses 3D à partager — sans rien installer.
+
+**▶ Ouvrir l'application : <https://alexlexlexlexlexlex.github.io/lightkey-studio/app/>** · site : <https://alexlexlexlexlexlex.github.io/lightkey-studio/fr/> — ou l'installer comme un logiciel (voir ci-dessous).
 
 Construit avec [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs.pmnd.rs) et [Tailwind CSS](https://tailwindcss.com).
 
@@ -41,7 +47,7 @@ Construit avec [three.js](https://threejs.org), [React Three Fiber](https://r3f.
 
 ## Installer comme une application
 
-Ouvrez <https://alexlexlexlexlexlex.github.io/lightkey-studio/> dans **Chrome** ou **Edge** et cliquez **« Installer l'application »** dans la barre du
+Ouvrez <https://alexlexlexlexlexlex.github.io/lightkey-studio/app/> dans **Chrome** ou **Edge** et cliquez **« Installer l'application »** dans la barre du
 haut (ou l'icône d'installation dans la barre d'adresse). Vous obtenez :
 
 - une icône sur le bureau / dans le menu Démarrer et une fenêtre dédiée,
@@ -71,13 +77,14 @@ npm run build
 npm run preview
 ```
 
-Ajoutez `?demo` à l'adresse pour ouvrir une session isolée, sans lecture ni écriture de la sauvegarde automatique.
+Ouvrez `/app/?demo` pour une session isolée, sans lecture ni écriture de la sauvegarde automatique.
 
 ## Documentation
 
 - [Guide d'utilisation](docs/GUIDE_UTILISATEUR.md)
 - [Architecture (en anglais)](docs/ARCHITECTURE.md)
 - [Format de projet `.lightkey` (en anglais)](docs/PROJECT_FORMAT.md)
+- [Feuille de route (en anglais)](ROADMAP.md)
 - [Contribuer](CONTRIBUTING.md)
 
 ## Licence

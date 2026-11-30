@@ -5,7 +5,7 @@ panneau de droite.
 
 ## 0. Installer l'application
 
-Ouvrez <https://alexlexlexlexlexlex.github.io/lightkey-studio/> dans Chrome ou Edge, puis **« Installer l'application »** (barre du haut). L'application
+Ouvrez <https://alexlexlexlexlexlex.github.io/lightkey-studio/app/> dans Chrome ou Edge, puis **« Installer l'application »** (barre du haut). L'application
 s'ouvre ensuite depuis son icône, fonctionne hors ligne et ouvre les fichiers `.lightkey` et `.step`
 par double-clic (clic droit → Ouvrir avec → Lightkey Studio la première fois si Windows le demande).
 
@@ -95,7 +95,7 @@ contour de sélection et l'interface n'y apparaissent jamais.
 
 - **Enregistrer** crée un fichier `.lightkey` (modèle, matériaux, vues, annotations, réglages).
 - Le travail est aussi **sauvegardé automatiquement** dans le navigateur et restauré à l'ouverture.
-- `?demo` à la fin de l'adresse ouvre une session isolée avec le modèle de démonstration.
+- `/app/?demo` ouvre une session isolée avec le modèle de démonstration.
 
 ## Limites connues
 
