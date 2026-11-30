@@ -3,6 +3,15 @@
 Ce guide parcourt l'interface de gauche à droite : bibliothèque, vue 3D, puis les six onglets du
 panneau de droite.
 
+## 0. Installer l'application
+
+Ouvrez <https://alexlexlexlexlexlex.github.io/lumiere-studio/> dans Chrome ou Edge, puis **« Installer l'application »** (barre du haut). L'application
+s'ouvre ensuite depuis son icône, fonctionne hors ligne et ouvre les fichiers `.lumiere` et `.step`
+par double-clic (clic droit → Ouvrir avec → Lumière Studio la première fois si Windows le demande).
+
+Pour reprendre un projet commencé ailleurs (par exemple sur `localhost`), enregistrez-le en
+`.lumiere` puis ouvrez ce fichier dans l'application installée.
+
 ## 1. Importer un modèle
 
 Glissez un fichier dans la vue 3D ou utilisez **Ouvrir / importer…**.

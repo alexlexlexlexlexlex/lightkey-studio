@@ -2,6 +2,8 @@
 
 **Un studio de visualisation produit qui tourne dans le navigateur.** Importez un modèle CAO ou un maillage, habillez-le de matériaux PBR, éclairez-le en studio ou avec une HDRI, puis produisez packshots, vues éclatées, coupes, planches techniques annotées, vidéos de présentation et visionneuses 3D à partager — sans rien installer.
 
+**▶ Ouvrir l'application : <https://alexlexlexlexlexlex.github.io/lumiere-studio/>** — ou l'installer comme un logiciel (voir ci-dessous).
+
 Construit avec [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs.pmnd.rs) et [Tailwind CSS](https://tailwindcss.com).
 
 > 🇬🇧 English version: [README.md](README.md)
@@ -37,7 +39,21 @@ Construit avec [three.js](https://threejs.org), [React Three Fiber](https://r3f.
 - **Export GLB** de l'état affiché, en mètres réels (Twinmotion, Unreal, Blender…).
 - **Projets** `.lumiere` (modèle, matériaux, vues et réglages réunis) et sauvegarde automatique dans le navigateur.
 
-## Démarrage rapide
+## Installer comme une application
+
+Ouvrez <https://alexlexlexlexlexlex.github.io/lumiere-studio/> dans **Chrome** ou **Edge** et cliquez **« Installer l'application »** dans la barre du
+haut (ou l'icône d'installation dans la barre d'adresse). Vous obtenez :
+
+- une icône sur le bureau / dans le menu Démarrer et une fenêtre dédiée,
+- un fonctionnement **hors ligne** après le premier lancement (le convertisseur STEP compris),
+- l'ouverture des fichiers `.lumiere`, `.step`, `.stp`, `.iges`, `.glb`, `.gltf` et `.obj` par double-clic,
+- les mises à jour automatiques à chaque nouvelle version publiée.
+
+Tout reste sur votre ordinateur : aucun fichier n'est envoyé en ligne. L'application installée a sa
+propre sauvegarde automatique, distincte des autres sessions du navigateur : passez par
+**Enregistrer** / les fichiers `.lumiere` pour transférer un projet.
+
+## Lancer depuis le code source
 
 Prérequis : [Node.js](https://nodejs.org) 20 ou plus récent.
 

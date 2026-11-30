@@ -15,3 +15,12 @@ if (import.meta.env.DEV) {
     ;(window as unknown as Record<string, unknown>).__lumiere = { useStore, viewportApi }
   })
 }
+
+// Installable app: offline cache (production builds only, see pwa/sw-template.js)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch((err) => {
+      console.warn('Service worker non enregistré', err)
+    })
+  })
+}

@@ -28,6 +28,9 @@ src/
     ├── nodes.ts             stable node indexing, material state (de)serialisation
     └── actions.ts           user actions shared by the UI (import, presets, demo)
 public/occt/worker.js        STEP/IGES conversion worker (occt-import-js is copied next to it on install)
+public/manifest.webmanifest  installable-app manifest (icons, file handlers)
+pwa/sw-template.js           service worker template (precache list injected at build time)
+scripts/make-icons.mjs       regenerates public/icons/*.png (no dependency)
 ```
 
 ## State
@@ -102,6 +105,16 @@ exploded view. Callouts facing away from the camera or removed by the section ar
 - **GLB / viewer**: the live model is exported with `GLTFExporter` after temporarily restoring real
   materials, hiding helpers and replacing `userData` with clean extras (explode offsets, annotation
   markers). The viewer is a single HTML file embedding the GLB in base64 and loading three.js from a CDN.
+
+## Installable app (PWA)
+
+`vite.config.ts` contains a small plugin that injects the manifest / icon tags into `index.html` and,
+at build time, emits `sw.js` from `pwa/sw-template.js` with the list of files to precache (hashed
+bundles, icons, the OpenCascade worker and wasm). Navigations are network-first so updates arrive
+as soon as the user is online; assets are cache-first; a few CDN assets (outdoor HDRI, Draco decoder)
+are cached on first use. Files opened from the OS arrive through the `launchQueue` API (`App.tsx`)
+and are imported once the auto-save restore has finished. The GitHub Pages workflow builds with
+`BASE_PATH=/<repo>/`.
 
 ## Persistence (`project.ts`)
 

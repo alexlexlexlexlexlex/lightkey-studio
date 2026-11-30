@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Viewport from './components/Viewport'
 import Library from './components/Library'
 import Inspector from './components/Inspector'
@@ -8,6 +8,36 @@ import { captureImage } from './lib/render'
 import { initAutosave, restoreAutosave, saveProjectFile } from './lib/project'
 
 let booted = false
+let bootDone: Promise<void> = Promise.resolve()
+
+/* Installable app: Chrome / Edge fire `beforeinstallprompt` when the app can be installed */
+interface InstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+}
+let installEvent: InstallPromptEvent | null = null
+const installListeners = new Set<() => void>()
+addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault()
+  installEvent = e as InstallPromptEvent
+  installListeners.forEach((f) => f())
+})
+addEventListener('appinstalled', () => {
+  installEvent = null
+  installListeners.forEach((f) => f())
+})
+
+/* Files opened from the OS with the installed app (double-click on .lumiere / .step…) */
+interface LaunchParams {
+  files: { getFile: () => Promise<File> }[]
+}
+const launchQueue = (window as unknown as { launchQueue?: { setConsumer: (cb: (p: LaunchParams) => void) => void } }).launchQueue
+launchQueue?.setConsumer(async (params) => {
+  if (!params.files?.length) return
+  const files = await Promise.all(params.files.map((h) => h.getFile()))
+  await bootDone // don't let the auto-save restore overwrite the opened file
+  importFiles(files)
+})
 
 export default function App() {
   useEffect(() => {
@@ -19,7 +49,7 @@ export default function App() {
         return
       }
       initAutosave()
-      restoreAutosave().then((ok) => {
+      bootDone = restoreAutosave().then((ok) => {
         if (ok) useStore.getState().notify('info', 'Session précédente restaurée.')
         else loadDemo()
       })
@@ -72,6 +102,7 @@ function TopBar() {
       <div className="h-5 w-px bg-zinc-800" />
       <span className="min-w-0 truncate text-xs text-zinc-400">{modelName}</span>
       <div className="ml-auto flex items-center gap-2">
+        <InstallButton />
         <button
           onClick={() => input.current?.click()}
           title="Modèle .step/.iges (Fusion 360, SolidWorks), .glb/.gltf/.obj, HDRI ou projet .lumiere"
@@ -156,5 +187,31 @@ function Toast() {
         {toast.text}
       </div>
     </div>
+  )
+}
+
+function InstallButton() {
+  const [, force] = useState(0)
+  useEffect(() => {
+    const f = () => force((n) => n + 1)
+    installListeners.add(f)
+    return () => void installListeners.delete(f)
+  }, [])
+  if (!installEvent) return null
+  return (
+    <button
+      onClick={async () => {
+        const e = installEvent
+        if (!e) return
+        await e.prompt()
+        const { outcome } = await e.userChoice
+        if (outcome === 'accepted') installEvent = null
+        force((n) => n + 1)
+      }}
+      title="Installer Lumière Studio comme une application (icône, fenêtre dédiée, hors ligne)"
+      className="rounded-md border border-sky-700/60 bg-sky-950/40 px-3 py-1.5 text-xs text-sky-200 transition hover:bg-sky-900/50"
+    >
+      Installer l'application
+    </button>
   )
 }

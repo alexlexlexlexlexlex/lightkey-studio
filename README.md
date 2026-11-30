@@ -2,6 +2,8 @@
 
 **A product visualization studio that runs in the browser.** Import a CAD or mesh model, dress it with PBR materials, light it with studio or HDRI environments, then produce packshots, exploded views, cross-sections, annotated technical boards, turntable videos and shareable 3D viewers — without installing anything.
 
+**▶ Open the app: <https://alexlexlexlexlexlex.github.io/lumiere-studio/>** — or install it as a desktop app (see below).
+
 Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs.pmnd.rs) and [Tailwind CSS](https://tailwindcss.com).
 
 > 🇫🇷 La documentation existe aussi en français : [README.fr.md](README.fr.md) · [Guide d'utilisation](docs/GUIDE_UTILISATEUR.md)
@@ -39,7 +41,21 @@ Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs
 - **GLB export** of the current state in real metres, e.g. for Twinmotion / Unreal / Blender.
 - **Projects**: `.lumiere` files bundle the model, materials, views and settings; the session is also auto-saved in the browser.
 
-## Quick start
+## Install as an app
+
+Open <https://alexlexlexlexlexlex.github.io/lumiere-studio/> in **Chrome** or **Edge** and click **“Installer l'application”** in the top bar (or the
+install icon in the address bar). You get:
+
+- a desktop / Start-menu icon and its own window,
+- **offline use** after the first launch (the STEP converter is cached too),
+- double-click on `.lumiere`, `.step`, `.stp`, `.iges`, `.glb`, `.gltf` and `.obj` files to open them in the app,
+- automatic updates whenever a new version is published.
+
+Everything stays on your computer: files are never uploaded. The installed app keeps its own
+auto-save, separate from other browser sessions — use **Enregistrer** / `.lumiere` files to move a
+project between them.
+
+## Run from source
 
 Requirements: [Node.js](https://nodejs.org) 20 or newer.
 
@@ -56,6 +72,9 @@ Production build (static files in `dist/`, can be hosted anywhere):
 npm run build
 npm run preview
 ```
+
+The service worker (offline cache) is only registered in production builds. To build for a
+sub-path, set `BASE_PATH` (the GitHub Pages workflow uses `/<repo>/`).
 
 Append `?demo` to the URL to open an isolated session that does not read or write the auto-save.
 
@@ -85,7 +104,7 @@ React 19 · React Three Fiber 9 · drei 10 · three.js r187 · Zustand · Tailwi
 
 ## Roadmap ideas
 
-- Desktop packaging (installable PWA, Tauri or Electron)
+- Native desktop build (Tauri) with OS-level file dialogs
 - English UI and i18n
 - Path-traced final renders
 - Section and variants in the stand-alone viewer
