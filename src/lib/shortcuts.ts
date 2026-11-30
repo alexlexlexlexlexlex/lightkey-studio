@@ -1,0 +1,143 @@
+import * as THREE from 'three'
+import { useStore, viewportApi } from '../store'
+import { redo, undo } from './history'
+import { openProjectFileDialog } from './projectDialog'
+import { saveProjectFile } from './project'
+import {
+  copyMaterial,
+  deleteSelection,
+  duplicateSelection,
+  frameSelection,
+  hideSelection,
+  pasteMaterial,
+  selectAll,
+  showAll,
+  toggleGhostSelection,
+  toggleIsolate,
+} from './selection'
+import { captureImage } from './render'
+
+/**
+ * Keyboard shortcuts. Conventions follow common 3D tools (W / E move-rotate, H hide, Shift+H
+ * isolate, F frame, numeric keys for views). Keys are matched on `code` for digits so they work
+ * on AZERTY keyboards too.
+ */
+
+export interface Shortcut {
+  keys: string
+  label: string
+  group: 'Général' | 'Sélection' | 'Vue' | 'Outils' | 'Matériaux'
+}
+
+export const SHORTCUTS: Shortcut[] = [
+  { keys: 'Ctrl+Z', label: 'Annuler', group: 'Général' },
+  { keys: 'Ctrl+Y · Ctrl+Maj+Z', label: 'Rétablir', group: 'Général' },
+  { keys: 'Ctrl+S', label: 'Enregistrer le projet (.lightkey)', group: 'Général' },
+  { keys: 'Ctrl+O', label: 'Ouvrir / importer', group: 'Général' },
+  { keys: 'Ctrl+Maj+E', label: "Exporter l'image", group: 'Général' },
+  { keys: '?', label: 'Afficher cette aide', group: 'Général' },
+  { keys: 'T · N', label: 'Masquer / afficher la bibliothèque · le panneau de droite', group: 'Général' },
+  { keys: 'F3', label: 'Compteur de performances', group: 'Général' },
+  { keys: 'Clic', label: 'Sélectionner une pièce', group: 'Sélection' },
+  { keys: 'Ctrl+clic · Maj+clic', label: 'Ajouter / retirer de la sélection', group: 'Sélection' },
+  { keys: 'Double-clic', label: "Remonter à l'assemblage parent", group: 'Sélection' },
+  { keys: 'Ctrl+A', label: 'Tout sélectionner', group: 'Sélection' },
+  { keys: 'Échap', label: 'Désélectionner / quitter un mode', group: 'Sélection' },
+  { keys: 'H', label: 'Masquer la sélection', group: 'Sélection' },
+  { keys: 'Alt+H', label: 'Tout afficher', group: 'Sélection' },
+  { keys: 'Maj+H', label: 'Isoler la sélection (ou quitter)', group: 'Sélection' },
+  { keys: 'X', label: 'Rayons X sur la sélection', group: 'Sélection' },
+  { keys: 'F', label: 'Recadrer sur tout', group: 'Vue' },
+  { keys: 'Maj+F', label: 'Recadrer sur la sélection', group: 'Vue' },
+  { keys: '0', label: 'Vue 3/4', group: 'Vue' },
+  { keys: '1 · Maj+1', label: 'Face · arrière', group: 'Vue' },
+  { keys: '3 · Maj+3', label: 'Droite · gauche', group: 'Vue' },
+  { keys: '7', label: 'Dessus', group: 'Vue' },
+  { keys: 'Q', label: 'Outil sélection (sans manipulateur)', group: 'Outils' },
+  { keys: 'W', label: 'Déplacer', group: 'Outils' },
+  { keys: 'E', label: 'Tourner', group: 'Outils' },
+  { keys: 'L', label: 'Repère local / global du manipulateur', group: 'Outils' },
+  { keys: 'S', label: 'Magnétisme (pas en mm / en degrés)', group: 'Outils' },
+  { keys: 'Ctrl+D', label: 'Dupliquer', group: 'Outils' },
+  { keys: 'Suppr', label: 'Supprimer les copies sélectionnées', group: 'Outils' },
+  { keys: 'Clic droit', label: 'Menu contextuel (isoler, réseau, matériau…)', group: 'Outils' },
+  { keys: 'Ctrl+Maj+C', label: 'Copier le matériau', group: 'Matériaux' },
+  { keys: 'Ctrl+Maj+V', label: 'Coller le matériau sur la sélection', group: 'Matériaux' },
+]
+
+const VIEWS: Record<string, [number, number, number]> = {
+  front: [0, 0.0001, 1],
+  back: [0, 0.0001, -1],
+  right: [1, 0.0001, 0],
+  left: [-1, 0.0001, 0],
+  top: [0, 1, 0.0001],
+  threeQuarter: [0.62, 0.36, 0.86],
+}
+const view = (k: keyof typeof VIEWS) => viewportApi.frame?.(new THREE.Vector3(...VIEWS[k]))
+
+export function handleShortcut(e: KeyboardEvent): boolean {
+  const t = e.target as HTMLElement
+  if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable) return false
+  const st = useStore.getState()
+  if (st.exporting) return false
+  const ctrl = e.ctrlKey || e.metaKey
+  const k = e.key.toLowerCase()
+  const digit = /^(Digit|Numpad)(\d)$/.exec(e.code)?.[2]
+
+  if (ctrl && !e.shiftKey && k === 'z') return undo(), true
+  if (ctrl && (k === 'y' || (e.shiftKey && k === 'z'))) return redo(), true
+  if (ctrl && !e.shiftKey && k === 's') return void saveProjectFile(), true
+  if (ctrl && !e.shiftKey && k === 'o') return openProjectFileDialog(), true
+  if (ctrl && e.shiftKey && k === 'e') return void captureImage(), true
+  if (ctrl && !e.shiftKey && k === 'd') return duplicateSelection(), true
+  if (ctrl && !e.shiftKey && k === 'a') return selectAll(), true
+  if (ctrl && e.shiftKey && k === 'c') return copyMaterial(), true
+  if (ctrl && e.shiftKey && k === 'v') return pasteMaterial(), true
+  if (ctrl) return false
+
+  if (e.key === 'Escape') {
+    if (st.showShortcuts) st.set({ showShortcuts: false })
+    else if (st.interaction !== 'select') st.set({ interaction: 'select', pendingMeasure: null, flowEditId: null })
+    else if (st.gizmo !== 'none') st.set({ gizmo: 'none' })
+    else st.select([])
+    return true
+  }
+  if (e.key === '?') return st.set({ showShortcuts: !st.showShortcuts }), true
+  if (e.key === 'F3') return st.setUi({ hud: !st.ui.hud }), true
+  if (e.key === 'Delete' || e.key === 'Backspace') return deleteSelection(), true
+  if (digit && !e.altKey) {
+    if (digit === '0') view('threeQuarter')
+    else if (digit === '1') view(e.shiftKey ? 'back' : 'front')
+    else if (digit === '3') view(e.shiftKey ? 'left' : 'right')
+    else if (digit === '7') view('top')
+    else return false
+    return true
+  }
+  if (e.altKey && k === 'h') return showAll(), true
+  if (e.altKey) return false
+  switch (k) {
+    case 'h':
+      return e.shiftKey ? toggleIsolate() : hideSelection(), true
+    case 'f':
+      return e.shiftKey ? frameSelection() : viewportApi.frame?.(), true
+    case 'x':
+      return toggleGhostSelection(), true
+    case 'q':
+      return st.set({ gizmo: 'none' }), true
+    case 'w':
+      return st.set({ gizmo: 'translate' }), true
+    case 'e':
+      return st.set({ gizmo: 'rotate' }), true
+    case 'l':
+      return st.set({ gizmoSpace: st.gizmoSpace === 'world' ? 'local' : 'world' }), true
+    case 's':
+      st.set({ snap: !st.snap })
+      st.notify('info', `Magnétisme ${!st.snap ? `activé (${st.snapMove} mm · ${st.snapAngle}°)` : 'désactivé'}`)
+      return true
+    case 't':
+      return st.setUi({ leftOpen: !st.ui.leftOpen }), true
+    case 'n':
+      return st.setUi({ rightOpen: !st.ui.rightOpen }), true
+  }
+  return false
+}

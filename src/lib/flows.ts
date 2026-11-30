@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Anchor, Flow } from '../store'
 import { anchorWorld, realScale } from './overlay'
+import { isShown } from './nodes'
 
 /**
  * Animated fluid flow along a user-drawn path (pipes, ducts, any fluid circuit).
@@ -55,7 +56,7 @@ export function flowPoints(f: Flow): THREE.Vector3[] {
   const pts: THREE.Vector3[] = []
   for (const a of f.points) {
     const w = anchorWorld(a)
-    if (w && w.mesh.visible) pts.push(w.p)
+    if (w && isShown(w.mesh)) pts.push(w.p)
   }
   return pts
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Canvas, createPortal, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { ContactShadows, Environment, Lightformer, OrbitControls, Outlines } from '@react-three/drei'
+import { ContactShadows, Environment, Lightformer, OrbitControls, Outlines, TransformControls } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { focalToFov, fovToFocal, useStore, viewportApi } from '../store'
 import { applyPresetToPart, importFiles } from '../lib/actions'
@@ -12,7 +12,10 @@ import { cancelExport, cropRect } from '../lib/render'
 import { scheduleAutosave } from '../lib/project'
 import { applyDisplay, setLineResolution, setLineWidth } from '../lib/display'
 import { drawOverlay, realScale, visibleBox } from '../lib/overlay'
-import { nodeIndex } from '../lib/nodes'
+import { contentOf, isShown, meshesUnder, nodeIndex, stableNodes } from '../lib/nodes'
+import { findNode, selectedMeshes, selectedRoots, translationSnap } from '../lib/selection'
+import { refreshRest } from '../lib/explode'
+import ContextMenu, { PatternDialog } from './ContextMenu'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Anchor, Flow } from '../store'
 import { centreInPart, flowClock, flowGeometry, flowMaterial, flowPoints } from '../lib/flows'
@@ -26,6 +29,7 @@ export default function Viewport() {
   const dropTarget = useStore((s) => s.parts.find((p) => p.id === s.dropTargetId)?.name)
   const set = useStore((s) => s.set)
   const ref = useRef<HTMLDivElement>(null)
+  const rightDown = useRef<{ x: number; y: number } | null>(null)
 
   const onDragOver = (e: React.DragEvent) => {
     const types = Array.from(e.dataTransfer.types)
@@ -54,7 +58,7 @@ export default function Viewport() {
       set({ dropTargetId: null })
       if (part) {
         applyPresetToPart(part.id, presetId)
-        set({ selectedId: part.id })
+        useStore.getState().select([part.id])
         useStore.getState().notify('info', `${PRESET_BY_ID[presetId].name} → ${part.name}`)
       }
       return
@@ -69,6 +73,23 @@ export default function Viewport() {
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
+      onPointerDownCapture={(e) => {
+        if (e.button === 2) rightDown.current = { x: e.clientX, y: e.clientY }
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault()
+        const d = rightDown.current
+        // a right-drag pans the camera: only a still right click opens the menu
+        if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) return
+        const st = useStore.getState()
+        if (st.interaction !== 'select' || st.exporting) return
+        const part = viewportApi.pickAt?.(e.clientX, e.clientY) ?? null
+        if (part && !st.selection.includes(part.id)) st.select([part.id])
+        const r = ref.current!.getBoundingClientRect()
+        const x = Math.min(e.clientX - r.left, r.width - 240)
+        const y = Math.min(e.clientY - r.top, r.height - 380)
+        set({ contextMenu: { x: Math.max(4, x), y: Math.max(4, y), nodeId: part ? part.id : null } })
+      }}
     >
       <Canvas
         camera={{ position: [3.4, 2.4, 4.6], fov: focalToFov(50), near: 0.05, far: 200 }}
@@ -78,7 +99,7 @@ export default function Viewport() {
           gl.localClippingEnabled = true
         }}
         onPointerMissed={(e) => {
-          if (e.type === 'click') useStore.getState().set({ selectedId: null })
+          if (e.type === 'click' && !(e.ctrlKey || e.shiftKey || e.metaKey)) useStore.getState().select([])
         }}
       >
         <SceneBridge />
@@ -90,6 +111,8 @@ export default function Viewport() {
         <ScaleFigure />
         <Flows />
         <OverlayPainter />
+        <Gizmo />
+        <HudMeter />
         <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.05} maxDistance={5000} onEnd={scheduleAutosave} />
       </Canvas>
 
@@ -101,6 +124,14 @@ export default function Viewport() {
       />
       <CropOverlay />
       <InteractionHint />
+      <div
+        ref={(d) => {
+          hudEl = d
+        }}
+        className="pointer-events-none absolute right-3 top-3 hidden rounded-md bg-black/55 px-2.5 py-1.5 font-mono text-[11px] leading-4 text-zinc-200 backdrop-blur"
+      />
+      <ContextMenu />
+      <PatternDialog />
 
       <div className="pointer-events-none absolute left-3 top-3 rounded-md bg-black/45 px-2.5 py-1.5 text-[11px] text-zinc-300 backdrop-blur">
         Clic : sélectionner · Glisser un matériau sur une pièce · <kbd className="text-zinc-100">F</kbd> recadrer
@@ -259,7 +290,7 @@ function SceneBridge() {
       const { section } = useStore.getState()
       for (const hit of raycaster.intersectObject(model, true)) {
         const p = byId.get(hit.object.uuid)
-        if (!p || !p.mesh.visible || p.mesh.userData.ghost) continue
+        if (!p || !isShown(p.mesh) || p.mesh.userData.ghost) continue
         // ignore the half that the section plane removed
         if (section.enabled && partSectionMode(p.mesh) !== 'exclude' && plane.distanceToPoint(hit.point) < 0) continue
         return p
@@ -402,10 +433,20 @@ function TechSync() {
   const renderStyle = useStore((s) => s.renderStyle)
   const xrayOpacity = useStore((s) => s.xrayOpacity)
   const lineWidth = useStore((s) => s.lineWidth)
+  const isolated = useStore((s) => s.isolated)
   useEffect(() => {
-    applyDisplay(parts, { style: renderStyle, xrayOpacity })
+    const ids = new Set(parts.map((p) => p.id))
+    let iso: Set<string> | null = null
+    if (isolated && model) {
+      iso = new Set()
+      for (const id of isolated) {
+        const n = model.getObjectByProperty('uuid', id)
+        if (n) meshesUnder(n, ids).forEach((m) => iso!.add(m.uuid))
+      }
+    }
+    applyDisplay(parts, { style: renderStyle, xrayOpacity, isolated: iso, nodes: model ? stableNodes(model) : [] })
     syncSection(parts, useStore.getState().section)
-  }, [parts, section.enabled, section.fill, section.fillColor, matVersion, renderStyle, xrayOpacity]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [parts, section.enabled, section.fill, section.fillColor, matVersion, renderStyle, xrayOpacity, isolated]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => setLineWidth(lineWidth), [lineWidth])
 
@@ -509,7 +550,7 @@ function GroundShadow() {
 function ModelLayer() {
   const model = useStore((s) => s.model)
   const parts = useStore((s) => s.parts)
-  const selectedId = useStore((s) => s.selectedId)
+  const selection = useStore((s) => s.selection)
   const dropTargetId = useStore((s) => s.dropTargetId)
   const sectionOn = useStore((s) => s.section.enabled)
   useStore((s) => s.matVersion)
@@ -519,7 +560,7 @@ function ModelLayer() {
   const pickHit = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
     for (const i of e.intersections) {
       const p = byId.get(i.object.uuid)
-      if (!p || !p.mesh.visible || p.mesh.userData.ghost) continue
+      if (!p || !isShown(p.mesh) || p.mesh.userData.ghost) continue
       if (sectionOn && partSectionMode(p.mesh) !== 'exclude' && plane.distanceToPoint(i.point) < 0) continue
       return { part: p, hit: i }
     }
@@ -541,7 +582,9 @@ function ModelLayer() {
   useEffect(() => () => void (document.body.style.cursor = ''), [])
 
   if (!model) return null
-  const selected = selectedId ? byId.get(selectedId)?.mesh : undefined
+  void selection
+  const selectedList = selectedMeshes().slice(0, 400)
+  const selectedSet = new Set(selectedList)
   const dropMesh = dropTargetId ? byId.get(dropTargetId)?.mesh : undefined
   const clipFor = (m?: THREE.Mesh) => (m && sectionOn && partSectionMode(m) !== 'exclude' ? [plane] : undefined)
 
@@ -578,7 +621,22 @@ function ModelLayer() {
             else set({ measures: [...st.measures, { id: crypto.randomUUID(), a: st.pendingMeasure, b: a.anchor }], pendingMeasure: null })
             return
           }
-          set({ selectedId: pick(e)?.id ?? null })
+          const id = pick(e)?.id ?? null
+          const add = e.nativeEvent.ctrlKey || e.nativeEvent.metaKey || e.nativeEvent.shiftKey
+          if (!id) return add ? undefined : st.select([])
+          if (add) {
+            const has = st.selection.includes(id)
+            st.select(has ? st.selection.filter((x) => x !== id) : [...st.selection, id], has ? undefined : id)
+          } else st.select([id])
+        }}
+        onDoubleClick={(e: ThreeEvent<MouseEvent>) => {
+          e.stopPropagation()
+          const st = useStore.getState()
+          if (st.interaction !== 'select' || !model) return
+          // climb one level in the assembly tree at each double-click
+          const cur = findNode(st.selectedId)
+          const top = contentOf(model)
+          if (cur && cur !== top && cur.parent && cur.parent !== model) st.select([cur.parent.uuid])
         }}
         onPointerMove={(e: ThreeEvent<PointerEvent>) => {
           e.stopPropagation()
@@ -591,10 +649,9 @@ function ModelLayer() {
           document.body.style.cursor = ''
         }}
       />
-      {selected &&
-        createPortal(<SelectionOutline key={'s' + selected.uuid} color="#38bdf8" clip={clipFor(selected)} />, selected)}
+      {selectedList.map((m) => createPortal(<SelectionOutline key={'s' + m.uuid} color="#38bdf8" clip={clipFor(m)} />, m))}
       {dropMesh &&
-        dropMesh !== selected &&
+        !selectedSet.has(dropMesh) &&
         createPortal(<SelectionOutline key={'d' + dropMesh.uuid} color="#fbbf24" clip={clipFor(dropMesh)} />, dropMesh)}
     </>
   )
@@ -778,4 +835,118 @@ function FlowMesh({ flow }: { flow: Flow }) {
       <instancedMesh ref={drops} args={[dropGeo, dropMat, 3]} frustumCulled={false} raycast={() => null} />
     </>
   )
+}
+
+/* ---------------- Move / rotate tool ---------------- */
+
+function Gizmo() {
+  const mode = useStore((s) => s.gizmo)
+  const space = useStore((s) => s.gizmoSpace)
+  const selection = useStore((s) => s.selection)
+  const amount = useStore((s) => s.explode.amount)
+  const interaction = useStore((s) => s.interaction)
+  const snap = useStore((s) => s.snap)
+  const snapAngle = useStore((s) => s.snapAngle)
+  const matVersion = useStore((s) => s.matVersion)
+  useStore((s) => s.snapMove)
+  useStore((s) => s.fileUnit)
+  const ref = useRef<import('three-stdlib').TransformControls>(null)
+  // The gizmo drives a pivot placed at the centre of the selection; its motion is applied to
+  // every selected root (multi-selection, and no surprise when a group's origin is far away).
+  const pivot = useMemo(() => {
+    const o = new THREE.Object3D()
+    o.userData.captureHidden = true
+    return o
+  }, [])
+  const drag = useRef<{ start: THREE.Matrix4; items: { o: THREE.Object3D; world: THREE.Matrix4; parentInv: THREE.Matrix4 }[] } | null>(null)
+  const roots = selectedRoots()
+  const active = mode !== 'none' && roots.length > 0 && amount <= 0.005 && interaction === 'select'
+
+  // place the pivot when the selection changes (not while dragging)
+  useEffect(() => {
+    if (!active || drag.current) return
+    const box = new THREE.Box3()
+    roots.forEach((r) => box.expandByObject(r))
+    box.getCenter(pivot.position)
+    if (space === 'local' && roots[0]) roots[0].getWorldQuaternion(pivot.quaternion)
+    else pivot.quaternion.identity()
+    pivot.scale.setScalar(1)
+    pivot.updateMatrixWorld(true)
+  }, [active, selection, space, matVersion]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const c = ref.current as unknown as { getHelper?: () => THREE.Object3D } & THREE.Object3D
+    if (c) (c.getHelper ? c.getHelper() : c).userData.captureHidden = true
+  })
+
+  if (!active) return null
+  return (
+    <>
+      <primitive object={pivot} />
+      <TransformControls
+        ref={ref}
+        object={pivot}
+        mode={mode}
+        space={space}
+        size={0.8}
+        translationSnap={snap ? translationSnap() : null}
+        rotationSnap={snap ? THREE.MathUtils.degToRad(snapAngle) : null}
+        onMouseDown={() => {
+          pivot.updateMatrixWorld(true)
+          drag.current = {
+            start: pivot.matrixWorld.clone(),
+            items: selectedRoots().map((o) => {
+              o.updateMatrixWorld(true)
+              return { o, world: o.matrixWorld.clone(), parentInv: o.parent!.matrixWorld.clone().invert() }
+            }),
+          }
+        }}
+        onObjectChange={() => {
+          const d = drag.current
+          if (!d) return
+          pivot.updateMatrixWorld(true)
+          const delta = pivot.matrixWorld.clone().multiply(d.start.clone().invert())
+          for (const it of d.items) {
+            const local = it.parentInv.clone().multiply(delta.clone().multiply(it.world))
+            local.decompose(it.o.position, it.o.quaternion, it.o.scale)
+          }
+        }}
+        onMouseUp={() => {
+          drag.current = null
+          refreshRest()
+          useStore.getState().bump()
+        }}
+      />
+    </>
+  )
+}
+
+/* ---------------- Performance HUD ---------------- */
+
+let hudEl: HTMLDivElement | null = null
+function HudMeter() {
+  const gl = useThree((s) => s.gl)
+  const show = useStore((s) => s.ui.hud)
+  const acc = useRef({ t: 0, n: 0 })
+  useEffect(() => {
+    if (hudEl) hudEl.style.display = show ? 'block' : 'none'
+  }, [show])
+  useFrame((_, dt) => {
+    if (!show || !hudEl) return
+    acc.current.t += dt
+    acc.current.n++
+    if (acc.current.t < 0.5) return
+    const fps = acc.current.n / acc.current.t
+    acc.current = { t: 0, n: 0 }
+    const db = gl.getDrawingBufferSize(new THREE.Vector2())
+    const info = gl.info.render
+    const st = useStore.getState()
+    hudEl.innerHTML =
+      `${fps.toFixed(0)} i/s<br/>` +
+      `${info.triangles.toLocaleString('fr-FR')} tri. affichés<br/>` +
+      `${info.calls} appels de rendu<br/>` +
+      `${db.x}×${db.y} px<br/>` +
+      `${st.parts.length} pièces · ${st.selection.length} sél.`
+  })
+  return null
 }

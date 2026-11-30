@@ -155,3 +155,32 @@ export function unitDeltas(s: Pick<ExplodeSettings, 'strength' | 'mode'>) {
   }
   return out
 }
+
+/** Runs `fn` with every unit at rest (assembled), then re-applies the current explosion. */
+export function atRest<T>(fn: () => T, s: Pick<ExplodeSettings, 'amount' | 'strength' | 'mode'>): T {
+  resetToRest()
+  content?.updateMatrixWorld(true)
+  try {
+    return fn()
+  } finally {
+    applyExplode(s)
+  }
+}
+
+/**
+ * Call after the rest pose changed (gizmo move, undo, duplicate): current positions become the
+ * new rest positions and centres / bounding box are measured again. Expects the model at rest.
+ */
+export function refreshRest() {
+  if (!content) return
+  const root = content.parent ?? content
+  root.updateMatrixWorld(true)
+  restBox.setFromObject(root)
+  restBox.getCenter(restCenter)
+  for (const u of units) {
+    u.rest.copy(u.obj.position)
+    new THREE.Box3().setFromObject(u.obj).getCenter(u.center)
+    const parentWorld = u.obj.parent ? u.obj.parent.matrixWorld : new THREE.Matrix4()
+    u.toLocal.setFromMatrix4(parentWorld.clone().invert())
+  }
+}

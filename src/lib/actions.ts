@@ -13,6 +13,8 @@ import {
   resetMaterial,
 } from './model'
 import { isProjectFile, openProjectFile, setHdrSource, setModelSource } from './project'
+import { selectedMeshes } from './selection'
+import { restoreOriginalValues } from './nodes'
 
 function disposeObject(root: THREE.Object3D) {
   root.traverse((o) => {
@@ -91,11 +93,16 @@ export function applyPresetToPart(partId: string, presetId: PresetId) {
 
 export function applyPresetToSelection(presetId: PresetId) {
   const st = useStore.getState()
-  if (!st.selectedId) {
-    st.notify('info', `Sélectionnez une pièce (clic dans la vue) ou glissez « ${PRESET_BY_ID[presetId].name} » dessus.`)
+  const meshes = selectedMeshes()
+  if (!meshes.length) {
+    st.notify('info', `Sélectionnez une ou plusieurs pièces (clic, Ctrl+clic) ou glissez « ${PRESET_BY_ID[presetId].name} » dessus.`)
     return
   }
-  applyPresetToPart(st.selectedId, presetId)
+  meshes.forEach((m) => {
+    applyPreset(m, presetId)
+    m.userData.edited = false
+  })
+  st.bump()
 }
 
 export function applyPresetToAll(presetId: PresetId) {
@@ -112,6 +119,7 @@ export function resetPart(partId: string) {
   const part = st.parts.find((p) => p.id === partId)
   if (!part) return
   resetMaterial(part.mesh)
+  if (part.mesh.userData.edited) restoreOriginalValues(part.mesh)
   part.mesh.userData.edited = false
   st.bump()
 }

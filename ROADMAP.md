@@ -6,13 +6,13 @@ are welcome on any item — open an issue to discuss the approach first.
 
 Legend: ✅ done · 🟡 partial · ⬜ planned
 
-## Where we are (v0.3)
+## Where we are (v0.5)
 
 | Area | Status | Notes |
 |------|:------:|-------|
 | Import (STEP, IGES, glTF, OBJ), real-world units | ✅ | Assembly tree, names and CAD colours kept |
-| Scene tree, hide / show parts | 🟡 | Flat parts list with parent name; no tree, groups or search yet |
-| Move / rotate / duplicate parts | ⬜ | Only exploded-view offsets |
+| Scene tree, hide / show parts | ✅ | Hierarchical tree, search, multi-select, isolate, rename |
+| Move / rotate / duplicate parts | ✅ | Gizmo with snapping, duplicates, linear / circular patterns |
 | Material presets & per-part editing | ✅ | 15 presets, RAL Classic |
 | Material types (metallic paint, translucent, emissive, toon…) | 🟡 | One physical model with presets; no dedicated types |
 | Node-based material graph | ⬜ | |
@@ -35,17 +35,17 @@ Legend: ✅ done · 🟡 partial · ⬜ planned
 | Geometry tools (simplify, normals, UV unwrap, re-tessellate) | ⬜ | |
 | Offline install, project files, auto-save | ✅ | PWA, `.lightkey` |
 
-## Batch A — v0.4 · Professional workspace
+## Batch A — v0.5 · Professional workspace ✅ (English UI still to do)
 
 Make day-to-day work faster and less error-prone.
 
-- **Undo / redo** for materials, offsets, annotations and settings.
-- **Hierarchical scene tree** with groups, search, multi-select, isolate (solo) and bulk visibility.
-- **Transform gizmo** to move / rotate parts or groups; duplicate and pattern (linear / circular arrays).
-- **Keyboard shortcuts** with an overlay cheat-sheet; right-click context menus in the viewport.
-- **Status HUD**: FPS, triangle count, render resolution.
-- **Collapsible / resizable panels**, light theme, saved workspace layouts.
-- **English UI** and an i18n layer (French stays the default for now).
+- ✅ **Undo / redo** for materials, offsets, annotations and settings.
+- ✅ **Hierarchical scene tree** with groups, search, multi-select, isolate (solo) and bulk visibility.
+- ✅ **Transform gizmo** to move / rotate parts or groups; duplicate and pattern (linear / circular arrays).
+- ✅ **Keyboard shortcuts** with an overlay cheat-sheet; right-click context menus in the viewport.
+- ✅ **Status HUD**: FPS, triangle count, render resolution.
+- ✅ **Collapsible / resizable panels**, light theme (layout remembered per browser).
+- ⬜ **English UI** and an i18n layer (French stays the default for now) — next.
 
 ## Batch B — v0.5 · Materials like a pro
 

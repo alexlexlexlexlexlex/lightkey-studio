@@ -9,7 +9,7 @@ from html import escape
 
 SITE = 'https://alexlexlexlexlexlex.github.io/lightkey-studio/'
 REPO = 'https://github.com/alexlexlexlexlexlex/lightkey-studio'
-VERSION = '0.4.0'
+VERSION = '0.5.0'
 
 CONTENT = {
     'en': {
@@ -48,6 +48,7 @@ CONTENT = {
             ('A3 PDF boards', 'One click builds a presentation board: overview, exploded view, section and a title block with parts list and finishes.'),
             ('Shareable 3D viewer', 'Export a single .html file your clients open in any browser to rotate the product, explode it and read the callouts.'),
             ('GLB export & variants', 'Save colourways and configurations, batch-export them, and send the current state in real metres to Twinmotion, Unreal or Blender.'),
+            ('Pro workspace', 'Undo / redo, scene tree with search and isolate, move / rotate gizmo with snapping, duplicates and patterns, keyboard shortcuts, light theme.'),
         ],
         'formats_title': 'Supported formats',
         'formats_head': ['', 'Import', 'Export'],
@@ -117,6 +118,7 @@ CONTENT = {
             ('Planches A3 en PDF', 'Un clic génère une planche : vue d’ensemble, éclaté, coupe et cartouche avec nomenclature et finitions.'),
             ('Visionneuse 3D à partager', 'Un seul fichier .html que vos clients ouvrent dans n’importe quel navigateur pour tourner, éclater et lire les annotations.'),
             ('Export GLB et variantes', 'Enregistrez coloris et configurations, exportez-les en lot, et envoyez l’état affiché en mètres réels vers Twinmotion, Unreal ou Blender.'),
+            ('Espace de travail pro', 'Annuler / rétablir, arborescence avec recherche et isolement, manipulateur avec magnétisme, copies et réseaux, raccourcis clavier, thème clair.'),
         ],
         'formats_title': 'Formats pris en charge',
         'formats_head': ['', 'Import', 'Export'],

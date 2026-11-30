@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-11-30
+
+### Added
+- Undo / redo (Ctrl+Z, Ctrl+Y) of the whole editable document: materials, positions, copies,
+  names, visibility, exploded view, section, annotations and settings.
+- Hierarchical scene tree with search, multi-selection (Ctrl / Shift), isolate, show all,
+  per-group visibility and renaming (double-click).
+- Move / rotate gizmo centred on the selection, world / local space, snapping in millimetres and degrees.
+- Duplicates (Ctrl+D) and linear / circular patterns; copies are saved in projects and can be deleted.
+- Right-click menu in the viewport; copy / paste materials; reset position; frame selection.
+- Keyboard shortcuts with a cheat sheet (?), performance HUD (F3).
+- Resizable and collapsible side panels (T / N), light theme; workspace layout remembered.
+- Library materials and material edits apply to the whole selection.
+
+### Fixed
+- RAL codes are now kept in projects and variants.
+
 ## [0.4.0] - 2026-11-30
 
 ### Added

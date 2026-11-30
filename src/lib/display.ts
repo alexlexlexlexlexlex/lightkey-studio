@@ -119,16 +119,21 @@ function disposeDisplay(mesh: THREE.Mesh) {
 export interface DisplaySettings {
   style: RenderStyle
   xrayOpacity: number
+  /** when isolating: the only part meshes shown */
+  isolated?: Set<string> | null
+  /** all model nodes (groups get their own hidden flag) */
+  nodes?: THREE.Object3D[]
 }
 
 export function applyDisplay(parts: Part[], s: DisplaySettings) {
+  for (const n of s.nodes ?? []) if (!(n as THREE.Mesh).isMesh) n.visible = !n.userData.hidden
   for (const p of parts) {
     const mesh = p.mesh
     disposeDisplay(mesh)
     const real = realMaterial(mesh)
     mesh.material = real
     delete mesh.userData.real
-    mesh.visible = !mesh.userData.hidden
+    mesh.visible = !mesh.userData.hidden && (!s.isolated || s.isolated.has(mesh.uuid))
     const ghost = !!mesh.userData.ghost
     if (s.style === 'real' && !ghost) continue
 

@@ -140,7 +140,7 @@ export function syncSection(parts: Part[], s: SectionSettings) {
   const capGeo = new THREE.PlaneGeometry(size, size)
   let order = 1000
   for (const p of parts) {
-    if (partSectionMode(p.mesh) !== 'cap' || p.mesh.userData.hidden || p.mesh.userData.ghost) continue
+    if (partSectionMode(p.mesh) !== 'cap' || !p.mesh.visible || p.mesh.userData.ghost) continue
     const back = new THREE.Mesh(p.mesh.geometry, stencilBack)
     const front = new THREE.Mesh(p.mesh.geometry, stencilFront)
     for (const h of [back, front]) {

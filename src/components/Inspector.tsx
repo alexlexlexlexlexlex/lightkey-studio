@@ -16,6 +16,8 @@ import {
 import { PRESET_BY_ID, RAL, type PresetId } from '../lib/materials'
 import { resetPart } from '../lib/actions'
 import { realMaterials, type RenderStyle } from '../lib/display'
+import { contentOf, isHelper, meshesUnder, nodeChildren } from '../lib/nodes'
+import { hideSelection, nodeLabel, selectedMeshes, showAll, toggleGhostSelection, toggleIsolate } from '../lib/selection'
 import { formatLength, realScale, visibleBox } from '../lib/overlay'
 import { applyVariant, captureVariant, reloadModel } from '../lib/project'
 import { exportVariants } from '../lib/variants'
@@ -39,14 +41,14 @@ export default function Inspector() {
     ['export', 'Export'],
   ]
   return (
-    <aside className="flex w-[22rem] shrink-0 flex-col border-l border-zinc-800 bg-zinc-900/95">
+    <aside className="flex w-full min-w-0 flex-col border-l border-zinc-800 bg-zinc-900/95">
       <div className="flex gap-0.5 border-b border-zinc-800 p-2">
         {tabs.map(([id, label]) => (
           <button
             key={id}
             onClick={() => set({ rightTab: id })}
             className={`flex-1 rounded-md px-1 py-1.5 text-[11px] font-medium transition ${
-              tab === id ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
+              tab === id ? 'bg-zinc-700 text-zinc-50' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
             }`}
           >
             {label}
@@ -57,7 +59,7 @@ export default function Inspector() {
         {tab === 'scene' && (
           <>
             <ModelSection />
-            <PartsList />
+            <SceneTree />
             <MaterialEditor />
             <VariantsSection />
           </>
@@ -84,71 +86,196 @@ const Hint = ({ children }: { children: React.ReactNode }) => (
 
 /* ================= Scene ================= */
 
-function PartsList() {
+function SceneTree() {
+  const model = useStore((s) => s.model)
   const parts = useStore((s) => s.parts)
-  const selectedId = useStore((s) => s.selectedId)
+  const selection = useStore((s) => s.selection)
+  const isolated = useStore((s) => s.isolated)
   const hoveredId = useStore((s) => s.hoveredId)
   useStore((s) => s.matVersion)
-  const set = useStore((s) => s.set)
+  const st = useStore.getState
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const [anchor, setAnchor] = useState<string | null>(null)
+
+  // expand the first two levels of each new model
+  useEffect(() => {
+    if (!model) return
+    const top = contentOf(model)
+    setOpen(new Set([top.uuid, ...nodeChildren(top).map((c) => c.uuid)]))
+  }, [model])
+
+  if (!model) return null
+  const top = contentOf(model)
+  const partIds = new Set(parts.map((p) => p.id))
+  const selected = new Set(selection)
+  const query = q.trim().toLowerCase()
+
+  // nodes kept by the search (matches + their ancestors)
+  let keep: Set<THREE.Object3D> | null = null
+  if (query) {
+    keep = new Set()
+    top.traverse((o) => {
+      if (isHelper(o) || !nodeLabel(o).toLowerCase().includes(query)) return
+      for (let n: THREE.Object3D | null = o; n && n !== model; n = n.parent) keep!.add(n)
+    })
+  }
+
+  type Row = { o: THREE.Object3D; depth: number; kids: THREE.Object3D[] }
+  const rows: Row[] = []
+  const walk = (o: THREE.Object3D, depth: number) => {
+    if (keep && !keep.has(o)) return
+    const kids = nodeChildren(o)
+    rows.push({ o, depth, kids })
+    if (kids.length && (open.has(o.uuid) || query)) kids.forEach((k) => walk(k, depth + 1))
+  }
+  walk(top, 0)
+
+  const click = (e: React.MouseEvent, o: THREE.Object3D) => {
+    const id = o.uuid
+    if (e.shiftKey && anchor) {
+      const ids = rows.map((r) => r.o.uuid)
+      const [i, j] = [ids.indexOf(anchor), ids.indexOf(id)].sort((x, y) => x - y)
+      if (i >= 0) return st().select(ids.slice(i, j + 1), id)
+    }
+    if (e.ctrlKey || e.metaKey) {
+      const has = selected.has(id)
+      st().select(has ? selection.filter((x) => x !== id) : [...selection, id], has ? undefined : id)
+    } else st().select([id])
+    setAnchor(id)
+  }
+  const toggleOpen = (id: string) => {
+    const n = new Set(open)
+    if (n.has(id)) n.delete(id)
+    else n.add(id)
+    setOpen(n)
+  }
+  const expandAll = (on: boolean) => {
+    const n = new Set<string>()
+    if (on) top.traverse((o) => !isHelper(o) && nodeChildren(o).length && n.add(o.uuid))
+    else n.add(top.uuid)
+    setOpen(n)
+  }
 
   return (
-    <Section title={`Pièces (${parts.length})`}>
-      <ul className="scroll-thin -mx-2 max-h-64 space-y-0.5 overflow-y-auto">
-        {parts.map((p) => {
-          const mat = realMaterials(p.mesh)[0]
-          const presetId = mat.userData.presetId as PresetId | undefined
-          const color = (mat as THREE.MeshStandardMaterial).color
-          const parent = p.mesh.parent?.name
-          const hidden = !!p.mesh.userData.hidden
+    <Section
+      title={`Arborescence (${parts.length} pièces)`}
+      right={
+        <div className="flex gap-2 text-[11px]">
+          <button onClick={() => expandAll(true)} className="text-zinc-400 hover:text-zinc-50" title="Tout déplier">
+            ⊞
+          </button>
+          <button onClick={() => expandAll(false)} className="text-zinc-400 hover:text-zinc-50" title="Tout replier">
+            ⊟
+          </button>
+        </div>
+      }
+    >
+      <div className="flex gap-1.5">
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Rechercher une pièce…"
+          className="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-zinc-100 placeholder:text-zinc-500"
+        />
+        <button
+          onClick={toggleIsolate}
+          title="Isoler la sélection (Maj+H)"
+          className={`rounded-md border px-2 text-[11px] ${isolated ? 'border-amber-400/70 text-amber-300' : 'border-zinc-700 text-zinc-300 hover:bg-zinc-800'}`}
+        >
+          {isolated ? 'Isolé' : 'Isoler'}
+        </button>
+        <button onClick={showAll} title="Tout afficher (Alt+H)" className="rounded-md border border-zinc-700 px-2 text-[11px] text-zinc-300 hover:bg-zinc-800">
+          Tout voir
+        </button>
+      </div>
+      <ul className="scroll-thin -mx-2 max-h-80 overflow-y-auto">
+        {rows.map(({ o, depth, kids }) => {
+          const id = o.uuid
+          const isMesh = partIds.has(id)
+          const hidden = !!o.userData.hidden
+          const label = nodeLabel(o)
+          const color = isMesh ? ((realMaterials(o as THREE.Mesh)[0] as THREE.MeshStandardMaterial).color as THREE.Color | undefined) : undefined
           return (
-            <li key={p.id} className="flex items-center gap-1">
+            <li
+              key={id}
+              onMouseEnter={() => isMesh && st().set({ hoveredId: id })}
+              onMouseLeave={() => isMesh && st().set({ hoveredId: null })}
+              className={`group flex items-center gap-1 rounded-md py-[3px] pr-1.5 text-xs ${
+                selected.has(id) ? 'bg-sky-500/15 text-sky-200 ring-1 ring-inset ring-sky-500/40' : hoveredId === id ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-300 hover:bg-zinc-800'
+              } ${hidden ? 'opacity-45' : ''}`}
+              style={{ paddingLeft: 4 + depth * 12 }}
+            >
+              <button
+                onClick={() => kids.length && toggleOpen(id)}
+                className={`w-3.5 shrink-0 text-[9px] text-zinc-500 ${kids.length ? 'hover:text-zinc-50' : 'invisible'}`}
+              >
+                {open.has(id) || query ? '▼' : '▶'}
+              </button>
               <button
                 title={hidden ? 'Afficher' : 'Masquer'}
                 onClick={() => {
-                  p.mesh.userData.hidden = !hidden
-                  useStore.getState().bump()
+                  o.userData.hidden = !hidden
+                  st().bump()
                 }}
-                className={`shrink-0 rounded px-1 text-[13px] leading-none ${hidden ? 'text-zinc-600' : 'text-zinc-400 hover:text-white'}`}
+                className={`w-4 shrink-0 text-[12px] leading-none ${hidden ? 'text-zinc-600' : 'text-zinc-400 hover:text-zinc-50'}`}
               >
                 {hidden ? '◌' : '●'}
               </button>
-              <button
-                onClick={() => set({ selectedId: p.id })}
-                onMouseEnter={() => set({ hoveredId: p.id })}
-                onMouseLeave={() => set({ hoveredId: null })}
-                className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-xs transition ${hidden ? 'opacity-40 ' : ''}${
-                  selectedId === p.id
-                    ? 'bg-sky-500/15 text-sky-200 ring-1 ring-sky-500/40'
-                    : hoveredId === p.id
-                      ? 'bg-zinc-800 text-zinc-100'
-                      : 'text-zinc-300 hover:bg-zinc-800'
-                }`}
-              >
-                <span
-                  className="h-4 w-4 shrink-0 rounded-full ring-1 ring-white/15"
-                  style={{ background: swatchFor(color) }}
+              {isMesh ? (
+                <span className="h-3 w-3 shrink-0 rounded-full ring-1 ring-white/15" style={{ background: swatchFor(color) }} />
+              ) : (
+                <span className="w-3 shrink-0 text-center text-[10px] text-zinc-500">▤</span>
+              )}
+              {renaming === id ? (
+                <input
+                  autoFocus
+                  defaultValue={label}
+                  onBlur={(e) => {
+                    const v = e.target.value.trim()
+                    if (v && v !== label) {
+                      o.userData.customName = v
+                      const part = parts.find((p) => p.id === id)
+                      if (part) part.name = v
+                      st().bump()
+                    }
+                    setRenaming(null)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+                    if (e.key === 'Escape') setRenaming(null)
+                  }}
+                  className="min-w-0 flex-1 rounded border border-zinc-600 bg-zinc-900 px-1 text-xs text-zinc-100"
                 />
-                <span className="min-w-0 flex-1 truncate">
-                  {p.name}
-                  {parent && parent !== 'Modèle' && <span className="text-zinc-500"> · {parent}</span>}
-                </span>
-                <span className="shrink-0 truncate text-[10px] text-zinc-500">
-                  {p.mesh.userData.ghost && 'X · '}
-                  {presetId ? PRESET_BY_ID[presetId].name : 'Original'}
-                </span>
-              </button>
+              ) : (
+                <button
+                  onClick={(e) => click(e, o)}
+                  onDoubleClick={() => setRenaming(id)}
+                  title="Clic : sélectionner · Ctrl/Maj : sélection multiple · double-clic : renommer"
+                  className="min-w-0 flex-1 truncate text-left"
+                >
+                  {label}
+                </button>
+              )}
+              {o.userData.dupId && <span className="shrink-0 text-[9px] text-zinc-500">copie</span>}
+              {o.userData.ghost && <span className="shrink-0 text-[9px] text-sky-300">X</span>}
+              {!isMesh && <span className="shrink-0 text-[9px] text-zinc-500">{meshesUnder(o, partIds).length}</span>}
             </li>
           )
         })}
       </ul>
+      <Hint>Ctrl/Maj+clic : sélection multiple · double-clic sur un nom : renommer · clic droit dans la vue : plus d'actions.</Hint>
     </Section>
   )
 }
 
 function MaterialEditor() {
-  const part = useStore((s) => s.parts.find((p) => p.id === s.selectedId))
+  useStore((s) => s.selection)
   useStore((s) => s.matVersion)
   const bump = useStore((s) => s.bump)
+  const meshes = selectedMeshes()
+  const part = meshes[0] ? { id: meshes[0].uuid, mesh: meshes[0], name: nodeLabel(meshes[0]) } : null
 
   if (!part) {
     return (
@@ -161,12 +288,15 @@ function MaterialEditor() {
   const mats = realMaterials(part.mesh) as THREE.MeshPhysicalMaterial[]
   const mat = mats[0]
   const presetId = mat.userData.presetId as PresetId | undefined
+  // edits apply to every selected part
   const edit = (fn: (m: THREE.MeshPhysicalMaterial) => void) => {
-    mats.forEach(fn)
-    part.mesh.userData.edited = true
+    for (const mesh of meshes) {
+      ;(realMaterials(mesh) as THREE.MeshPhysicalMaterial[]).forEach((m) => m.isMeshStandardMaterial && fn(m))
+      mesh.userData.edited = true
+    }
     bump()
   }
-  const isOriginal = realMaterials(part.mesh)[0] === [part.mesh.userData.originalMaterial].flat()[0] && !part.mesh.userData.edited
+  const isOriginal = meshes.every((m) => realMaterials(m)[0] === [m.userData.originalMaterial].flat()[0] && !m.userData.edited)
 
   if (!mat.isMeshStandardMaterial) {
     return (
@@ -181,7 +311,7 @@ function MaterialEditor() {
       title="Matériau"
       right={
         !isOriginal && (
-          <button onClick={() => resetPart(part.id)} className="text-[11px] text-zinc-400 hover:text-white">
+          <button onClick={() => meshes.forEach((m) => resetPart(m.uuid))} className="text-[11px] text-zinc-400 hover:text-zinc-50">
             Réinitialiser
           </button>
         )
@@ -193,7 +323,7 @@ function MaterialEditor() {
           style={{ background: swatchFor(mat.color) }}
         />
         <div className="min-w-0">
-          <div className="truncate text-sm text-zinc-100">{part.name}</div>
+          <div className="truncate text-sm text-zinc-100">{meshes.length > 1 ? `${meshes.length} pièces sélectionnées` : part.name}</div>
           <div className="truncate text-[11px] text-zinc-500">
             {presetId ? PRESET_BY_ID[presetId].name : mat.name || 'Matériau d’origine'}
             {mats.length > 1 && ` · ${mats.length} sous-matériaux`}
@@ -348,8 +478,10 @@ function TechPanel() {
 }
 
 function SelectedPartTech() {
-  const part = useStore((s) => s.parts.find((p) => p.id === s.selectedId))
+  useStore((s) => s.selection)
   const level = useStore((s) => s.explode.level)
+  const meshes = selectedMeshes()
+  const part = meshes[0] ? { mesh: meshes[0], name: nodeLabel(meshes[0]) } : null
   useStore((s) => s.matVersion)
   const bump = useStore((s) => s.bump)
 
@@ -374,7 +506,7 @@ function SelectedPartTech() {
       right={
         (data.offset.some((v) => v !== 0) || data.fixed) && (
           <button
-            className="text-[11px] text-zinc-400 hover:text-white"
+            className="text-[11px] text-zinc-400 hover:text-zinc-50"
             onClick={() => {
               data.offset = [0, 0, 0]
               data.fixed = false
@@ -387,30 +519,23 @@ function SelectedPartTech() {
       }
     >
       <div className="text-sm text-zinc-100">
-        {unit.name || part.name}
+        {meshes.length > 1 ? `${meshes.length} pièces (réglages de l'éclaté : ${unit.name || part.name})` : unit.name || part.name}
         {unit !== part.mesh && <span className="text-[11px] text-zinc-500"> (sous-ensemble contenant {part.name})</span>}
       </div>
       <div className="grid grid-cols-2 gap-2">
         <button
-          onClick={() => {
-            part.mesh.userData.ghost = !part.mesh.userData.ghost
-            bump()
-          }}
+          onClick={toggleGhostSelection}
           className={`rounded-md border px-2 py-1.5 text-xs transition ${
-            part.mesh.userData.ghost ? 'border-accent bg-sky-950/40 text-white' : 'border-zinc-700 text-zinc-300 hover:bg-zinc-800'
+            part.mesh.userData.ghost ? 'border-accent bg-sky-950/40 text-zinc-50' : 'border-zinc-700 text-zinc-300 hover:bg-zinc-800'
           }`}
         >
           Rayons X {part.mesh.userData.ghost ? 'activés' : ''}
         </button>
         <button
-          onClick={() => {
-            part.mesh.userData.hidden = true
-            useStore.getState().set({ selectedId: null })
-            bump()
-          }}
+          onClick={hideSelection}
           className="rounded-md border border-zinc-700 px-2 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-800"
         >
-          Masquer la pièce
+          Masquer (H)
         </button>
       </div>
       <Toggle
@@ -434,7 +559,7 @@ function SelectedPartTech() {
         <select
           value={mode}
           onChange={(e) => {
-            part.mesh.userData.sectionMode = e.target.value as PartSectionMode
+            meshes.forEach((m) => (m.userData.sectionMode = e.target.value as PartSectionMode))
             bump()
           }}
           className="rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-zinc-100"
@@ -494,7 +619,7 @@ function CameraPanel() {
             <button
               key={v.label}
               onClick={() => viewportApi.frame?.(new THREE.Vector3(...v.dir))}
-              className="truncate rounded-md border border-zinc-800 bg-zinc-800/40 px-1 py-1.5 text-[11px] text-zinc-300 transition hover:border-zinc-600 hover:text-white"
+              className="truncate rounded-md border border-zinc-800 bg-zinc-800/40 px-1 py-1.5 text-[11px] text-zinc-300 transition hover:border-zinc-600 hover:text-zinc-50"
             >
               {v.label}
             </button>
@@ -522,7 +647,7 @@ function CameraPanel() {
               key={f}
               onClick={() => set({ focal: f })}
               className={`rounded border py-1 text-[10px] transition ${
-                focal === f ? 'border-accent text-white' : 'border-zinc-800 text-zinc-400 hover:border-zinc-600'
+                focal === f ? 'border-accent text-zinc-50' : 'border-zinc-800 text-zinc-400 hover:border-zinc-600'
               }`}
             >
               {f >= 1000 ? 'Ortho' : f}
@@ -686,7 +811,7 @@ function ExportPanel() {
               key={a.id}
               onClick={() => set({ aspect: a.id })}
               className={`rounded border py-1.5 text-[10px] transition ${
-                aspect === a.id ? 'border-accent bg-sky-950/40 text-white' : 'border-zinc-800 text-zinc-400 hover:border-zinc-600'
+                aspect === a.id ? 'border-accent bg-sky-950/40 text-zinc-50' : 'border-zinc-800 text-zinc-400 hover:border-zinc-600'
               }`}
             >
               {a.label}
@@ -1035,7 +1160,7 @@ function AnnotatePanel() {
                     ;[n[i - 1], n[i]] = [n[i], n[i - 1]]
                     st.set({ annotations: n })
                   }}
-                  className="px-0.5 text-xs text-zinc-600 opacity-0 transition group-hover:opacity-100 hover:text-white disabled:invisible"
+                  className="px-0.5 text-xs text-zinc-600 opacity-0 transition group-hover:opacity-100 hover:text-zinc-50 disabled:invisible"
                 >
                   ↑
                 </button>
@@ -1100,7 +1225,7 @@ function AnnotatePanel() {
               <button
                 key={k}
                 onClick={() => setDims({ [k]: !dims[k] })}
-                className={`rounded border py-1 text-[11px] ${dims[k] ? 'border-accent text-white' : 'border-zinc-800 text-zinc-500'}`}
+                className={`rounded border py-1 text-[11px] ${dims[k] ? 'border-accent text-zinc-50' : 'border-zinc-800 text-zinc-500'}`}
               >
                 {label}
               </button>
@@ -1245,7 +1370,7 @@ function FlowSection() {
                   className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-xs text-zinc-200 hover:border-zinc-700 focus:border-zinc-600 focus:outline-none"
                 />
                 <span className="text-[10px] text-zinc-500">{f.points.length} pts</span>
-                <button onClick={() => setOpenId(open ? null : f.id)} className="px-1 text-xs text-zinc-400 hover:text-white" title="Réglages">
+                <button onClick={() => setOpenId(open ? null : f.id)} className="px-1 text-xs text-zinc-400 hover:text-zinc-50" title="Réglages">
                   {open ? '▾' : '▸'}
                 </button>
               </div>

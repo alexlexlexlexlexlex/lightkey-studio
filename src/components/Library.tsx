@@ -7,7 +7,7 @@ import { MATERIAL_MIME } from './Viewport'
 export default function Library() {
   const [tab, setTab] = useState<'materials' | 'environments'>('materials')
   return (
-    <aside className="flex w-72 shrink-0 flex-col border-r border-zinc-800 bg-zinc-900/95">
+    <aside className="flex w-full min-w-0 flex-col border-r border-zinc-800 bg-zinc-900/95">
       <div className="flex gap-1 border-b border-zinc-800 p-2">
         {(
           [
@@ -19,7 +19,7 @@ export default function Library() {
             key={id}
             onClick={() => setTab(id)}
             className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition ${
-              tab === id ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
+              tab === id ? 'bg-zinc-700 text-zinc-50' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
             }`}
           >
             {label}
@@ -79,7 +79,7 @@ function MaterialCard({ preset }: { preset: Preset }) {
           applyPresetToAll(preset.id)
         }}
         title="Appliquer à toutes les pièces"
-        className="absolute right-1 top-1 hidden rounded bg-zinc-950/80 px-1.5 py-0.5 text-[10px] text-zinc-300 hover:text-white group-hover:block"
+        className="absolute right-1 top-1 hidden rounded bg-zinc-950/80 px-1.5 py-0.5 text-[10px] text-zinc-300 hover:text-zinc-50 group-hover:block"
       >
         Tout
       </button>
@@ -118,7 +118,7 @@ function Environments() {
             envId === 'custom' ? 'border-accent bg-sky-950/40' : 'border-zinc-800 bg-zinc-800/40 hover:border-zinc-600'
           }`}
         >
-          <div className="flex h-12 w-20 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-fuchsia-500/40 to-amber-400/40 text-[10px] font-semibold text-white ring-1 ring-white/10">
+          <div className="flex h-12 w-20 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-fuchsia-500/40 to-amber-400/40 text-[10px] font-semibold text-zinc-50 ring-1 ring-white/10">
             HDRI
           </div>
           <div className="min-w-0">

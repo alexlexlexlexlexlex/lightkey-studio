@@ -1,0 +1,170 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { useStore, viewportApi } from '../store'
+import {
+  copyMaterial,
+  deleteSelection,
+  duplicateSelection,
+  findNode,
+  frameSelection,
+  nodeLabel,
+  hideSelection,
+  pasteMaterial,
+  patternSelection,
+  resetTransformSelection,
+  selectAll,
+  selectParent,
+  showAll,
+  toggleGhostSelection,
+  toggleIsolate,
+  type PatternOptions,
+} from '../lib/selection'
+import { Segmented } from './ui'
+
+/** Right-click menu of the viewport (opened by Viewport on a right click without drag). */
+export default function ContextMenu() {
+  const menu = useStore((s) => s.contextMenu)
+  const isolated = useStore((s) => s.isolated)
+  const set = useStore((s) => s.set)
+
+  useEffect(() => {
+    if (!menu) return
+    const close = () => set({ contextMenu: null })
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
+    window.addEventListener('pointerdown', close)
+    window.addEventListener('wheel', close)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('pointerdown', close)
+      window.removeEventListener('wheel', close)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [menu, set])
+
+  if (!menu) return null
+  const node = findNode(menu.nodeId)
+  const isDup = !!node?.userData.dupId
+  const run = (fn: () => void) => () => {
+    set({ contextMenu: null })
+    fn()
+  }
+  const Item = ({ label, keys, onClick, danger }: { label: string; keys?: string; onClick: () => void; danger?: boolean }) => (
+    <button
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={run(onClick)}
+      className={`flex w-full items-center justify-between gap-6 rounded px-2.5 py-1.5 text-left text-xs hover:bg-zinc-700/70 ${danger ? 'text-red-300' : 'text-zinc-100'}`}
+    >
+      <span>{label}</span>
+      {keys && <span className="font-mono text-[10px] text-zinc-500">{keys}</span>}
+    </button>
+  )
+  const Sep = () => <div className="my-1 h-px bg-zinc-700/70" />
+
+  return (
+    <div
+      className="absolute z-30 min-w-56 rounded-lg border border-zinc-700 bg-zinc-900/95 p-1 shadow-2xl backdrop-blur"
+      style={{ left: menu.x, top: menu.y }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {node ? (
+        <>
+          <div className="truncate px-2.5 pb-1 pt-1.5 text-[10px] uppercase tracking-wider text-zinc-500">
+            {useStore.getState().selection.length > 1 ? `${useStore.getState().selection.length} éléments` : nodeLabel(node)}
+          </div>
+          <Item label={isolated ? "Quitter l'isolement" : 'Isoler'} keys="Maj+H" onClick={toggleIsolate} />
+          <Item label="Masquer" keys="H" onClick={hideSelection} />
+          <Item label="Rayons X" keys="X" onClick={toggleGhostSelection} />
+          <Item label="Sélectionner l'assemblage parent" keys="double-clic" onClick={selectParent} />
+          <Item label="Recadrer sur la sélection" keys="Maj+F" onClick={frameSelection} />
+          <Sep />
+          <Item label="Déplacer" keys="W" onClick={() => set({ gizmo: 'translate' })} />
+          <Item label="Tourner" keys="E" onClick={() => set({ gizmo: 'rotate' })} />
+          <Item label="Dupliquer" keys="Ctrl+D" onClick={duplicateSelection} />
+          <Item label="Réseau (copies en série)…" onClick={() => set({ patternFor: menu.nodeId })} />
+          <Item label="Réinitialiser la position" onClick={resetTransformSelection} />
+          {isDup && <Item label="Supprimer la copie" keys="Suppr" onClick={deleteSelection} danger />}
+          <Sep />
+          <Item label="Copier le matériau" keys="Ctrl+Maj+C" onClick={copyMaterial} />
+          <Item label="Coller le matériau" keys="Ctrl+Maj+V" onClick={pasteMaterial} />
+        </>
+      ) : (
+        <>
+          <Item label="Tout afficher" keys="Alt+H" onClick={showAll} />
+          {isolated && <Item label="Quitter l'isolement" keys="Maj+H" onClick={toggleIsolate} />}
+          <Item label="Tout sélectionner" keys="Ctrl+A" onClick={selectAll} />
+          <Item label="Recadrer" keys="F" onClick={() => viewportApi.frame?.()} />
+          <Item label="Coller le matériau" keys="Ctrl+Maj+V" onClick={pasteMaterial} />
+        </>
+      )}
+    </div>
+  )
+}
+
+/** Linear / circular array dialog. */
+export function PatternDialog() {
+  const target = useStore((s) => s.patternFor)
+  const set = useStore((s) => s.set)
+  const [o, setO] = useState<PatternOptions>({ kind: 'circular', count: 4, axis: 'y', step: 100, angle: 360 })
+  if (!target) return null
+  const num = (label: string, key: 'count' | 'step' | 'angle', unit: string, min: number) => (
+    <label className="flex items-center justify-between gap-3 text-xs text-zinc-400">
+      {label}
+      <span className="flex items-center gap-1.5">
+        <input
+          type="number"
+          min={min}
+          value={o[key]}
+          onChange={(e) => setO({ ...o, [key]: Math.max(min, Number(e.target.value) || min) })}
+          className="w-20 rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-right text-xs text-zinc-100"
+        />
+        <span className="w-6 text-zinc-500">{unit}</span>
+      </span>
+    </label>
+  )
+  return (
+    <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/40 backdrop-blur-sm" onPointerDown={() => set({ patternFor: null })}>
+      <div className="w-80 space-y-3.5 rounded-xl bg-zinc-900 p-5 shadow-2xl ring-1 ring-white/10" onPointerDown={(e) => e.stopPropagation()}>
+        <div className="text-sm font-medium text-zinc-100">Réseau de copies</div>
+        <Segmented<'linear' | 'circular'>
+          value={o.kind}
+          options={[
+            { value: 'circular', label: 'Circulaire' },
+            { value: 'linear', label: 'Linéaire' },
+          ]}
+          onChange={(v) => setO({ ...o, kind: v })}
+        />
+        {num("Nombre total d'exemplaires", 'count', '', 2)}
+        <div>
+          <div className="mb-1.5 text-xs text-zinc-400">{o.kind === 'circular' ? 'Axe de rotation (centre du modèle)' : 'Direction'}</div>
+          <Segmented<'x' | 'y' | 'z'>
+            value={o.axis}
+            options={[
+              { value: 'x', label: 'X' },
+              { value: 'y', label: 'Y (vertical)' },
+              { value: 'z', label: 'Z' },
+            ]}
+            onChange={(v) => setO({ ...o, axis: v })}
+          />
+        </div>
+        {o.kind === 'linear' ? num('Pas entre exemplaires', 'step', 'mm', -1e6) : num('Angle total', 'angle', '°', 1)}
+        <p className="text-[11px] leading-relaxed text-zinc-500">
+          {o.kind === 'circular'
+            ? '360° répartit les exemplaires sur un tour complet ; un angle plus petit les étale entre 0 et cet angle.'
+            : 'Chaque copie est décalée du pas indiqué, en millimètres réels.'}
+        </p>
+        <div className="flex gap-2">
+          <button onClick={() => set({ patternFor: null })} className="flex-1 rounded-md border border-zinc-700 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800">
+            Annuler
+          </button>
+          <button onClick={() => patternSelection(o)} className="flex-1 rounded-md bg-accent-strong py-1.5 text-xs font-medium text-white hover:bg-sky-400">
+            Créer {o.count - 1} copie(s)
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export const Kbd = ({ children }: { children: ReactNode }) => (
+  <kbd className="rounded border border-zinc-600 bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-200">{children}</kbd>
+)

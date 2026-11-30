@@ -1,11 +1,10 @@
 import * as THREE from 'three'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
-import { useStore, viewportApi, type State } from '../store'
+import { useStore, viewportApi } from '../store'
 import { setModelObject } from './actions'
-import type { ExplodeUnitData } from './explode'
-import { createDemoModel, ext, loadHdrFile, loadModelFiles, type FileUnit } from './model'
-import type { PartSectionMode } from './section'
-import { applyMaterialState, materialState, stableNodes, type MaterialJSON } from './nodes'
+import { createDemoModel, ext, loadHdrFile, loadModelFiles } from './model'
+import { applyMaterialState, materialState, stableNodes } from './nodes'
+import { applyDoc, captureDoc, currentSettings, SETTINGS_KEYS, type DupJSON, type NodeJSON, type Settings } from './doc'
 import { downloadBlob } from './render'
 
 /* ---------------- Sources (what is needed to rebuild the scene) ---------------- */
@@ -27,50 +26,6 @@ export function setHdrSource(f: File | null) {
 
 /* ---------------- Serialisation ---------------- */
 
-const SETTINGS_KEYS = [
-  'envId',
-  'envIntensity',
-  'envRotation',
-  'showEnvBackground',
-  'bgColor',
-  'bgBlur',
-  'groundShadow',
-  'toneMapping',
-  'explode',
-  'section',
-  'focal',
-  'views',
-  'aspect',
-  'imageSize',
-  'transparentCapture',
-  'video',
-  'renderStyle',
-  'xrayOpacity',
-  'lineWidth',
-  'fileUnit',
-  'upAxis',
-  'dims',
-  'measures',
-  'annotations',
-  'annotStyle',
-  'scaleFigure',
-  'variants',
-  'flows',
-  'flowCentered',
-  'board',
-] as const satisfies readonly (keyof State)[]
-
-type Settings = Pick<State, (typeof SETTINGS_KEYS)[number]>
-
-interface NodeJSON {
-  i: number
-  explode?: ExplodeUnitData
-  sectionMode?: PartSectionMode
-  material?: MaterialJSON
-  hidden?: boolean
-  ghost?: boolean
-}
-
 export interface ProjectJSON {
   app: 'lightkey-studio' | 'lumiere-studio'
   version: 1
@@ -78,30 +33,15 @@ export interface ProjectJSON {
   modelName: string
   hdr: string | null
   nodes: NodeJSON[]
+  dups?: DupJSON[]
   settings: Settings
   camera: { position: number[]; target: number[]; fov: number } | null
 }
 
 export function serializeProject(): ProjectJSON {
   const st = useStore.getState()
-  const nodes: NodeJSON[] = []
-  if (st.model) {
-    const partIds = new Set(st.parts.map((p) => p.id))
-    stableNodes(st.model).forEach((o, i) => {
-      const n: NodeJSON = { i }
-      if (o.userData.explode) n.explode = o.userData.explode
-      if (o.userData.sectionMode) n.sectionMode = o.userData.sectionMode
-      if (o.userData.hidden) n.hidden = true
-      if (o.userData.ghost) n.ghost = true
-      const mesh = o as THREE.Mesh
-      if (partIds.has(mesh.uuid)) {
-        const m = materialState(mesh)
-        if (m.preset || m.edited) n.material = m
-      }
-      if (Object.keys(n).length > 1) nodes.push(n)
-    })
-  }
-  const settings = Object.fromEntries(SETTINGS_KEYS.map((k) => [k, st[k]])) as Settings
+  const doc = captureDoc(false)
+  const settings = currentSettings()
   const ctx = viewportApi.ctx
   return {
     app: 'lightkey-studio',
@@ -109,7 +49,8 @@ export function serializeProject(): ProjectJSON {
     model: modelSource.kind === 'demo' ? { kind: 'demo' } : { kind: 'files', files: modelSource.files.map((f) => f.name) },
     modelName: st.modelName,
     hdr: hdrFile?.name ?? null,
-    nodes,
+    nodes: doc.nodes,
+    dups: doc.dups,
     settings,
     camera: ctx
       ? {
@@ -127,7 +68,7 @@ async function applyProject(json: ProjectJSON, files: File[], hdr: File | null) 
   st.set({ loading: true })
   try {
     let object: THREE.Object3D
-    let name = json.modelName
+    const name = json.modelName
     if (json.model.kind === 'files') {
       const r = await loadModelFiles(files)
       object = r.object
@@ -156,20 +97,8 @@ async function applyProject(json: ProjectJSON, files: File[], hdr: File | null) 
     if (settings.envId === 'custom' && !hdr) settings.envId = 'studio-light'
     useStore.getState().set(settings)
 
-    const { root, parts } = setModelObject(object, name)
-    const nodes = stableNodes(root)
-    const partIds = new Set(parts.map((p) => p.id))
-    for (const n of json.nodes) {
-      const o = nodes[n.i]
-      if (!o) continue
-      if (n.explode) o.userData.explode = n.explode
-      if (n.sectionMode) o.userData.sectionMode = n.sectionMode
-      if (n.hidden) o.userData.hidden = true
-      if (n.ghost) o.userData.ghost = true
-      const mesh = o as THREE.Mesh
-      if (n.material && partIds.has(mesh.uuid)) applyMaterialState(mesh, n.material)
-    }
-    useStore.getState().bump()
+    setModelObject(object, name)
+    applyDoc({ nodes: json.nodes, dups: json.dups ?? [] })
   } finally {
     useStore.getState().set({ loading: false })
   }

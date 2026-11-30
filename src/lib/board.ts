@@ -3,6 +3,7 @@ import { useStore, viewportApi, DEFAULT_SECTION, type State } from '../store'
 import { getRestBox } from './explode'
 import { PRESET_BY_ID, RAL, type PresetId } from './materials'
 import { realMaterials } from './display'
+import { isShown } from './nodes'
 import { formatLength, realScale } from './overlay'
 import { downloadBlob, fileBase, fitView, renderRatioBlob } from './render'
 
@@ -30,7 +31,7 @@ function materialsList() {
   const { parts } = useStore.getState()
   const count = new Map<string, number>()
   for (const p of parts) {
-    if (!p.mesh.visible) continue
+    if (!isShown(p.mesh)) continue
     const m = realMaterials(p.mesh)[0]
     const preset = m.userData.presetId as PresetId | undefined
     const ral = m.userData.ral as string | undefined

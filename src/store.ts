@@ -140,6 +140,33 @@ export interface BoardSettings {
   mainView: string // '' = current view, else a saved view id
 }
 export type Interaction = 'select' | 'annotate' | 'measure' | 'flow'
+export type GizmoMode = 'none' | 'translate' | 'rotate'
+
+/** Workspace preferences (per browser, not saved in projects). */
+export interface UiPrefs {
+  leftWidth: number
+  rightWidth: number
+  leftOpen: boolean
+  rightOpen: boolean
+  theme: 'dark' | 'light'
+  hud: boolean
+}
+const UI_KEY = 'lightkey-ui'
+export const DEFAULT_UI: UiPrefs = { leftWidth: 288, rightWidth: 352, leftOpen: true, rightOpen: true, theme: 'dark', hud: false }
+function loadUi(): UiPrefs {
+  try {
+    return { ...DEFAULT_UI, ...JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') }
+  } catch {
+    return DEFAULT_UI
+  }
+}
+export function saveUi(ui: UiPrefs) {
+  try {
+    localStorage.setItem(UI_KEY, JSON.stringify(ui))
+  } catch {
+    /* private mode */
+  }
+}
 
 export interface ExportProgress {
   label: string
@@ -152,7 +179,22 @@ export interface State {
   modelName: string
   parts: Part[]
   triangles: number
+  /** primary selected node (mesh or group uuid) */
   selectedId: string | null
+  /** all selected nodes (meshes or groups) */
+  selection: string[]
+  /** nodes shown alone (isolate), null = everything */
+  isolated: string[] | null
+  gizmo: GizmoMode
+  gizmoSpace: 'world' | 'local'
+  snap: boolean
+  snapMove: number // mm
+  snapAngle: number // degrees
+  ui: UiPrefs
+  contextMenu: { x: number; y: number; nodeId: string | null } | null
+  showShortcuts: boolean
+  patternFor: string | null
+  history: { canUndo: boolean; canRedo: boolean }
   hoveredId: string | null
   dropTargetId: string | null
   /** bumped after a material / per-part setting is mutated so panels re-read it */
@@ -207,6 +249,8 @@ export interface State {
   setExplode: (p: Partial<ExplodeSettings>) => void
   setSection: (p: Partial<SectionSettings>) => void
   setVideo: (p: Partial<VideoSettings>) => void
+  setUi: (p: Partial<UiPrefs>) => void
+  select: (ids: string[], primary?: string | null) => void
   setModel: (model: THREE.Object3D, name: string, parts: Part[]) => void
   bump: () => void
   notify: (kind: 'info' | 'error', text: string) => void
@@ -241,6 +285,18 @@ export const useStore = create<State>((set) => ({
   parts: [],
   triangles: 0,
   selectedId: null,
+  selection: [],
+  isolated: null,
+  gizmo: 'none',
+  gizmoSpace: 'world',
+  snap: false,
+  snapMove: 10,
+  snapAngle: 15,
+  ui: loadUi(),
+  contextMenu: null,
+  showShortcuts: false,
+  patternFor: null,
+  history: { canUndo: false, canRedo: false },
   hoveredId: null,
   dropTargetId: null,
   matVersion: 0,
@@ -294,13 +350,20 @@ export const useStore = create<State>((set) => ({
   setExplode: (p) => set((s) => ({ explode: { ...s.explode, ...p } })),
   setSection: (p) => set((s) => ({ section: { ...s.section, ...p } })),
   setVideo: (p) => set((s) => ({ video: { ...s.video, ...p } })),
+  setUi: (p) =>
+    set((s) => {
+      const ui = { ...s.ui, ...p }
+      saveUi(ui)
+      return { ui }
+    }),
+  select: (ids, primary) => set({ selection: ids, selectedId: primary !== undefined ? primary : (ids[ids.length - 1] ?? null) }),
   setModel: (model, modelName, parts) => {
     let triangles = 0
     for (const p of parts) {
       const g = p.mesh.geometry
       triangles += (g.index ? g.index.count : (g.attributes.position?.count ?? 0)) / 3
     }
-    set({ model, modelName, parts, triangles: Math.round(triangles), selectedId: null, hoveredId: null })
+    set({ model, modelName, parts, triangles: Math.round(triangles), selectedId: null, selection: [], isolated: null, hoveredId: null })
   },
   bump: () => set((s) => ({ matVersion: s.matVersion + 1 })),
   notify: (kind, text) => {

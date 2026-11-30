@@ -94,7 +94,7 @@ export function Segmented<T extends string | number>({
           type="button"
           onClick={() => onChange(o.value)}
           className={`flex-1 rounded px-2 py-1 text-xs transition ${
-            o.value === value ? 'bg-zinc-600 text-white shadow' : 'text-zinc-400 hover:text-zinc-200'
+            o.value === value ? 'bg-zinc-600 text-zinc-50 shadow' : 'text-zinc-400 hover:text-zinc-200'
           }`}
         >
           {o.label}

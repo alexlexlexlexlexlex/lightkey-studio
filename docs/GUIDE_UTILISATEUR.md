@@ -32,6 +32,25 @@ Dans **Scène → Modèle**, vérifiez une fois :
 
 Vous pouvez aussi déposer une HDRI (`.hdr`, `.exr`) ou un projet `.lightkey`.
 
+## 1 bis. Espace de travail
+
+- **Arborescence** (onglet Scène) : recherche, pastille ● pour masquer une pièce ou un groupe entier,
+  double-clic sur un nom pour le renommer, **Isoler** / **Tout voir**.
+- **Sélection** : clic sur une pièce ; Ctrl+clic ou Maj+clic pour en ajouter ; double-clic dans la vue
+  pour remonter à l'assemblage parent. Les matériaux et réglages s'appliquent à toute la sélection.
+- **Manipulateur** : W pour déplacer, E pour tourner, Q pour revenir à la sélection simple ; L bascule
+  repère global / local ; S active le magnétisme (pas en mm et en degrés). Il n'apparaît qu'avec
+  l'éclatement à 0 %.
+- **Copies** : Ctrl+D duplique la sélection (le manipulateur s'active pour la placer) ; clic droit →
+  **Réseau** crée des copies en série, linéaires (pas en mm) ou circulaires (autour du centre du modèle).
+  Suppr supprime les copies sélectionnées.
+- **Clic droit** dans la vue : isoler, masquer, rayons X, recadrer, dupliquer, réseau, copier / coller le
+  matériau, réinitialiser la position.
+- **Annuler / rétablir** : Ctrl+Z / Ctrl+Y (ou les flèches de la barre du haut).
+- **Panneaux** : faites glisser leur bord pour les redimensionner (double-clic = largeur par défaut),
+  T et N pour les masquer ; ☀ / ☾ pour le thème clair ou sombre ; F3 affiche les performances.
+- **?** affiche la liste complète des raccourcis clavier.
+
 ## 2. Matériaux
 
 - Cliquez une pièce dans la vue (ou dans la liste **Scène → Pièces**), puis un matériau de la

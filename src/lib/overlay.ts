@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { useStore, type Anchor } from '../store'
 import { MM_PER_UNIT } from './model'
-import { nodeAt } from './nodes'
+import { isShown, nodeAt } from './nodes'
 import { partSectionMode, plane } from './section'
 
 /**
@@ -50,7 +50,7 @@ export function visibleBox() {
   const tmp = new THREE.Box3()
   model?.updateMatrixWorld(true) // may be called before the first render
   for (const p of parts) {
-    if (!p.mesh.visible) continue
+    if (!isShown(p.mesh)) continue
     const g = p.mesh.geometry
     if (!g.boundingBox) g.computeBoundingBox()
     tmp.copy(g.boundingBox!).applyMatrix4(p.mesh.matrixWorld)
@@ -200,7 +200,7 @@ export function drawOverlay(g: CanvasRenderingContext2D, camera: THREE.Perspecti
   for (const m of assembled ? st.measures : []) {
     const a = anchorWorld(m.a)
     const b = anchorWorld(m.b)
-    if (!a || !b || !a.mesh.visible || !b.mesh.visible) continue
+    if (!a || !b || !isShown(a.mesh) || !isShown(b.mesh)) continue
     const A = toScreen(a.p)
     const B = toScreen(b.p)
     if (A.behind || B.behind) continue
@@ -249,7 +249,7 @@ export function drawOverlay(g: CanvasRenderingContext2D, camera: THREE.Perspecti
   const sectionOn = st.section.enabled
   st.annotations.forEach((an, i) => {
     const w = anchorWorld(an.anchor)
-    if (!w || !w.mesh.visible) return
+    if (!w || !isShown(w.mesh)) return
     if (sectionOn && partSectionMode(w.mesh) !== 'exclude' && plane.distanceToPoint(w.p) < -1e-4) return
     // hide callouts whose point faces away from the camera (e.g. during a turntable)
     if (w.n.dot(camera.position.clone().sub(w.p)) < 0) return

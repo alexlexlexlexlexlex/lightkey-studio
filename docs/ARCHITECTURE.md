@@ -10,6 +10,7 @@ src/
 ├── components/
 │   ├── Viewport.tsx         <Canvas>, scene components, picking, overlays, drop zone
 │   ├── Library.tsx          material & environment library (left panel)
+│   ├── ContextMenu.tsx      right-click menu and pattern dialog
 │   ├── Inspector.tsx        right panel: Scène · Technique · Annoter · Caméra · Lumière · Export
 │   └── ui.tsx               Slider, Toggle, Segmented, Section…
 └── lib/
@@ -25,6 +26,10 @@ src/
     ├── exporters.ts         GLB (metres) and stand-alone HTML viewer
     ├── variants.ts          batch export of variants
     ├── project.ts           .lightkey files, auto-save (IndexedDB), variants capture/apply
+    ├── doc.ts               editable document: capture / apply (nodes, transforms, duplicates, settings)
+    ├── history.ts           undo / redo on document snapshots
+    ├── selection.ts         selection model and actions (hide, isolate, duplicate, pattern, clipboard…)
+    ├── shortcuts.ts         keyboard shortcuts (single source for the handler and the cheat sheet)
     ├── nodes.ts             stable node indexing, material state (de)serialisation
     └── actions.ts           user actions shared by the UI (import, presets, demo)
 public/occt/worker.js        STEP/IGES conversion worker (occt-import-js is copied next to it on install)
@@ -59,6 +64,20 @@ Exports and other non-React code use it to drive the scene.
 
 Parts and nodes are identified across sessions by their index in `stableNodes()`, a deterministic
 traversal that ignores helper objects added at runtime.
+
+## Document, selection and undo (`doc.ts`, `selection.ts`, `history.ts`)
+
+Everything the user changes on top of the imported file is the *document*: per-node data
+(material state, explode offsets, section mode, visibility, X-ray, custom name, transform when it
+differs from the imported one), the list of duplicates (`{ src, transform }`, rebuilt in order) and the
+store settings. `captureDoc()` reads it with the exploded view temporarily at rest; `applyDoc()`
+writes it back onto the loaded model. Projects, the auto-save and undo / redo all go through it.
+
+Undo keeps JSON snapshots of the document, taken once edits pause for 400 ms, so a slider drag is
+one step. Duplicates are appended after the imported nodes in `stableNodes()`, so indices saved for
+the original model never move. The selection is a list of node ids (meshes or groups); actions work
+on `selectedRoots()` / `selectedMeshes()`. The gizmo drives a pivot at the centre of the selection and
+applies its motion to every selected root, then refreshes the exploded view's rest pose.
 
 ## Display layer (`display.ts`)
 

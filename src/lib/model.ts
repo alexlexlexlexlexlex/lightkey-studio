@@ -8,6 +8,7 @@ import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { createPresetMaterial, ensureUVs, PRESET_NEEDS_UV, toPBR, type PresetId } from './materials'
 import { realMaterial, setRealMaterial } from './display'
+import { rememberOriginalTransforms, rememberOriginalValues } from './nodes'
 
 export interface Part {
   id: string
@@ -207,12 +208,14 @@ export function prepareModel(object: THREE.Object3D): { root: THREE.Group; parts
     mesh.receiveShadow = true
     mesh.material = Array.isArray(mesh.material) ? mesh.material.map(toPBR) : toPBR(mesh.material)
     mesh.userData.originalMaterial = mesh.material
+    rememberOriginalValues(mesh)
     const baseName =
       mesh.name || (Array.isArray(mesh.material) ? mesh.material[0]?.name : mesh.material.name) || 'Pièce'
     const n = (used.get(baseName) ?? 0) + 1
     used.set(baseName, n)
     parts.push({ id: mesh.uuid, name: n > 1 ? `${baseName} ${n}` : baseName, mesh })
   })
+  rememberOriginalTransforms(object)
   return { root, parts }
 }
 
