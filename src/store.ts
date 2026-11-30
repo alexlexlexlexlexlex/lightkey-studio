@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import type { FileUnit, Part } from './lib/model'
 import type { RenderStyle } from './lib/display'
 import type { MaterialJSON } from './lib/nodes'
+import { detectLang, setLangValue, type Lang } from './i18n'
 
 export type EnvId = 'studio-light' | 'studio-dark' | 'outdoor' | 'custom'
 export type ToneMap = 'aces' | 'agx' | 'neutral'
@@ -150,15 +151,19 @@ export interface UiPrefs {
   rightOpen: boolean
   theme: 'dark' | 'light'
   hud: boolean
+  lang: Lang
 }
 const UI_KEY = 'lightkey-ui'
-export const DEFAULT_UI: UiPrefs = { leftWidth: 288, rightWidth: 352, leftOpen: true, rightOpen: true, theme: 'dark', hud: false }
+export const DEFAULT_UI: UiPrefs = { leftWidth: 288, rightWidth: 352, leftOpen: true, rightOpen: true, theme: 'dark', hud: false, lang: 'fr' }
 function loadUi(): UiPrefs {
+  let ui: UiPrefs
   try {
-    return { ...DEFAULT_UI, ...JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') }
+    ui = { ...DEFAULT_UI, lang: detectLang(), ...JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') }
   } catch {
-    return DEFAULT_UI
+    ui = { ...DEFAULT_UI, lang: detectLang() }
   }
+  setLangValue(ui.lang)
+  return ui
 }
 export function saveUi(ui: UiPrefs) {
   try {
@@ -353,6 +358,7 @@ export const useStore = create<State>((set) => ({
   setUi: (p) =>
     set((s) => {
       const ui = { ...s.ui, ...p }
+      if (p.lang) setLangValue(p.lang)
       saveUi(ui)
       return { ui }
     }),

@@ -9,7 +9,7 @@ from html import escape
 
 SITE = 'https://alexlexlexlexlexlex.github.io/lightkey-studio/'
 REPO = 'https://github.com/alexlexlexlexlexlex/lightkey-studio'
-VERSION = '0.5.0'
+VERSION = '0.6.0'
 
 CONTENT = {
     'en': {
@@ -63,7 +63,7 @@ CONTENT = {
         'install_title': 'Install it like a desktop app',
         'install_steps': [
             'Open <a href="./app/">the app</a> in <strong>Chrome</strong> or <strong>Edge</strong>.',
-            'Click <strong>“Installer l\'application”</strong> in the top bar (or the install icon in the address bar).',
+            'Click <strong>“Install the app”</strong> in the top bar (or the install icon in the address bar).',
             'Launch it from your desktop or Start menu. It works offline and opens .lightkey and .step files with a double-click.',
         ],
         'install_note': 'Prefer to run it yourself? Clone the repository and run <code>npm install</code> then <code>npm run dev</code>.',
@@ -76,6 +76,7 @@ CONTENT = {
             ('Can it make exploded views and cross-sections?', 'Yes. Exploded views can be animated and exported to video; sections have filled or hatched caps and can be swept in animations.'),
             ('Is it an alternative to commercial renderers such as KeyShot?', 'It covers a common subset for product presentation — materials, studio lighting, exploded views, sections, annotations, video and PDF output — for free and in the browser. It does not aim to replace a full offline path tracer for final photorealistic renders.'),
             ('Can I use it with Twinmotion, Unreal or Blender?', 'Yes. Export the current state (exploded view, variant, materials) as a GLB in real metres and import it there for context scenes and final renders.'),
+            ('Is the interface available in English?', 'Yes. The interface is in English and French: it follows your browser language and can be switched at any time from the top bar. Exports such as the PDF board and parts list follow the chosen language.'),
             ('Can I contribute?', 'Yes — bug reports, translations and pull requests are welcome on GitHub. See the roadmap for planned features.'),
         ],
         'footer_made': 'Lightkey Studio is an independent open-source project (MIT license).',
@@ -146,6 +147,7 @@ CONTENT = {
             ('Peut-il faire des vues éclatées et des coupes ?', 'Oui. Les vues éclatées s’animent et s’exportent en vidéo ; les coupes ont des tranches remplies ou hachurées et peuvent être balayées en animation.'),
             ('Est-ce une alternative aux logiciels de rendu commerciaux comme KeyShot ?', 'Il couvre gratuitement et dans le navigateur l’essentiel de la présentation produit — matériaux, studio, éclatés, coupes, annotations, vidéo et PDF. Il ne cherche pas à remplacer un moteur de rendu photoréaliste hors ligne pour les visuels finaux.'),
             ('Peut-on l’utiliser avec Twinmotion, Unreal ou Blender ?', 'Oui : exportez l’état affiché (éclaté, variante, matériaux) en GLB, en mètres réels, puis importez-le pour la mise en situation et le rendu final.'),
+            ('L’interface est-elle en français ?', 'Oui. L’interface existe en français et en anglais : elle suit la langue du navigateur et se change à tout moment depuis la barre du haut. Les exports (planche PDF, nomenclature) suivent la langue choisie.'),
             ('Peut-on contribuer ?', 'Oui : signalements, traductions et pull requests sont les bienvenus sur GitHub. La feuille de route liste les prochaines fonctionnalités.'),
         ],
         'footer_made': 'Lightkey Studio est un projet open source indépendant (licence MIT).',

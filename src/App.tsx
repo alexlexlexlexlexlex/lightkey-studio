@@ -10,6 +10,7 @@ import { initHistory, redo, undo } from './lib/history'
 import { handleShortcut, SHORTCUTS } from './lib/shortcuts'
 import { nodeLabel, selectedNodes } from './lib/selection'
 import type { GizmoMode } from './store'
+import { fmtNumber, t } from './i18n'
 
 let booted = false
 let bootDone: Promise<void> = Promise.resolve()
@@ -53,7 +54,7 @@ export default function App() {
       else {
         initAutosave()
         bootDone = restoreAutosave().then((ok) => {
-          if (ok) useStore.getState().notify('info', 'Session précédente restaurée.')
+          if (ok) useStore.getState().notify('info', t('Session précédente restaurée.'))
           else loadDemo()
         })
       }
@@ -80,12 +81,12 @@ export default function App() {
 
   return (
     <div className="flex h-full flex-col bg-zinc-950 text-zinc-100 select-none">
-      <TopBar />
+      <TopBar key={'top' + ui.lang} />
       <div className="flex min-h-0 flex-1">
         {ui.leftOpen && (
           <>
             <div className="flex shrink-0" style={{ width: ui.leftWidth }}>
-              <Library />
+              <Library key={'lib' + ui.lang} />
             </div>
             <Splitter side="left" />
           </>
@@ -95,14 +96,14 @@ export default function App() {
           <>
             <Splitter side="right" />
             <div className="flex shrink-0" style={{ width: ui.rightWidth }}>
-              <Inspector />
+              <Inspector key={'insp' + ui.lang} />
             </div>
           </>
         )}
       </div>
-      <StatusBar />
+      <StatusBar key={'status' + ui.lang} />
       <Toast />
-      <ShortcutsHelp />
+      <ShortcutsHelp key={'help' + ui.lang} />
     </div>
   )
 }
@@ -131,7 +132,7 @@ function Splitter({ side }: { side: 'left' | 'right' }) {
     <div
       onPointerDown={onDown}
       onDoubleClick={() => setUi(side === 'left' ? { leftWidth: 288 } : { rightWidth: 352 })}
-      title="Glisser pour redimensionner · double-clic : largeur par défaut"
+      title={t("Glisser pour redimensionner · double-clic : largeur par défaut")}
       className="w-1 shrink-0 cursor-col-resize bg-zinc-800 transition hover:bg-sky-500/60"
     />
   )
@@ -173,23 +174,23 @@ function ToolBar() {
   )
   return (
     <div className="flex items-center gap-0.5">
-      <IconButton title="Bibliothèque (T)" active={ui.leftOpen} onClick={() => setUi({ leftOpen: !ui.leftOpen })}>
+      <IconButton title={t("Bibliothèque (T)")} active={ui.leftOpen} onClick={() => setUi({ leftOpen: !ui.leftOpen })}>
         <Svg d="M4 5h16v14H4zM9 5v14" />
       </IconButton>
-      <IconButton title="Annuler (Ctrl+Z)" disabled={!history.canUndo} onClick={undo}>
+      <IconButton title={t("Annuler (Ctrl+Z)")} disabled={!history.canUndo} onClick={undo}>
         <Svg d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3" />
       </IconButton>
-      <IconButton title="Rétablir (Ctrl+Y)" disabled={!history.canRedo} onClick={redo}>
+      <IconButton title={t("Rétablir (Ctrl+Y)")} disabled={!history.canRedo} onClick={redo}>
         <Svg d="m15 14 5-5-5-5M20 9H9a5 5 0 0 0 0 10h3" />
       </IconButton>
       <div className="mx-1 h-5 w-px bg-zinc-800" />
-      {tool('none', 'Sélection (Q)', 'M5 3l14 8-6 2-2 6z')}
-      {tool('translate', 'Déplacer (W)', 'M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3M21 12l-3-3m3 3-3 3')}
-      {tool('rotate', 'Tourner (E)', 'M20 12a8 8 0 1 1-3-6.2M20 4v5h-5')}
-      <IconButton title={`Repère ${space === 'world' ? 'global' : 'local'} (L)`} onClick={() => set({ gizmoSpace: space === 'world' ? 'local' : 'world' })}>
+      {tool('none', t('Sélection (Q)'), 'M5 3l14 8-6 2-2 6z')}
+      {tool('translate', t('Déplacer (W)'), 'M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3M21 12l-3-3m3 3-3 3')}
+      {tool('rotate', t('Tourner (E)'), 'M20 12a8 8 0 1 1-3-6.2M20 4v5h-5')}
+      <IconButton title={t(space === 'world' ? 'Repère global (L)' : 'Repère local (L)')} onClick={() => set({ gizmoSpace: space === 'world' ? 'local' : 'world' })}>
         <span className="font-mono text-[10px]">{space === 'world' ? 'GLB' : 'LOC'}</span>
       </IconButton>
-      <IconButton title="Magnétisme (S)" active={snap} onClick={() => set({ snap: !snap })}>
+      <IconButton title={t("Magnétisme (S)")} active={snap} onClick={() => set({ snap: !snap })}>
         <Svg d="M6 3v8a6 6 0 0 0 12 0V3M6 7h4M14 7h4" />
       </IconButton>
     </div>
@@ -213,30 +214,30 @@ function TopBar() {
         <InstallButton />
         <button
           onClick={() => input.current?.click()}
-          title="Modèle .step/.iges (Fusion 360, SolidWorks), .glb/.gltf/.obj, HDRI ou projet .lightkey"
+          title={t("Modèle .step/.iges (Fusion 360, SolidWorks), .glb/.gltf/.obj, HDRI ou projet .lightkey")}
           className="rounded-md border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800"
         >
-          Ouvrir / importer…
+          {t("Ouvrir / importer…")}
         </button>
         <button
           onClick={saveProjectFile}
-          title="Enregistre un fichier .lightkey : modèle, matériaux, éclaté, coupe, vues et réglages"
+          title={t("Enregistre un fichier .lightkey : modèle, matériaux, éclaté, coupe, vues et réglages")}
           className="rounded-md border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800"
         >
-          Enregistrer
+          {t("Enregistrer")}
         </button>
         <div className="h-5 w-px bg-zinc-800" />
         <button
           onClick={loadDemo}
           className="rounded-md px-3 py-1.5 text-xs text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-200"
         >
-          Démo
+          {t("Démo")}
         </button>
         <button
           onClick={() => viewportApi.frame?.()}
           className="rounded-md px-3 py-1.5 text-xs text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-200"
         >
-          Recadrer
+          {t("Recadrer")}
         </button>
         <button
           onClick={captureImage}
@@ -246,7 +247,7 @@ function TopBar() {
             <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
             <circle cx="12" cy="13" r="3.5" />
           </svg>
-          Capture PNG
+          {t("Capture PNG")}
         </button>
         <div className="h-5 w-px bg-zinc-800" />
         <ThemeAndHelp />
@@ -273,18 +274,18 @@ function StatusBar() {
   useStore((s) => s.matVersion)
   const isolated = useStore((s) => s.isolated)
   const nodes = selectedNodes()
-  const selected = nodes.length > 1 ? `${nodes.length} éléments` : nodes[0] ? nodeLabel(nodes[0]) : null
+  const selected = nodes.length > 1 ? t('{n} éléments', { n: nodes.length }) : nodes[0] ? nodeLabel(nodes[0]) : null
   return (
     <footer className="flex h-7 shrink-0 items-center gap-4 border-t border-zinc-800 bg-zinc-900 px-3 text-[11px] text-zinc-500">
-      <span>{parts} pièce(s)</span>
-      <span>{tris.toLocaleString('fr-FR')} triangles</span>
+      <span>{t('{n} pièce(s)', { n: parts })}</span>
+      <span>{fmtNumber(tris)} triangles</span>
       {selected && (
         <span>
-          Sélection : <span className="text-sky-300">{selected}</span>
+          {t("Sélection :")}{' '}<span className="text-sky-300">{selected}</span>
         </span>
       )}
-      {isolated && <span className="text-amber-300">Isolement actif (Maj+H pour quitter)</span>}
-      <span className="ml-auto">Sauvegarde automatique · <kbd className="text-zinc-300">?</kbd> raccourcis clavier</span>
+      {isolated && <span className="text-amber-300">{t("Isolement actif (Maj+H pour quitter)")}</span>}
+      <span className="ml-auto">{t("Sauvegarde automatique ·")}{' '}<kbd className="text-zinc-300">?</kbd>{' '}{t("raccourcis clavier")}</span>
     </footer>
   )
 }
@@ -323,10 +324,10 @@ function InstallButton() {
         if (outcome === 'accepted') installEvent = null
         force((n) => n + 1)
       }}
-      title="Installer Lightkey Studio comme une application (icône, fenêtre dédiée, hors ligne)"
+      title={t("Installer Lightkey Studio comme une application (icône, fenêtre dédiée, hors ligne)")}
       className="rounded-md border border-sky-700/60 bg-sky-950/40 px-3 py-1.5 text-xs text-sky-200 transition hover:bg-sky-900/50"
     >
-      Installer l'application
+      {t("Installer l'application")}
     </button>
   )
 }
@@ -337,17 +338,23 @@ function ThemeAndHelp() {
   const set = useStore((s) => s.set)
   return (
     <div className="flex items-center gap-0.5">
-      <IconButton title={ui.theme === 'dark' ? 'Thème clair' : 'Thème sombre'} onClick={() => setUi({ theme: ui.theme === 'dark' ? 'light' : 'dark' })}>
+      <IconButton title={t(ui.theme === 'dark' ? 'Thème clair' : 'Thème sombre')} onClick={() => setUi({ theme: ui.theme === 'dark' ? 'light' : 'dark' })}>
         {ui.theme === 'dark' ? (
           <Svg d="M12 4V2m0 20v-2m8-8h2M2 12h2m13.7-5.7 1.4-1.4M4.9 19.1l1.4-1.4m0-11.4L4.9 4.9m14.2 14.2-1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" />
         ) : (
           <Svg d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
         )}
       </IconButton>
-      <IconButton title="Raccourcis clavier (?)" onClick={() => set({ showShortcuts: true })}>
+      <IconButton
+        title={ui.lang === 'fr' ? 'Switch to English' : 'Passer en français'}
+        onClick={() => setUi({ lang: ui.lang === 'fr' ? 'en' : 'fr' })}
+      >
+        <span className="text-[10px] font-semibold tracking-wide">{ui.lang === 'fr' ? 'EN' : 'FR'}</span>
+      </IconButton>
+      <IconButton title={t("Raccourcis clavier (?)")} onClick={() => set({ showShortcuts: true })}>
         <span className="text-sm font-semibold">?</span>
       </IconButton>
-      <IconButton title="Panneau de droite (N)" active={ui.rightOpen} onClick={() => setUi({ rightOpen: !ui.rightOpen })}>
+      <IconButton title={t("Panneau de droite (N)")} active={ui.rightOpen} onClick={() => setUi({ rightOpen: !ui.rightOpen })}>
         <Svg d="M4 5h16v14H4zM15 5v14" />
       </IconButton>
     </div>
@@ -363,20 +370,20 @@ function ShortcutsHelp() {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6 backdrop-blur-sm" onClick={() => set({ showShortcuts: false })}>
       <div className="max-h-full w-full max-w-3xl overflow-y-auto rounded-xl bg-zinc-900 p-6 shadow-2xl ring-1 ring-white/10" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-zinc-100">Raccourcis clavier</h2>
+          <h2 className="text-base font-semibold text-zinc-100">{t("Raccourcis clavier")}</h2>
           <button onClick={() => set({ showShortcuts: false })} className="text-sm text-zinc-400 hover:text-zinc-100">
-            Fermer (Échap)
+            {t("Fermer (Échap)")}
           </button>
         </div>
         <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
           {groups.map((g) => (
             <div key={g}>
-              <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{g}</h3>
+              <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{t(g)}</h3>
               <ul className="space-y-1.5">
                 {SHORTCUTS.filter((s) => s.group === g).map((s) => (
                   <li key={s.keys + s.label} className="flex items-center justify-between gap-4 text-xs">
-                    <span className="text-zinc-300">{s.label}</span>
-                    <kbd className="shrink-0 rounded border border-zinc-700 bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-200">{s.keys}</kbd>
+                    <span className="text-zinc-300">{t(s.label)}</span>
+                    <kbd className="shrink-0 rounded border border-zinc-700 bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-200">{t(s.keys)}</kbd>
                   </li>
                 ))}
               </ul>
@@ -384,7 +391,7 @@ function ShortcutsHelp() {
           ))}
         </div>
         <p className="mt-5 text-[11px] text-zinc-500">
-          Les chiffres fonctionnent aussi sur le pavé numérique et en AZERTY. Le manipulateur n'est disponible qu'avec l'éclatement à 0 %.
+          {t("Les chiffres fonctionnent aussi sur le pavé numérique et en AZERTY. Le manipulateur n'est disponible qu'avec l'éclatement à 0 %.")}
         </p>
       </div>
     </div>

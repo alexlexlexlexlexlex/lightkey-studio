@@ -11,7 +11,7 @@ Key facts:
 - Export: PNG up to 8K, MP4/WebM/PNG-sequence video, A3 PDF board, stand-alone HTML viewer, GLB in metres, .lightkey project.
 - Materials: PBR presets (galvanised steel, fibreglass, aluminium, powder coat with RAL Classic colours, brushed metal, chrome, plastics, rubber, glass, wood, ceramic), per-part editing.
 - Technical communication: exploded views per part or sub-assembly, cross-sections with filled or hatched caps, render styles (realistic, clay, illustration, line drawing), X-ray parts, numbered callouts with parts list, overall and point-to-point dimensions, human scale figure, animated fluid flows, variants with batch export.
-- Interface language: French (English translation welcome).
+- Interface languages: English and French (follows the browser language, switchable at any time).
 
 ## Links
 

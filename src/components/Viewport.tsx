@@ -19,10 +19,12 @@ import ContextMenu, { PatternDialog } from './ContextMenu'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Anchor, Flow } from '../store'
 import { centreInPart, flowClock, flowGeometry, flowMaterial, flowPoints } from '../lib/flows'
+import { fmtNumber, t } from '../i18n'
 
 export const MATERIAL_MIME = 'application/x-lightkey-material'
 
 export default function Viewport() {
+  useStore((s) => s.ui.lang)
   const [fileDrag, setFileDrag] = useState(false)
   const loading = useStore((s) => s.loading)
   const hovered = useStore((s) => s.parts.find((p) => p.id === s.hoveredId)?.name)
@@ -134,13 +136,13 @@ export default function Viewport() {
       <PatternDialog />
 
       <div className="pointer-events-none absolute left-3 top-3 rounded-md bg-black/45 px-2.5 py-1.5 text-[11px] text-zinc-300 backdrop-blur">
-        Clic : sélectionner · Glisser un matériau sur une pièce · <kbd className="text-zinc-100">F</kbd> recadrer
+        {t("Clic : sélectionner · Glisser un matériau sur une pièce ·")}{' '}<kbd className="text-zinc-100">F</kbd>{' '}{t("recadrer")}
       </div>
       {(hovered || dropTarget) && (
         <div className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-black/55 px-2.5 py-1 text-xs text-zinc-100 backdrop-blur">
           {dropTarget ? (
             <>
-              Appliquer sur <b className="text-amber-300">{dropTarget}</b>
+              {t("Appliquer sur")}{' '}<b className="text-amber-300">{dropTarget}</b>
             </>
           ) : (
             hovered
@@ -150,17 +152,17 @@ export default function Viewport() {
 
       {fileDrag && (
         <div className="pointer-events-none absolute inset-3 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-accent bg-sky-950/60 text-center backdrop-blur-sm">
-          <div className="text-lg font-semibold text-white">Déposez votre fichier</div>
-          <div className="text-sm text-sky-100/80">CAO .step · .iges (Fusion 360, SolidWorks)</div>
-          <div className="text-sm text-sky-100/80">Maillages .glb · .gltf · .obj (avec .bin, .mtl, textures)</div>
-          <div className="text-sm text-sky-100/80">HDRI .hdr · .exr — ou projet .lightkey</div>
+          <div className="text-lg font-semibold text-white">{t("Déposez votre fichier")}</div>
+          <div className="text-sm text-sky-100/80">{t("CAO .step · .iges (Fusion 360, SolidWorks)")}</div>
+          <div className="text-sm text-sky-100/80">{t("Maillages .glb · .gltf · .obj (avec .bin, .mtl, textures)")}</div>
+          <div className="text-sm text-sky-100/80">{t("HDRI .hdr · .exr — ou projet .lightkey")}</div>
         </div>
       )}
       {loading && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm">
           <div className="flex items-center gap-3 rounded-lg bg-zinc-900/90 px-4 py-3 text-sm text-zinc-100 shadow-xl">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-600 border-t-accent" />
-            Chargement…
+            {t("Chargement…")}
           </div>
         </div>
       )}
@@ -172,20 +174,21 @@ export default function Viewport() {
 /* ---------------- Overlays ---------------- */
 
 function InteractionHint() {
+  useStore((s) => s.ui.lang)
   const mode = useStore((s) => s.interaction)
   const pending = useStore((s) => s.pendingMeasure)
   if (mode === 'select') return null
   const text =
     mode === 'flow'
-      ? "Cliquez les points du parcours de l'eau, dans l'ordre (entrée → sortie)"
+      ? t("Cliquez les points du parcours de l'eau, dans l'ordre (entrée → sortie)")
       : mode === 'annotate'
-      ? 'Cliquez sur une pièce pour placer une annotation'
+      ? t('Cliquez sur une pièce pour placer une annotation')
       : pending
-        ? 'Cliquez le second point de la cote'
-        : 'Cliquez le premier point de la cote'
+        ? t('Cliquez le second point de la cote')
+        : t('Cliquez le premier point de la cote')
   return (
     <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-amber-400 px-3 py-1 text-xs font-medium text-zinc-900 shadow-lg">
-      {text} · <span className="opacity-70">Échap pour terminer</span>
+      {text} · <span className="opacity-70">{t("Échap pour terminer")}</span>
     </div>
   )
 }
@@ -214,6 +217,7 @@ function CropOverlay() {
 }
 
 function ExportOverlay() {
+  useStore((s) => s.ui.lang)
   const p = useStore((s) => s.exporting)
   if (!p) return null
   const pct = Math.round((p.done / p.total) * 100)
@@ -228,7 +232,7 @@ function ExportOverlay() {
           <div className="h-full bg-accent transition-[width]" style={{ width: `${pct}%` }} />
         </div>
         <button onClick={cancelExport} className="mt-4 w-full rounded-md border border-zinc-700 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800">
-          Annuler
+          {t("Annuler")}
         </button>
       </div>
     </div>
@@ -533,7 +537,7 @@ class EnvErrorBoundary extends Component<{ children: ReactNode }, { failed: bool
   }
   componentDidCatch() {
     const st = useStore.getState()
-    st.notify('error', "Impossible de télécharger l'HDRI extérieure (connexion ?). Retour au studio clair.")
+    st.notify('error', t("Impossible de télécharger l'HDRI extérieure (connexion ?). Retour au studio clair."))
     st.set({ envId: 'studio-light' })
   }
   render() {
@@ -942,11 +946,11 @@ function HudMeter() {
     const info = gl.info.render
     const st = useStore.getState()
     hudEl.innerHTML =
-      `${fps.toFixed(0)} i/s<br/>` +
-      `${info.triangles.toLocaleString('fr-FR')} tri. affichés<br/>` +
-      `${info.calls} appels de rendu<br/>` +
+      `${t('{n} i/s', { n: fps.toFixed(0) })}<br/>` +
+      `${t('{n} tri. affichés', { n: fmtNumber(info.triangles) })}<br/>` +
+      `${t('{n} appels de rendu', { n: info.calls })}<br/>` +
       `${db.x}×${db.y} px<br/>` +
-      `${st.parts.length} pièces · ${st.selection.length} sél.`
+      `${t('{n} pièces · {s} sél.', { n: st.parts.length, s: st.selection.length })}`
   })
   return null
 }

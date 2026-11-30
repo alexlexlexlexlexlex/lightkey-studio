@@ -17,7 +17,8 @@ Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs
 
 > 🇫🇷 La documentation existe aussi en français : [README.fr.md](README.fr.md) · [Guide d'utilisation](docs/GUIDE_UTILISATEUR.md)
 >
-> The user interface is currently in French. Translations are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+> The interface is available in **English and French**: it follows your browser language and the **FR / EN** button in the
+> top bar switches it at any time. More languages are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md#translations).
 
 ---
 
@@ -63,7 +64,7 @@ Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs
 
 ## Install as an app
 
-Open <https://alexlexlexlexlexlex.github.io/lightkey-studio/app/> in **Chrome** or **Edge** and click **“Installer l'application”** in the top bar (or the
+Open <https://alexlexlexlexlexlex.github.io/lightkey-studio/app/> in **Chrome** or **Edge** and click **“Install the app”** in the top bar (or the
 install icon in the address bar). You get:
 
 - a desktop / Start-menu icon and its own window,

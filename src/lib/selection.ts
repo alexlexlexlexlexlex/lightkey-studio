@@ -15,6 +15,7 @@ import {
   type MaterialJSON,
 } from './nodes'
 import { realScale } from './overlay'
+import { t } from '../i18n'
 
 /* ---------------- lookup ---------------- */
 
@@ -29,7 +30,7 @@ export { isShown }
 export function nodeLabel(o: THREE.Object3D): string {
   if (o.userData.customName) return o.userData.customName
   const part = useStore.getState().parts.find((p) => p.id === o.uuid)
-  return part?.name || o.name || ((o as THREE.Mesh).isMesh ? 'Pièce' : 'Groupe')
+  return part?.name || o.name || ((o as THREE.Mesh).isMesh ? t('Pièce') : t('Groupe'))
 }
 
 export function selectedNodes(): THREE.Object3D[] {
@@ -79,7 +80,7 @@ export function toggleIsolate() {
   const st = useStore.getState()
   if (st.isolated) st.set({ isolated: null })
   else if (st.selection.length) st.set({ isolated: [...st.selection] })
-  else st.notify('info', 'Sélectionnez une ou plusieurs pièces à isoler.')
+  else st.notify('info', t('Sélectionnez une ou plusieurs pièces à isoler.'))
 }
 
 export function toggleGhostSelection() {
@@ -111,10 +112,10 @@ export function copyMaterial() {
   const m = selectedMeshes()[0]
   if (!m) return
   clipboard = materialState(m)
-  useStore.getState().notify('info', 'Matériau copié.')
+  useStore.getState().notify('info', t('Matériau copié.'))
 }
 export function pasteMaterial() {
-  if (!clipboard) return useStore.getState().notify('info', 'Copiez d’abord un matériau (Ctrl+Maj+C).')
+  if (!clipboard) return useStore.getState().notify('info', t('Copiez d’abord un matériau (Ctrl+Maj+C).'))
   const meshes = selectedMeshes()
   meshes.forEach((m) => applyMaterialState(m, { ...clipboard!, edited: true }, true))
   if (meshes.length) useStore.getState().bump()
@@ -149,14 +150,14 @@ export function duplicateSelection() {
   useStore.getState().select(copies.map((c) => c.uuid))
   useStore.getState().set({ gizmo: 'translate' })
   useStore.getState().bump()
-  useStore.getState().notify('info', `${copies.length} copie(s) créée(s) — déplacez-la avec le manipulateur.`)
+  useStore.getState().notify('info', t('{n} copie(s) créée(s) — déplacez-la avec le manipulateur.', { n: copies.length }))
 }
 
 export function deleteSelection() {
   const roots = selectedRoots()
   const dups = roots.filter((r) => r.userData.dupId)
   if (!dups.length) {
-    if (roots.length) useStore.getState().notify('info', 'Seules les copies peuvent être supprimées. Masquez les pièces du fichier (H).')
+    if (roots.length) useStore.getState().notify('info', t('Seules les copies peuvent être supprimées. Masquez les pièces du fichier (H).'))
     return
   }
   const st = useStore.getState()
@@ -219,7 +220,7 @@ export function patternSelection(o: PatternOptions) {
   }, st.explode)
   useStore.getState().set({ patternFor: null })
   useStore.getState().bump()
-  useStore.getState().notify('info', `Réseau créé : ${created.length} copie(s).`)
+  useStore.getState().notify('info', t('Réseau créé : {n} copie(s).', { n: created.length }))
 }
 
 /** Snap step for the move tool, in the parent's local units. */

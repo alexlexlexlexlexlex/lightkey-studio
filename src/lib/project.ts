@@ -6,6 +6,7 @@ import { createDemoModel, ext, loadHdrFile, loadModelFiles } from './model'
 import { applyMaterialState, materialState, stableNodes } from './nodes'
 import { applyDoc, captureDoc, currentSettings, SETTINGS_KEYS, type DupJSON, type NodeJSON, type Settings } from './doc'
 import { downloadBlob } from './render'
+import { t } from '../i18n'
 
 /* ---------------- Sources (what is needed to rebuild the scene) ---------------- */
 
@@ -117,7 +118,7 @@ export async function saveProjectFile() {
   const zipped = zipSync(entries, { level: 6 })
   const base = (st.modelName || 'projet').replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N}-]+/gu, '_').replace(/^_+|_+$/g, '')
   downloadBlob(new Blob([zipped as BlobPart], { type: 'application/zip' }), `${base || 'projet'}.lightkey`)
-  st.notify('info', 'Projet enregistré (.lightkey) — modèle, matériaux, vues et réglages inclus.')
+  st.notify('info', t('Projet enregistré (.lightkey) — modèle, matériaux, vues et réglages inclus.'))
 }
 
 export async function openProjectFile(file: File) {
@@ -127,7 +128,7 @@ export async function openProjectFile(file: File) {
     const raw = data['project.json']
     if (!raw) throw new Error('project.json manquant')
     const json = JSON.parse(strFromU8(raw)) as ProjectJSON
-    if (!isOurApp(json.app)) throw new Error("ce n'est pas un projet Lightkey Studio")
+    if (!isOurApp(json.app)) throw new Error(t("ce n'est pas un projet Lightkey Studio"))
     const files: File[] = []
     let hdr: File | null = null
     for (const [path, bytes] of Object.entries(data)) {
@@ -137,10 +138,10 @@ export async function openProjectFile(file: File) {
     }
     await applyProject(json, files, hdr)
     if (!hdr) setHdrSource(null)
-    st.notify('info', `Projet ouvert : ${file.name}`)
+    st.notify('info', t('Projet ouvert : {name}', { name: file.name }))
   } catch (err) {
     console.error(err)
-    st.notify('error', `Impossible d'ouvrir le projet : ${err instanceof Error ? err.message : String(err)}`)
+    st.notify('error', t("Impossible d'ouvrir le projet : {e}", { e: err instanceof Error ? err.message : String(err) }))
   }
 }
 

@@ -6,6 +6,7 @@ import { setHatchScale, updatePlane } from './section'
 import { setLineResolution } from './display'
 import { drawOverlay, visibleBox } from './overlay'
 import { flowClock } from './flows'
+import { t } from '../i18n'
 
 export interface Rect {
   x: number
@@ -208,11 +209,11 @@ export async function captureImage() {
   const st = useStore.getState()
   const r = await renderImageBlob()
   if (!r) {
-    st.notify('error', 'La capture a échoué (résolution trop élevée pour ce GPU ?).')
+    st.notify('error', t('La capture a échoué (résolution trop élevée pour ce GPU ?).'))
     return
   }
   downloadBlob(r.blob, `${fileBase()}_${r.w}x${r.h}.png`)
-  st.notify('info', `Image exportée : ${r.w} × ${r.h} px${r.limited ? ' (limitée par le GPU)' : ''}`)
+  st.notify('info', t('Image exportée : {w} × {h} px', { w: r.w, h: r.h }) + (r.limited ? ` ${t('(limitée par le GPU)')}` : ''))
 }
 
 export { fileBase }
@@ -322,7 +323,7 @@ export async function exportVideo() {
     const codec = v.format === 'mp4' ? 'avc' : 'vp9'
     const ok = await mb.canEncodeVideo(codec, { width: w, height: h })
     if (!ok) {
-      st.notify('error', `Ce navigateur ne sait pas encoder en ${v.format.toUpperCase()} à ${w}×${h}. Essayez une qualité plus basse ou la séquence PNG.`)
+      st.notify('error', t('Ce navigateur ne sait pas encoder en {f} à {w}×{h}. Essayez une qualité plus basse ou la séquence PNG.', { f: v.format.toUpperCase(), w, h }))
       return
     }
     const target = new mb.BufferTarget()
@@ -350,7 +351,7 @@ export async function exportVideo() {
 
   // ---- render loop (frame by frame, independent of the GPU speed)
   cancelRequested = false
-  st.set({ exporting: { label: 'Rendu vidéo', done: 0, total }, selectedId: null, hoveredId: null })
+  st.set({ exporting: { label: t('Rendu vidéo'), done: 0, total }, selectedId: null, hoveredId: null })
   setFrameloop('never')
   const controlsWasEnabled = controls?.enabled ?? true
   if (controls) controls.enabled = false
@@ -386,7 +387,7 @@ export async function exportVideo() {
       composite(w, h, crop)
       await enc.add(i)
       if (i % 3 === 0 || i === total - 1) {
-        useStore.getState().set({ exporting: { label: 'Rendu vidéo', done: i + 1, total } })
+        useStore.getState().set({ exporting: { label: t('Rendu vidéo'), done: i + 1, total } })
         await new Promise((r) => setTimeout(r, 0)) // let the progress UI paint
       }
     }
@@ -414,21 +415,21 @@ export async function exportVideo() {
       await enc.abort()
       if (failed) {
         console.error(failed)
-        s.notify('error', `Export interrompu : ${failed instanceof Error ? failed.message : String(failed)}`)
-      } else s.notify('info', 'Export annulé.')
+        s.notify('error', t('Export interrompu : {e}', { e: failed instanceof Error ? failed.message : String(failed) }))
+      } else s.notify('info', t('Export annulé.'))
     } else {
-      useStore.getState().set({ exporting: { label: 'Finalisation…', done: total, total } })
+      useStore.getState().set({ exporting: { label: t('Finalisation…'), done: total, total } })
       await enc.finish()
       s.notify(
         'info',
         v.format === 'png'
-          ? `${total} images exportées (${w}×${h})${dir ? ' dans le dossier choisi' : ''}`
-          : `Vidéo exportée : ${w}×${h}, ${v.duration}s à ${v.fps} i/s`,
+          ? t('{n} images exportées ({w}×{h})', { n: total, w, h }) + (dir ? ` ${t('dans le dossier choisi')}` : '')
+          : t('Vidéo exportée : {w}×{h}, {d}s à {fps} i/s', { w, h, d: v.duration, fps: v.fps }),
       )
     }
   } catch (err) {
     console.error(err)
-    s.notify('error', `Échec de la finalisation : ${err instanceof Error ? err.message : String(err)}`)
+    s.notify('error', t('Échec de la finalisation : {e}', { e: err instanceof Error ? err.message : String(err) }))
   } finally {
     useStore.getState().set({ exporting: null })
   }

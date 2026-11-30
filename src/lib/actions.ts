@@ -15,6 +15,7 @@ import {
 import { isProjectFile, openProjectFile, setHdrSource, setModelSource } from './project'
 import { selectedMeshes } from './selection'
 import { restoreOriginalValues } from './nodes'
+import { t } from '../i18n'
 
 function disposeObject(root: THREE.Object3D) {
   root.traverse((o) => {
@@ -42,7 +43,7 @@ export function loadDemo() {
   setModelSource({ kind: 'demo' })
   useStore.getState().setExplode({ amount: 0, level: 0 })
   useStore.getState().set({ fileUnit: 'm', upAxis: 'y', annotations: [], measures: [], variants: [], flows: [], flowEditId: null })
-  setModelObject(createDemoModel(), 'Gourde isotherme (démo)')
+  setModelObject(createDemoModel(), t('Gourde isotherme (démo)'))
 }
 
 export async function importFiles(files: File[]) {
@@ -53,7 +54,7 @@ export async function importFiles(files: File[]) {
   const hdr = files.find((f) => HDR_EXT.includes(ext(f.name)))
   const hasModel = files.some((f) => MODEL_EXT.includes(ext(f.name)))
   if (!hdr && !hasModel) {
-    st.notify('error', 'Format non pris en charge. Utilisez .glb, .gltf, .obj, une HDRI .hdr/.exr ou un projet .lightkey.')
+    st.notify('error', t('Format non pris en charge. Utilisez .glb, .gltf, .obj, une HDRI .hdr/.exr ou un projet .lightkey.'))
     return
   }
 
@@ -64,7 +65,7 @@ export async function importFiles(files: File[]) {
       st.customHdr?.dispose()
       st.set({ customHdr: tex, customHdrName: hdr.name, envId: 'custom', showEnvBackground: true })
       setHdrSource(hdr)
-      if (!hasModel) st.notify('info', `HDRI chargée : ${hdr.name}`)
+      if (!hasModel) st.notify('info', t('HDRI chargée : {name}', { name: hdr.name }))
     }
     if (hasModel) {
       const { object, name, unit } = await loadModelFiles(files)
@@ -72,11 +73,11 @@ export async function importFiles(files: File[]) {
       useStore.getState().set({ fileUnit: unit, upAxis: 'y', annotations: [], measures: [], variants: [], flows: [], flowEditId: null, pendingMeasure: null })
       setModelObject(object, name)
       setModelSource({ kind: 'files', files })
-      useStore.getState().notify('info', `${name} importé — ${useStore.getState().parts.length} pièce(s)`)
+      useStore.getState().notify('info', t('{name} importé — {n} pièce(s)', { name, n: useStore.getState().parts.length }))
     }
   } catch (err) {
     console.error(err)
-    st.notify('error', `Échec de l'import : ${err instanceof Error ? err.message : String(err)}`)
+    st.notify('error', t("Échec de l'import : {e}", { e: err instanceof Error ? err.message : String(err) }))
   } finally {
     useStore.getState().set({ loading: false })
   }
@@ -95,7 +96,7 @@ export function applyPresetToSelection(presetId: PresetId) {
   const st = useStore.getState()
   const meshes = selectedMeshes()
   if (!meshes.length) {
-    st.notify('info', `Sélectionnez une ou plusieurs pièces (clic, Ctrl+clic) ou glissez « ${PRESET_BY_ID[presetId].name} » dessus.`)
+    st.notify('info', t('Sélectionnez une ou plusieurs pièces (clic, Ctrl+clic) ou glissez « {name} » dessus.', { name: t(PRESET_BY_ID[presetId].name) }))
     return
   }
   meshes.forEach((m) => {

@@ -6,6 +6,7 @@ import { realMaterials } from './display'
 import { isShown } from './nodes'
 import { formatLength, realScale } from './overlay'
 import { downloadBlob, fileBase, fitView, renderRatioBlob } from './render'
+import { getLang, t } from '../i18n'
 
 /**
  * A3 landscape presentation board (PDF): main packshot, exploded view, cross-section,
@@ -35,8 +36,8 @@ function materialsList() {
     const m = realMaterials(p.mesh)[0]
     const preset = m.userData.presetId as PresetId | undefined
     const ral = m.userData.ral as string | undefined
-    let name = preset ? PRESET_BY_ID[preset].name : m.name || ''
-    if (ral && RAL[ral]) name = name.replace(/\s*\(?RAL\)?(\s*\d+)?/, '').trim() + ` RAL ${ral} (${RAL[ral].name})`
+    let name = preset ? t(PRESET_BY_ID[preset].name) : m.name || ''
+    if (ral && RAL[ral]) name = name.replace(/\s*\(?RAL\)?(\s*\d+)?/, '').trim() + ` RAL ${ral} (${t(RAL[ral].name)})`
     if (!name) continue
     count.set(name, (count.get(name) ?? 0) + 1)
   }
@@ -70,18 +71,18 @@ export async function exportBoard() {
   const sideW = A3.w - 2 * M - mainW - 8
   const sideH = b.exploded && b.section ? 94 : mainH
   const views: { key: string; label: string; x: number; y: number; w: number; h: number; img?: string }[] = [
-    { key: 'main', label: "Vue d'ensemble", x: M, y: 34, w: mainW, h: mainH },
+    { key: 'main', label: t("Vue d'ensemble"), x: M, y: 34, w: mainW, h: mainH },
   ]
   let sy = 34
   if (b.exploded) {
-    views.push({ key: 'exploded', label: 'Vue éclatée', x: M + mainW + 8, y: sy, w: sideW, h: sideH })
+    views.push({ key: 'exploded', label: t('Vue éclatée'), x: M + mainW + 8, y: sy, w: sideW, h: sideH })
     sy += sideH + 8
   }
-  if (b.section) views.push({ key: 'section', label: 'Coupe', x: M + mainW + 8, y: sy, w: sideW, h: sideH })
+  if (b.section) views.push({ key: 'section', label: t('Coupe'), x: M + mainW + 8, y: sy, w: sideW, h: sideH })
 
   const set = useStore.getState().set
   const numbered = { ...st.annotStyle, mode: 'numbers' as const, legend: false }
-  set({ exporting: { label: 'Planche A3', done: 0, total: views.length }, selectedId: null, interaction: 'select' })
+  set({ exporting: { label: t('Planche A3'), done: 0, total: views.length }, selectedId: null, interaction: 'select' })
   try {
     for (const [i, v] of views.entries()) {
       if (v.key === 'main') {
@@ -98,12 +99,12 @@ export async function exportBoard() {
       fitView(v.w / v.h, v.key === 'main' && st.dims.show ? 1.18 : 1.06)
       await wait(120) // contact shadows follow on the next frames
       const blob = await renderRatioBlob(v.w / v.h, v.key === 'main' ? 2600 : 1500)
-      if (!blob) throw new Error('rendu impossible')
+      if (!blob) throw new Error(t('rendu impossible'))
       v.img = await blobToDataUrl(blob)
-      set({ exporting: { label: 'Planche A3', done: i + 1, total: views.length } })
+      set({ exporting: { label: t('Planche A3'), done: i + 1, total: views.length } })
     }
   } catch (err) {
-    st.notify('error', `Planche interrompue : ${err instanceof Error ? err.message : String(err)}`)
+    st.notify('error', t('Planche interrompue : {e}', { e: err instanceof Error ? err.message : String(err) }))
     return
   } finally {
     set({ ...snap, exporting: null })
@@ -136,7 +137,7 @@ export async function exportBoard() {
   doc.setFontSize(11)
   doc.setTextColor(...muted)
   if (b.subtitle) doc.text(b.subtitle, M, M + 16)
-  const date = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  const date = new Date().toLocaleDateString(getLang() === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
   doc.text(date, A3.w - M, M + 9, { align: 'right' })
   if (b.author) doc.text(b.author, A3.w - M, M + 16, { align: 'right' })
   doc.setDrawColor(212, 212, 216)
@@ -173,7 +174,7 @@ export async function exportBoard() {
   }
   // nomenclature
   const anns = st.annotations
-  col(M, 'Nomenclature')
+  col(M, t('Nomenclature'))
   if (anns.length) {
     const perCol = Math.max(1, Math.floor((bh - 8) / 4.6))
     anns.forEach((a, i) => {
@@ -187,17 +188,17 @@ export async function exportBoard() {
     })
   } else {
     doc.setTextColor(...muted)
-    doc.text('Aucune annotation (onglet Annoter).', M, by + 10)
+    doc.text(t('Aucune annotation (onglet Annoter).'), M, by + 10)
   }
   // materials
   const mx = M + 190
-  col(mx, 'Matériaux & finitions')
+  col(mx, t('Matériaux & finitions'))
   materialsList()
     .slice(0, Math.floor((bh - 8) / 4.6))
     .forEach((n, i) => doc.text(doc.splitTextToSize(n, 100)[0], mx, by + 10 + i * 4.6))
   // dimensions + info
   const dx = M + 305
-  col(dx, 'Encombrement')
+  col(dx, t('Encombrement'))
   const rb = getRestBox()
   if (!rb.isEmpty()) {
     const s = rb.getSize(new THREE.Vector3())
@@ -209,10 +210,10 @@ export async function exportBoard() {
   }
   doc.setFontSize(7.5)
   doc.setTextColor(...muted)
-  doc.text('Document non contractuel - visuels indicatifs.', dx, A3.h - M - 4)
-  doc.text(`Réf. fichier : ${st.modelName}`, dx, A3.h - M)
+  doc.text(t('Document non contractuel - visuels indicatifs.'), dx, A3.h - M - 4)
+  doc.text(t('Réf. fichier : {name}', { name: st.modelName }), dx, A3.h - M)
 
   const blob = doc.output('blob')
-  downloadBlob(blob, `${fileBase()}_planche_A3.pdf`)
-  st.notify('info', `Planche A3 exportée (${(blob.size / 1e6).toFixed(1)} Mo).`)
+  downloadBlob(blob, `${fileBase()}_${t("planche_A3")}.pdf`)
+  st.notify('info', t('Planche A3 exportée ({n} Mo).', { n: (blob.size / 1e6).toFixed(1) }))
 }

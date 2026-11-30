@@ -16,6 +16,7 @@ import {
   toggleIsolate,
 } from './selection'
 import { captureImage } from './render'
+import { t } from '../i18n'
 
 /**
  * Keyboard shortcuts. Conventions follow common 3D tools (W / E move-rotate, H hide, Shift+H
@@ -76,8 +77,8 @@ const VIEWS: Record<string, [number, number, number]> = {
 const view = (k: keyof typeof VIEWS) => viewportApi.frame?.(new THREE.Vector3(...VIEWS[k]))
 
 export function handleShortcut(e: KeyboardEvent): boolean {
-  const t = e.target as HTMLElement
-  if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable) return false
+  const el = e.target as HTMLElement
+  if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable) return false
   const st = useStore.getState()
   if (st.exporting) return false
   const ctrl = e.ctrlKey || e.metaKey
@@ -132,7 +133,7 @@ export function handleShortcut(e: KeyboardEvent): boolean {
       return st.set({ gizmoSpace: st.gizmoSpace === 'world' ? 'local' : 'world' }), true
     case 's':
       st.set({ snap: !st.snap })
-      st.notify('info', `Magnétisme ${!st.snap ? `activé (${st.snapMove} mm · ${st.snapAngle}°)` : 'désactivé'}`)
+      st.notify('info', !st.snap ? t('Magnétisme activé ({mm} mm · {deg}°)', { mm: st.snapMove, deg: st.snapAngle }) : t('Magnétisme désactivé'))
       return true
     case 't':
       return st.setUi({ leftOpen: !st.ui.leftOpen }), true

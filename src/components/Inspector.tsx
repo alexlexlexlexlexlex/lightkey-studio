@@ -28,16 +28,17 @@ import { getRestBox, levelOptions, unitData, unitOfPart } from '../lib/explode'
 import { partSectionMode, type PartSectionMode } from '../lib/section'
 import { captureImage, cropRect, exportVideo, imageDims, togglePreview, videoDims } from '../lib/render'
 import { ColorField, Section, Segmented, Slider, Toggle } from './ui'
+import { t } from '../i18n'
 
 export default function Inspector() {
   const tab = useStore((s) => s.rightTab)
   const set = useStore((s) => s.set)
   const tabs: [RightTab, string][] = [
-    ['scene', 'Scène'],
-    ['tech', 'Technique'],
-    ['annotate', 'Annoter'],
-    ['camera', 'Caméra'],
-    ['light', 'Lumière'],
+    ['scene', t('Scène')],
+    ['tech', t('Technique')],
+    ['annotate', t('Annoter')],
+    ['camera', t('Caméra')],
+    ['light', t('Lumière')],
     ['export', 'Export'],
   ]
   return (
@@ -160,13 +161,13 @@ function SceneTree() {
 
   return (
     <Section
-      title={`Arborescence (${parts.length} pièces)`}
+      title={t('Arborescence ({n} pièces)', { n: parts.length })}
       right={
         <div className="flex gap-2 text-[11px]">
-          <button onClick={() => expandAll(true)} className="text-zinc-400 hover:text-zinc-50" title="Tout déplier">
+          <button onClick={() => expandAll(true)} className="text-zinc-400 hover:text-zinc-50" title={t("Tout déplier")}>
             ⊞
           </button>
-          <button onClick={() => expandAll(false)} className="text-zinc-400 hover:text-zinc-50" title="Tout replier">
+          <button onClick={() => expandAll(false)} className="text-zinc-400 hover:text-zinc-50" title={t("Tout replier")}>
             ⊟
           </button>
         </div>
@@ -176,18 +177,18 @@ function SceneTree() {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Rechercher une pièce…"
+          placeholder={t("Rechercher une pièce…")}
           className="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-zinc-100 placeholder:text-zinc-500"
         />
         <button
           onClick={toggleIsolate}
-          title="Isoler la sélection (Maj+H)"
+          title={t("Isoler la sélection (Maj+H)")}
           className={`rounded-md border px-2 text-[11px] ${isolated ? 'border-amber-400/70 text-amber-300' : 'border-zinc-700 text-zinc-300 hover:bg-zinc-800'}`}
         >
-          {isolated ? 'Isolé' : 'Isoler'}
+          {isolated ? t('Isolé') : t('Isoler')}
         </button>
-        <button onClick={showAll} title="Tout afficher (Alt+H)" className="rounded-md border border-zinc-700 px-2 text-[11px] text-zinc-300 hover:bg-zinc-800">
-          Tout voir
+        <button onClick={showAll} title={t("Tout afficher (Alt+H)")} className="rounded-md border border-zinc-700 px-2 text-[11px] text-zinc-300 hover:bg-zinc-800">
+          {t("Tout voir")}
         </button>
       </div>
       <ul className="scroll-thin -mx-2 max-h-80 overflow-y-auto">
@@ -214,7 +215,7 @@ function SceneTree() {
                 {open.has(id) || query ? '▼' : '▶'}
               </button>
               <button
-                title={hidden ? 'Afficher' : 'Masquer'}
+                title={hidden ? t('Afficher') : t('Masquer')}
                 onClick={() => {
                   o.userData.hidden = !hidden
                   st().bump()
@@ -252,20 +253,20 @@ function SceneTree() {
                 <button
                   onClick={(e) => click(e, o)}
                   onDoubleClick={() => setRenaming(id)}
-                  title="Clic : sélectionner · Ctrl/Maj : sélection multiple · double-clic : renommer"
+                  title={t("Clic : sélectionner · Ctrl/Maj : sélection multiple · double-clic : renommer")}
                   className="min-w-0 flex-1 truncate text-left"
                 >
                   {label}
                 </button>
               )}
-              {o.userData.dupId && <span className="shrink-0 text-[9px] text-zinc-500">copie</span>}
+              {o.userData.dupId && <span className="shrink-0 text-[9px] text-zinc-500">{t("copie")}</span>}
               {o.userData.ghost && <span className="shrink-0 text-[9px] text-sky-300">X</span>}
               {!isMesh && <span className="shrink-0 text-[9px] text-zinc-500">{meshesUnder(o, partIds).length}</span>}
             </li>
           )
         })}
       </ul>
-      <Hint>Ctrl/Maj+clic : sélection multiple · double-clic sur un nom : renommer · clic droit dans la vue : plus d'actions.</Hint>
+      <Hint>{t("Ctrl/Maj+clic : sélection multiple · double-clic sur un nom : renommer · clic droit dans la vue : plus d'actions.")}</Hint>
     </Section>
   )
 }
@@ -279,8 +280,8 @@ function MaterialEditor() {
 
   if (!part) {
     return (
-      <Section title="Matériau">
-        <Hint>Cliquez une pièce dans la vue ou dans la liste pour modifier son matériau.</Hint>
+      <Section title={t("Matériau")}>
+        <Hint>{t("Cliquez une pièce dans la vue ou dans la liste pour modifier son matériau.")}</Hint>
       </Section>
     )
   }
@@ -300,19 +301,19 @@ function MaterialEditor() {
 
   if (!mat.isMeshStandardMaterial) {
     return (
-      <Section title="Matériau">
-        <Hint>Ce matériau n'est pas éditable. Appliquez un matériau de la bibliothèque.</Hint>
+      <Section title={t("Matériau")}>
+        <Hint>{t("Ce matériau n'est pas éditable. Appliquez un matériau de la bibliothèque.")}</Hint>
       </Section>
     )
   }
 
   return (
     <Section
-      title="Matériau"
+      title={t("Matériau")}
       right={
         !isOriginal && (
           <button onClick={() => meshes.forEach((m) => resetPart(m.uuid))} className="text-[11px] text-zinc-400 hover:text-zinc-50">
-            Réinitialiser
+            {t("Réinitialiser")}
           </button>
         )
       }
@@ -323,16 +324,16 @@ function MaterialEditor() {
           style={{ background: swatchFor(mat.color) }}
         />
         <div className="min-w-0">
-          <div className="truncate text-sm text-zinc-100">{meshes.length > 1 ? `${meshes.length} pièces sélectionnées` : part.name}</div>
+          <div className="truncate text-sm text-zinc-100">{meshes.length > 1 ? t('{n} pièces sélectionnées', { n: meshes.length }) : part.name}</div>
           <div className="truncate text-[11px] text-zinc-500">
-            {presetId ? PRESET_BY_ID[presetId].name : mat.name || 'Matériau d’origine'}
-            {mats.length > 1 && ` · ${mats.length} sous-matériaux`}
+            {presetId ? t(PRESET_BY_ID[presetId].name) : mat.name || t('Matériau d’origine')}
+            {mats.length > 1 && ` · ${t('{n} sous-matériaux', { n: mats.length })}`}
           </div>
         </div>
       </div>
 
       <ColorField
-        label="Couleur"
+        label={t("Couleur")}
         value={`#${mat.color.getHexString()}`}
         onChange={(v) =>
           edit((m) => {
@@ -350,18 +351,18 @@ function MaterialEditor() {
           })
         }
       />
-      <Slider label="Rugosité" value={mat.roughness} min={0} max={1} onChange={(v) => edit((m) => (m.roughness = v))} />
-      <Slider label="Métallique" value={mat.metalness} min={0} max={1} onChange={(v) => edit((m) => (m.metalness = v))} />
+      <Slider label={t("Rugosité")} value={mat.roughness} min={0} max={1} onChange={(v) => edit((m) => (m.roughness = v))} />
+      <Slider label={t("Métallique")} value={mat.metalness} min={0} max={1} onChange={(v) => edit((m) => (m.metalness = v))} />
 
       {mat.isMeshPhysicalMaterial && (
         <details className="group" open={mat.transmission > 0 || mat.clearcoat > 0}>
-          <summary className="cursor-pointer select-none text-[11px] text-zinc-500 hover:text-zinc-300">Avancé</summary>
+          <summary className="cursor-pointer select-none text-[11px] text-zinc-500 hover:text-zinc-300">{t("Avancé")}</summary>
           <div className="mt-3 space-y-3.5">
-            <Slider label="Transmission (verre)" value={mat.transmission} min={0} max={1} onChange={(v) => edit((m) => (m.transmission = v))} />
+            <Slider label={t("Transmission (verre)")} value={mat.transmission} min={0} max={1} onChange={(v) => edit((m) => (m.transmission = v))} />
             {mat.transmission > 0 && (
-              <Slider label="Indice de réfraction" value={mat.ior} min={1} max={2.33} onChange={(v) => edit((m) => (m.ior = v))} />
+              <Slider label={t("Indice de réfraction")} value={mat.ior} min={1} max={2.33} onChange={(v) => edit((m) => (m.ior = v))} />
             )}
-            <Slider label="Vernis (clearcoat)" value={mat.clearcoat} min={0} max={1} onChange={(v) => edit((m) => (m.clearcoat = v))} />
+            <Slider label={t("Vernis (clearcoat)")} value={mat.clearcoat} min={0} max={1} onChange={(v) => edit((m) => (m.clearcoat = v))} />
           </div>
         </details>
       )}
@@ -382,9 +383,9 @@ function TechPanel() {
 
   return (
     <>
-      <Section title="Vue éclatée">
+      <Section title={t("Vue éclatée")}>
         <Slider
-          label="Éclatement"
+          label={t("Éclatement")}
           value={explode.amount}
           min={0}
           max={1}
@@ -392,22 +393,22 @@ function TechPanel() {
           onChange={(v) => setExplode({ amount: v })}
         />
         <div>
-          <div className="mb-1.5 text-xs text-zinc-400">Direction</div>
+          <div className="mb-1.5 text-xs text-zinc-400">{t("Direction")}</div>
           <Segmented<ExplodeMode>
             value={explode.mode}
             options={[
-              { value: 'y', label: 'Vertical' },
-              { value: 'radial', label: 'Radial' },
-              { value: 'x', label: 'Axe X' },
-              { value: 'z', label: 'Axe Z' },
+              { value: 'y', label: t("Vertical") },
+              { value: 'radial', label: t("Radial") },
+              { value: 'x', label: t("Axe X") },
+              { value: 'z', label: t("Axe Z") },
             ]}
             onChange={(v) => setExplode({ mode: v })}
           />
         </div>
-        <Slider label="Écartement" value={explode.strength} min={0.2} max={3} onChange={(v) => setExplode({ strength: v })} format={(v) => `× ${v.toFixed(1)}`} />
+        <Slider label={t("Écartement")} value={explode.strength} min={0.2} max={3} onChange={(v) => setExplode({ strength: v })} format={(v) => `× ${v.toFixed(1)}`} />
         {levels.length > 1 ? (
           <label className="flex items-center justify-between gap-3 text-xs text-zinc-400">
-            Éclater par
+            {t("Éclater par")}
             <select
               value={explode.level}
               onChange={(e) => setExplode({ level: Number(e.target.value) })}
@@ -415,36 +416,36 @@ function TechPanel() {
             >
               {levels.map((l) => (
                 <option key={l.level} value={l.level}>
-                  {l.level === 0 ? `Pièce (${l.count})` : `Sous-ensemble niv. ${l.level} (${l.count})`}
+                  {l.level === 0 ? t('Pièce ({n})', { n: l.count }) : t('Sous-ensemble niv. {l} ({n})', { l: l.level, n: l.count })}
                 </option>
               ))}
             </select>
           </label>
         ) : (
-          <Hint>Modèle sans hiérarchie : chaque pièce bouge indépendamment.</Hint>
+          <Hint>{t("Modèle sans hiérarchie : chaque pièce bouge indépendamment.")}</Hint>
         )}
       </Section>
 
       <StyleSection />
       <SelectedPartTech />
 
-      <Section title="Coupe" right={<Toggle label="" checked={section.enabled} onChange={(v) => setSection({ enabled: v })} />}>
+      <Section title={t("Coupe")} right={<Toggle label="" checked={section.enabled} onChange={(v) => setSection({ enabled: v })} />}>
         {section.enabled ? (
           <>
             <div>
-              <div className="mb-1.5 text-xs text-zinc-400">Plan de coupe</div>
+              <div className="mb-1.5 text-xs text-zinc-400">{t("Plan de coupe")}</div>
               <Segmented<SectionAxis>
                 value={section.axis}
                 options={[
-                  { value: 'x', label: 'X (profil)' },
-                  { value: 'z', label: 'Z (face)' },
-                  { value: 'y', label: 'Y (plan)' },
+                  { value: 'x', label: t("X (profil)") },
+                  { value: 'z', label: t("Z (face)") },
+                  { value: 'y', label: t("Y (plan)") },
                 ]}
                 onChange={(v) => setSection({ axis: v })}
               />
             </div>
             <Slider
-              label="Position"
+              label={t("Position")}
               value={section.position}
               min={0}
               max={1}
@@ -452,25 +453,25 @@ function TechPanel() {
               format={(v) => `${Math.round(v * 100)} %`}
               onChange={(v) => setSection({ position: v })}
             />
-            <Toggle label="Inverser le côté conservé" checked={section.flip} onChange={(v) => setSection({ flip: v })} />
+            <Toggle label={t("Inverser le côté conservé")} checked={section.flip} onChange={(v) => setSection({ flip: v })} />
             <div>
-              <div className="mb-1.5 text-xs text-zinc-400">Remplissage de la tranche</div>
+              <div className="mb-1.5 text-xs text-zinc-400">{t("Remplissage de la tranche")}</div>
               <Segmented<SectionFill>
                 value={section.fill}
                 options={[
-                  { value: 'part', label: 'Couleur pièce' },
-                  { value: 'hatch', label: 'Hachures' },
-                  { value: 'solid', label: 'Uni' },
+                  { value: 'part', label: t("Couleur pièce") },
+                  { value: 'hatch', label: t("Hachures") },
+                  { value: 'solid', label: t("Uni") },
                 ]}
                 onChange={(v) => setSection({ fill: v })}
               />
             </div>
             {section.fill !== 'part' && (
-              <ColorField label={section.fill === 'hatch' ? 'Fond des hachures' : 'Couleur'} value={section.fillColor} onChange={(v) => setSection({ fillColor: v })} />
+              <ColorField label={section.fill === 'hatch' ? t('Fond des hachures') : t('Couleur')} value={section.fillColor} onChange={(v) => setSection({ fillColor: v })} />
             )}
           </>
         ) : (
-          <Hint>Activez la coupe pour montrer l'intérieur du produit : parois, cavités, mécanismes… La tranche est remplie automatiquement.</Hint>
+          <Hint>{t("Activez la coupe pour montrer l'intérieur du produit : parois, cavités, mécanismes… La tranche est remplie automatiquement.")}</Hint>
         )}
       </Section>
     </>
@@ -487,8 +488,8 @@ function SelectedPartTech() {
 
   if (!part) {
     return (
-      <Section title="Pièce sélectionnée">
-        <Hint>Sélectionnez une pièce pour régler son décalage dans l'éclaté ou l'exclure de la coupe.</Hint>
+      <Section title={t("Pièce sélectionnée")}>
+        <Hint>{t("Sélectionnez une pièce pour régler son décalage dans l'éclaté ou l'exclure de la coupe.")}</Hint>
       </Section>
     )
   }
@@ -502,7 +503,7 @@ function SelectedPartTech() {
 
   return (
     <Section
-      title="Pièce sélectionnée"
+      title={t("Pièce sélectionnée")}
       right={
         (data.offset.some((v) => v !== 0) || data.fixed) && (
           <button
@@ -513,13 +514,13 @@ function SelectedPartTech() {
               bump()
             }}
           >
-            Réinitialiser
+            {t("Réinitialiser")}
           </button>
         )
       }
     >
       <div className="text-sm text-zinc-100">
-        {meshes.length > 1 ? `${meshes.length} pièces (réglages de l'éclaté : ${unit.name || part.name})` : unit.name || part.name}
+        {meshes.length > 1 ? t("{n} pièces (réglages de l'éclaté : {name})", { n: meshes.length, name: unit.name || part.name }) : unit.name || part.name}
         {unit !== part.mesh && <span className="text-[11px] text-zinc-500"> (sous-ensemble contenant {part.name})</span>}
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -529,17 +530,17 @@ function SelectedPartTech() {
             part.mesh.userData.ghost ? 'border-accent bg-sky-950/40 text-zinc-50' : 'border-zinc-700 text-zinc-300 hover:bg-zinc-800'
           }`}
         >
-          Rayons X {part.mesh.userData.ghost ? 'activés' : ''}
+          {t('Rayons X')} {part.mesh.userData.ghost ? t('activés') : ''}
         </button>
         <button
           onClick={hideSelection}
           className="rounded-md border border-zinc-700 px-2 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-800"
         >
-          Masquer (H)
+          {t("Masquer (H)")}
         </button>
       </div>
       <Toggle
-        label="Fixe pendant l'éclatement"
+        label={t("Fixe pendant l'éclatement")}
         checked={data.fixed}
         onChange={(v) => {
           data.fixed = v
@@ -548,14 +549,14 @@ function SelectedPartTech() {
       />
       {!data.fixed && (
         <>
-          <div className="text-xs text-zinc-400">Décalage supplémentaire</div>
+          <div className="text-xs text-zinc-400">{t("Décalage supplémentaire")}</div>
           {(['X', 'Y', 'Z'] as const).map((axis, i) => (
             <Slider key={axis} label={axis} value={data.offset[i]} min={-2} max={2} onChange={(v) => setOffset(i, v)} />
           ))}
         </>
       )}
       <label className="flex items-center justify-between gap-3 text-xs text-zinc-400">
-        Dans la coupe
+        {t("Dans la coupe")}
         <select
           value={mode}
           onChange={(e) => {
@@ -564,9 +565,9 @@ function SelectedPartTech() {
           }}
           className="rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-zinc-100"
         >
-          <option value="cap">Coupée, tranche pleine</option>
-          <option value="cut">Coupée, sans remplissage</option>
-          <option value="exclude">Non coupée (entière)</option>
+          <option value="cap">{t("Coupée, tranche pleine")}</option>
+          <option value="cut">{t("Coupée, sans remplissage")}</option>
+          <option value="exclude">{t("Non coupée (entière)")}</option>
         </select>
       </label>
     </Section>
@@ -602,7 +603,7 @@ function CameraPanel() {
         ...views,
         {
           id: crypto.randomUUID(),
-          name: `Vue ${n}`,
+          name: t('Vue {n}', { n }),
           position: ctx.camera.position.toArray() as [number, number, number],
           target: (ctx.controls?.target.toArray() ?? [0, 0, 0]) as [number, number, number],
           fov: ctx.camera.fov,
@@ -613,7 +614,7 @@ function CameraPanel() {
 
   return (
     <>
-      <Section title="Vues prédéfinies">
+      <Section title={t("Vues prédéfinies")}>
         <div className="grid grid-cols-4 gap-1.5">
           {VIEW_PRESETS.map((v) => (
             <button
@@ -621,19 +622,18 @@ function CameraPanel() {
               onClick={() => viewportApi.frame?.(new THREE.Vector3(...v.dir))}
               className="truncate rounded-md border border-zinc-800 bg-zinc-800/40 px-1 py-1.5 text-[11px] text-zinc-300 transition hover:border-zinc-600 hover:text-zinc-50"
             >
-              {v.label}
+              {t(v.label)}
             </button>
           ))}
         </div>
         <Hint>
-          Pour des élévations techniques (coupes, vues de face), choisissez la focale <b className="text-zinc-300">Ortho</b> : les
-          lignes restent parallèles.
+          {t("Pour des élévations techniques (coupes, vues de face), choisissez la focale")}{' '}<b className="text-zinc-300">{t("Ortho")}</b>{' '}{t(": les lignes restent parallèles.")}
         </Hint>
       </Section>
 
-      <Section title="Objectif">
+      <Section title={t("Objectif")}>
         <Slider
-          label="Focale"
+          label={t("Focale")}
           value={Math.log(focal)}
           min={Math.log(15)}
           max={Math.log(1200)}
@@ -654,19 +654,19 @@ function CameraPanel() {
             </button>
           ))}
         </div>
-        <div className="text-[11px] text-zinc-500">Angle de champ vertical : {focalToFov(focal).toFixed(1)}°</div>
+        <div className="text-[11px] text-zinc-500">{t('Angle de champ vertical : {n}°', { n: focalToFov(focal).toFixed(1) })}</div>
       </Section>
 
       <Section
-        title="Vues enregistrées"
+        title={t("Vues enregistrées")}
         right={
           <button onClick={saveView} className="text-[11px] text-sky-300 hover:text-sky-200">
-            + Enregistrer la vue
+            {t("+ Enregistrer la vue")}
           </button>
         }
       >
         {views.length === 0 ? (
-          <Hint>Cadrez puis enregistrez vos points de vue (packshot face, 3/4, détail…) pour les retrouver à l'identique.</Hint>
+          <Hint>{t("Cadrez puis enregistrez vos points de vue (packshot face, 3/4, détail…) pour les retrouver à l'identique.")}</Hint>
         ) : (
           <ul className="space-y-1">
             {views.map((v) => (
@@ -676,7 +676,7 @@ function CameraPanel() {
                     viewportApi.goTo?.(new THREE.Vector3(...v.position), new THREE.Vector3(...v.target), v.fov)
                   }
                   className="shrink-0 rounded bg-zinc-800 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-700"
-                  title="Aller à cette vue"
+                  title={t("Aller à cette vue")}
                 >
                   ▶
                 </button>
@@ -688,7 +688,7 @@ function CameraPanel() {
                 <button
                   onClick={() => set({ views: views.filter((x) => x.id !== v.id) })}
                   className="px-1 text-xs text-zinc-600 opacity-0 transition group-hover:opacity-100 hover:text-red-400"
-                  title="Supprimer"
+                  title={t("Supprimer")}
                 >
                   ✕
                 </button>
@@ -698,16 +698,16 @@ function CameraPanel() {
         )}
       </Section>
 
-      <Section title="Rendu">
+      <Section title={t("Rendu")}>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-zinc-400">Tone mapping</span>
+          <span className="text-xs text-zinc-400">{t("Tone mapping")}</span>
           <div className="w-44">
             <Segmented<ToneMap>
               value={toneMapping}
               options={[
-                { value: 'agx', label: 'AgX' },
-                { value: 'aces', label: 'ACES' },
-                { value: 'neutral', label: 'Neutre' },
+                { value: 'agx', label: t("AgX") },
+                { value: 'aces', label: t("ACES") },
+                { value: 'neutral', label: t("Neutre") },
               ]}
               onChange={(v) => set({ toneMapping: v })}
             />
@@ -722,11 +722,11 @@ function CameraPanel() {
 
 function LightingPanel() {
   const s = useStore()
-  const envName = s.envId === 'custom' ? `HDRI · ${s.customHdrName}` : (ENVIRONMENTS.find((e) => e.id === s.envId)?.name ?? '')
+  const envName = s.envId === 'custom' ? `HDRI · ${s.customHdrName}` : t(ENVIRONMENTS.find((e) => e.id === s.envId)?.name ?? '')
 
   return (
     <>
-      <Section title="Environnement">
+      <Section title={t("Environnement")}>
         <div className="grid grid-cols-3 gap-1.5">
           {ENVIRONMENTS.map((env) => (
             <button
@@ -737,14 +737,14 @@ function LightingPanel() {
               }`}
             >
               <div className="h-9" style={{ background: env.preview }} />
-              <div className="truncate bg-zinc-800/60 px-1.5 py-1 text-[10px] text-zinc-300">{env.name}</div>
+              <div className="truncate bg-zinc-800/60 px-1.5 py-1 text-[10px] text-zinc-300">{t(env.name)}</div>
             </button>
           ))}
         </div>
-        <div className="text-[11px] text-zinc-500">Actif : {envName}</div>
-        <Slider label="Intensité" value={s.envIntensity} min={0} max={3} onChange={(v) => s.set({ envIntensity: v })} />
+        <div className="text-[11px] text-zinc-500">{t('Actif : {name}', { name: envName })}</div>
+        <Slider label={t("Intensité")} value={s.envIntensity} min={0} max={3} onChange={(v) => s.set({ envIntensity: v })} />
         <Slider
-          label="Rotation"
+          label={t("Rotation")}
           value={s.envRotation}
           min={0}
           max={360}
@@ -754,21 +754,21 @@ function LightingPanel() {
         />
       </Section>
 
-      <Section title="Arrière-plan">
+      <Section title={t("Arrière-plan")}>
         <Segmented
           value={s.showEnvBackground ? 'env' : 'color'}
           options={[
-            { value: 'env', label: 'Environnement' },
-            { value: 'color', label: 'Couleur unie' },
+            { value: 'env', label: t("Environnement") },
+            { value: 'color', label: t("Couleur unie") },
           ]}
           onChange={(v) => s.set({ showEnvBackground: v === 'env' })}
         />
         {s.showEnvBackground ? (
-          <Slider label="Flou" value={s.bgBlur} min={0} max={1} onChange={(v) => s.set({ bgBlur: v })} />
+          <Slider label={t("Flou")} value={s.bgBlur} min={0} max={1} onChange={(v) => s.set({ bgBlur: v })} />
         ) : (
-          <ColorField label="Couleur" value={s.bgColor} onChange={(v) => s.set({ bgColor: v })} />
+          <ColorField label={t("Couleur")} value={s.bgColor} onChange={(v) => s.set({ bgColor: v })} />
         )}
-        <Toggle label="Ombre au sol" checked={s.groundShadow} onChange={(v) => s.set({ groundShadow: v })} />
+        <Toggle label={t("Ombre au sol")} checked={s.groundShadow} onChange={(v) => s.set({ groundShadow: v })} />
       </Section>
     </>
   )
@@ -804,7 +804,7 @@ function ExportPanel() {
 
   return (
     <>
-      <Section title="Cadrage">
+      <Section title={t("Cadrage")}>
         <div className="grid grid-cols-7 gap-1">
           {ASPECTS.map((a) => (
             <button
@@ -814,16 +814,16 @@ function ExportPanel() {
                 aspect === a.id ? 'border-accent bg-sky-950/40 text-zinc-50' : 'border-zinc-800 text-zinc-400 hover:border-zinc-600'
               }`}
             >
-              {a.label}
+              {t(a.label)}
             </button>
           ))}
         </div>
-        <Hint>Le cadre est affiché dans la vue (zone claire). « Vue » exporte exactement l'écran.</Hint>
+        <Hint>{t("Le cadre est affiché dans la vue (zone claire). « Vue » exporte exactement l'écran.")}</Hint>
       </Section>
 
-      <Section title="Image PNG">
+      <Section title={t("Image PNG")}>
         <div>
-          <div className="mb-1.5 text-xs text-zinc-400">Grand côté</div>
+          <div className="mb-1.5 text-xs text-zinc-400">{t("Grand côté")}</div>
           <Segmented<number>
             value={imageSize}
             options={IMAGE_SIZES.map((s) => ({ value: s, label: SIZE_LABEL[s] }))}
@@ -831,16 +831,16 @@ function ExportPanel() {
           />
         </div>
         <div className="text-[11px] text-zinc-500">
-          Sortie : <span className="tabular-nums text-zinc-300">{img.w} × {img.h} px</span>
+          {t("Sortie :")}{' '}<span className="tabular-nums text-zinc-300">{img.w} × {img.h} px</span>
         </div>
-        <Toggle label="Fond transparent" checked={transparent} onChange={(v) => set({ transparentCapture: v })} />
+        <Toggle label={t("Fond transparent")} checked={transparent} onChange={(v) => set({ transparentCapture: v })} />
         <button onClick={captureImage} className="w-full rounded-md bg-accent-strong py-2 text-sm font-medium text-white shadow transition hover:bg-sky-400">
-          Exporter l'image
+          {t("Exporter l'image")}
         </button>
       </Section>
 
-      <Section title="Vidéo / animation">
-        <Toggle label="Rotation 3D (pivot)" checked={video.rotate} onChange={(v) => setVideo({ rotate: v })} />
+      <Section title={t("Vidéo / animation")}>
+        <Toggle label={t("Rotation 3D (pivot)")} checked={video.rotate} onChange={(v) => setVideo({ rotate: v })} />
         {video.rotate && (
           <Segmented<number>
             value={video.degrees}
@@ -854,27 +854,27 @@ function ExportPanel() {
           />
         )}
         <div>
-          <div className="mb-1.5 text-xs text-zinc-400">Décomposition (vue éclatée)</div>
+          <div className="mb-1.5 text-xs text-zinc-400">{t("Décomposition (vue éclatée)")}</div>
           <Segmented<'none' | 'out' | 'outback'>
             value={video.explode}
             options={[
-              { value: 'none', label: 'Aucune' },
-              { value: 'out', label: 'Ouverture' },
-              { value: 'outback', label: 'Aller-retour' },
+              { value: 'none', label: t("Aucune") },
+              { value: 'out', label: t("Ouverture") },
+              { value: 'outback', label: t("Aller-retour") },
             ]}
             onChange={(v) => setVideo({ explode: v })}
           />
         </div>
         <Toggle
-          label={sectionOn ? 'Balayage de la coupe' : 'Balayage de la coupe (activez la coupe)'}
+          label={sectionOn ? t('Balayage de la coupe') : t('Balayage de la coupe (activez la coupe)')}
           checked={video.sectionSweep && sectionOn}
           onChange={(v) => sectionOn && setVideo({ sectionSweep: v })}
         />
-        <Toggle label="Éclairage fixe par rapport au produit" checked={!video.lightFollowsCamera} onChange={(v) => setVideo({ lightFollowsCamera: !v })} />
-        <Slider label="Durée" value={video.duration} min={2} max={30} step={1} format={(v) => `${v} s`} onChange={(v) => setVideo({ duration: v })} />
+        <Toggle label={t("Éclairage fixe par rapport au produit")} checked={!video.lightFollowsCamera} onChange={(v) => setVideo({ lightFollowsCamera: !v })} />
+        <Slider label={t("Durée")} value={video.duration} min={2} max={30} step={1} format={(v) => `${v} s`} onChange={(v) => setVideo({ duration: v })} />
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <div className="mb-1.5 text-xs text-zinc-400">Images/s</div>
+            <div className="mb-1.5 text-xs text-zinc-400">{t("Images/s")}</div>
             <Segmented<number>
               value={video.fps}
               options={[24, 30, 60].map((f) => ({ value: f, label: String(f) }))}
@@ -882,25 +882,25 @@ function ExportPanel() {
             />
           </div>
           <div>
-            <div className="mb-1.5 text-xs text-zinc-400">Format</div>
+            <div className="mb-1.5 text-xs text-zinc-400">{t("Format")}</div>
             <Segmented<VideoFormat>
               value={video.format}
               options={[
-                { value: 'mp4', label: 'MP4' },
-                { value: 'webm', label: 'WebM' },
-                { value: 'png', label: 'PNG' },
+                { value: 'mp4', label: t("MP4") },
+                { value: 'webm', label: t("WebM") },
+                { value: 'png', label: t("PNG") },
               ]}
               onChange={(v) => setVideo({ format: v })}
             />
           </div>
         </div>
         <div>
-          <div className="mb-1.5 text-xs text-zinc-400">Qualité</div>
+          <div className="mb-1.5 text-xs text-zinc-400">{t("Qualité")}</div>
           <Segmented<number> value={video.quality} options={VIDEO_QUALITIES} onChange={(v) => setVideo({ quality: v })} />
         </div>
         <div className="text-[11px] text-zinc-500">
-          Sortie : <span className="tabular-nums text-zinc-300">{vid.w} × {vid.h}</span> · {frames} images
-          {video.format === 'png' && ' · séquence PNG (dossier ou .zip)'}
+          {t("Sortie :")}{' '}<span className="tabular-nums text-zinc-300">{vid.w} × {vid.h}</span> · {frames} images
+          {video.format === 'png' && ` · ${t('séquence PNG (dossier ou .zip)')}`}
         </div>
         <div className="flex gap-2">
           <button
@@ -910,7 +910,7 @@ function ExportPanel() {
             }}
             className="flex-1 rounded-md border border-zinc-700 py-2 text-sm text-zinc-200 transition hover:bg-zinc-800"
           >
-            {previewing ? '■ Arrêter' : '▶ Aperçu'}
+            {previewing ? `■ ${t('Arrêter')}` : `▶ ${t('Aperçu')}`}
           </button>
           <button
             onClick={() => {
@@ -919,10 +919,10 @@ function ExportPanel() {
             }}
             className="flex-[2] rounded-md bg-accent-strong py-2 text-sm font-medium text-white shadow transition hover:bg-sky-400"
           >
-            Exporter la vidéo
+            {t("Exporter la vidéo")}
           </button>
         </div>
-        <Hint>Rendu image par image : la vidéo est parfaitement fluide quelle que soit la puissance du PC.</Hint>
+        <Hint>{t("Rendu image par image : la vidéo est parfaitement fluide quelle que soit la puissance du PC.")}</Hint>
       </Section>
       <BoardSection />
       <ShareSection />
@@ -945,37 +945,37 @@ function ModelSection() {
   const k = realScale()
   const fmt = (v: number) => formatLength(v / k, 'mm')
   return (
-    <Section title="Modèle">
+    <Section title={t("Modèle")}>
       <div className="grid grid-cols-2 gap-2">
         <label className="text-xs text-zinc-400">
-          Unité du fichier
+          {t("Unité du fichier")}
           <select
             value={fileUnit}
             onChange={(e) => set({ fileUnit: e.target.value as FileUnit })}
             className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-zinc-100"
           >
-            <option value="mm">millimètre</option>
-            <option value="cm">centimètre</option>
-            <option value="m">mètre</option>
-            <option value="in">pouce</option>
+            <option value="mm">{t("millimètre")}</option>
+            <option value="cm">{t("centimètre")}</option>
+            <option value="m">{t("mètre")}</option>
+            <option value="in">{t("pouce")}</option>
           </select>
         </label>
         <label className="text-xs text-zinc-400">
-          Axe vertical
+          {t("Axe vertical")}
           <select
             value={upAxis}
             onChange={(e) => reloadModel({ upAxis: e.target.value as 'y' | 'z' })}
             className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-zinc-100"
           >
-            <option value="y">Y vers le haut</option>
-            <option value="z">Z vers le haut</option>
+            <option value="y">{t("Y vers le haut")}</option>
+            <option value="z">{t("Z vers le haut")}</option>
           </select>
         </label>
       </div>
       <div className="text-[11px] text-zinc-500">
-        Dimensions : <span className="tabular-nums text-zinc-300">{fmt(size.x)} × {fmt(size.y)} × {fmt(size.z)}</span>
+        {t("Dimensions :")}{' '}<span className="tabular-nums text-zinc-300">{fmt(size.x)} × {fmt(size.y)} × {fmt(size.z)}</span>
         <br />
-        (L × H × P) — si ça ne correspond pas à la réalité, corrigez l'unité.
+        {t("(L × H × P) — si ça ne correspond pas à la réalité, corrigez l'unité.")}
       </div>
     </Section>
   )
@@ -988,13 +988,13 @@ function RalField({ value, onPick }: { value: string; onPick: (code: string) => 
   const hit = RAL[code]
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-xs text-zinc-400">RAL</span>
+      <span className="text-xs text-zinc-400">{t("RAL")}</span>
       <div className="flex items-center gap-2">
-        {hit && <span className="max-w-32 truncate text-[11px] text-zinc-500">{hit.name}</span>}
+        {hit && <span className="max-w-32 truncate text-[11px] text-zinc-500">{t(hit.name)}</span>}
         <input
           list="ral-codes"
           value={q}
-          placeholder="ex. 7016"
+          placeholder={t("ex. 7016")}
           onChange={(e) => {
             setQ(e.target.value)
             const c = e.target.value.replace(/\D/g, '')
@@ -1005,7 +1005,7 @@ function RalField({ value, onPick }: { value: string; onPick: (code: string) => 
         <datalist id="ral-codes">
           {Object.entries(RAL).map(([c, r]) => (
             <option key={c} value={c}>
-              {r.name}
+              {t(r.name)}
             </option>
           ))}
         </datalist>
@@ -1020,20 +1020,19 @@ function VariantsSection() {
   const [busy, setBusy] = useState(false)
   return (
     <Section
-      title="Variantes"
+      title={t("Variantes")}
       right={
         <button
           onClick={() => captureVariant(`Variante ${variants.length + 1}`)}
           className="text-[11px] text-sky-300 hover:text-sky-200"
         >
-          + Enregistrer l'état actuel
+          {t("+ Enregistrer l'état actuel")}
         </button>
       }
     >
       {variants.length === 0 ? (
         <Hint>
-          Une variante mémorise les matériaux et les pièces visibles : coloris RAL, finitions, options, configurations… Passez de l'une à
-          l'autre en un clic, ou exportez-les toutes d'un coup.
+          {t("Une variante mémorise les matériaux et les pièces visibles : coloris RAL, finitions, options, configurations… Passez de l'une à l'autre en un clic, ou exportez-les toutes d'un coup.")}
         </Hint>
       ) : (
         <>
@@ -1043,7 +1042,7 @@ function VariantsSection() {
                 <button
                   onClick={() => applyVariant(v.id)}
                   className="shrink-0 rounded bg-zinc-800 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-700"
-                  title="Appliquer"
+                  title={t("Appliquer")}
                 >
                   ▶
                 </button>
@@ -1055,7 +1054,7 @@ function VariantsSection() {
                 <button
                   onClick={() => set({ variants: variants.filter((x) => x.id !== v.id) })}
                   className="px-1 text-xs text-zinc-600 opacity-0 transition group-hover:opacity-100 hover:text-red-400"
-                  title="Supprimer"
+                  title={t("Supprimer")}
                 >
                   ✕
                 </button>
@@ -1071,9 +1070,9 @@ function VariantsSection() {
             }}
             className="w-full rounded-md border border-zinc-700 py-1.5 text-xs text-zinc-200 transition hover:bg-zinc-800 disabled:opacity-50"
           >
-            {busy ? 'Export en cours…' : `Exporter les ${variants.length} variantes (PNG, .zip)`}
+            {busy ? 'Export en cours…' : t('Exporter les {n} variantes (PNG, .zip)', { n: variants.length })}
           </button>
-          <Hint>L'export utilise la vue, le cadrage et la taille d'image de l'onglet Export.</Hint>
+          <Hint>{t("L'export utilise la vue, le cadrage et la taille d'image de l'onglet Export.")}</Hint>
         </>
       )}
     </Section>
@@ -1093,25 +1092,23 @@ function StyleSection() {
     else set({ renderStyle: v })
   }
   return (
-    <Section title="Style de rendu">
+    <Section title={t("Style de rendu")}>
       <Segmented<RenderStyle>
         value={style}
         options={[
-          { value: 'real', label: 'Réaliste' },
-          { value: 'clay', label: 'Argile' },
-          { value: 'illustration', label: 'Illustration' },
-          { value: 'line', label: 'Trait' },
+          { value: 'real', label: t("Réaliste") },
+          { value: 'clay', label: t("Argile") },
+          { value: 'illustration', label: t("Illustration") },
+          { value: 'line', label: t("Trait") },
         ]}
         onChange={pick}
       />
       {(style === 'illustration' || style === 'line') && (
-        <Slider label="Épaisseur des traits" value={lineWidth} min={0.5} max={4} step={0.1} format={(v) => `${v.toFixed(1)} px`} onChange={(v) => set({ lineWidth: v })} />
+        <Slider label={t("Épaisseur des traits")} value={lineWidth} min={0.5} max={4} step={0.1} format={(v) => `${v.toFixed(1)} px`} onChange={(v) => set({ lineWidth: v })} />
       )}
-      <Slider label="Opacité des pièces en rayons X" value={xray} min={0.04} max={0.6} format={(v) => `${Math.round(v * 100)} %`} onChange={(v) => set({ xrayOpacity: v })} />
+      <Slider label={t("Opacité des pièces en rayons X")} value={xray} min={0.04} max={0.6} format={(v) => `${Math.round(v * 100)} %`} onChange={(v) => set({ xrayOpacity: v })} />
       <Hint>
-        <b className="text-zinc-300">Argile</b> : maquette blanche pour juger les formes. <b className="text-zinc-300">Trait</b> : dessin technique noir sur
-        blanc (fond blanc appliqué). Les <b className="text-zinc-300">rayons X</b> rendent une pièce translucide (coque, carter, enveloppe) pour montrer
-        l'intérieur sans couper : sélectionnez-la puis « Rayons X ».
+        <b className="text-zinc-300">{t("Argile")}</b>{' '}{t(": maquette blanche pour juger les formes.")}{' '}<b className="text-zinc-300">{t("Trait")}</b>{' '}{t(": dessin technique noir sur blanc (fond blanc appliqué). Les")}{' '}<b className="text-zinc-300">{t("rayons X")}</b>{' '}{t("rendent une pièce translucide (coque, carter, enveloppe) pour montrer l'intérieur sans couper : sélectionnez-la puis « Rayons X ».")}
       </Hint>
     </Section>
   )
@@ -1136,12 +1133,12 @@ function AnnotatePanel() {
             onClick={() => mode('annotate')}
             className={`rounded px-2 py-0.5 text-[11px] ${interaction === 'annotate' ? 'bg-amber-400 text-zinc-900' : 'text-sky-300 hover:text-sky-200'}`}
           >
-            {interaction === 'annotate' ? 'Terminer' : '+ Placer'}
+            {interaction === 'annotate' ? t('Terminer') : t('+ Placer')}
           </button>
         }
       >
         {annotations.length === 0 ? (
-          <Hint>Cliquez « + Placer » puis cliquez sur les pièces : chaque clic crée une bulle numérotée reliée à la pièce, qui suit l'éclaté.</Hint>
+          <Hint>{t("Cliquez « + Placer » puis cliquez sur les pièces : chaque clic crée une bulle numérotée reliée à la pièce, qui suit l'éclaté.")}</Hint>
         ) : (
           <ul className="space-y-1">
             {annotations.map((a, i) => (
@@ -1153,7 +1150,7 @@ function AnnotatePanel() {
                   className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1.5 py-1 text-xs text-zinc-200 hover:border-zinc-700 focus:border-zinc-600 focus:outline-none"
                 />
                 <button
-                  title="Monter"
+                  title={t("Monter")}
                   disabled={i === 0}
                   onClick={() => {
                     const n = [...annotations]
@@ -1167,7 +1164,7 @@ function AnnotatePanel() {
                 <button
                   onClick={() => st.set({ annotations: annotations.filter((x) => x.id !== a.id) })}
                   className="px-1 text-xs text-zinc-600 opacity-0 transition group-hover:opacity-100 hover:text-red-400"
-                  title="Supprimer"
+                  title={t("Supprimer")}
                 >
                   ✕
                 </button>
@@ -1178,12 +1175,12 @@ function AnnotatePanel() {
         <Segmented<'labels' | 'numbers'>
           value={annotStyle.mode}
           options={[
-            { value: 'labels', label: 'Bulle + texte' },
-            { value: 'numbers', label: 'Bulles numérotées' },
+            { value: 'labels', label: t("Bulle + texte") },
+            { value: 'numbers', label: t("Bulles numérotées") },
           ]}
           onChange={(v) => setStyle({ mode: v, legend: v === 'numbers' ? true : annotStyle.legend })}
         />
-        <Toggle label="Nomenclature (légende)" checked={annotStyle.legend} onChange={(v) => setStyle({ legend: v })} />
+        <Toggle label={t("Nomenclature (légende)")} checked={annotStyle.legend} onChange={(v) => setStyle({ legend: v })} />
         {annotStyle.legend && (
           <Segmented<'tl' | 'tr' | 'bl' | 'br'>
             value={annotStyle.legendPos}
@@ -1197,22 +1194,22 @@ function AnnotatePanel() {
           />
         )}
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-zinc-400">Encre</span>
+          <span className="text-xs text-zinc-400">{t("Encre")}</span>
           <div className="w-44">
             <Segmented<'dark' | 'light'>
               value={annotStyle.theme}
               options={[
-                { value: 'dark', label: 'Sombre' },
-                { value: 'light', label: 'Claire' },
+                { value: 'dark', label: t("Sombre") },
+                { value: 'light', label: t("Claire") },
               ]}
               onChange={(v) => setStyle({ theme: v })}
             />
           </div>
         </div>
-        <Slider label="Taille" value={annotStyle.size} min={0.6} max={2} step={0.05} format={(v) => `× ${v.toFixed(2)}`} onChange={(v) => setStyle({ size: v })} />
+        <Slider label={t("Taille")} value={annotStyle.size} min={0.6} max={2} step={0.05} format={(v) => `× ${v.toFixed(2)}`} onChange={(v) => setStyle({ size: v })} />
       </Section>
 
-      <Section title="Cotes" right={<Toggle label="" checked={dims.show} onChange={(v) => setDims({ show: v })} />}>
+      <Section title={t("Cotes")} right={<Toggle label="" checked={dims.show} onChange={(v) => setDims({ show: v })} />}>
         {dims.show && (
           <div className="grid grid-cols-3 gap-1.5">
             {(
@@ -1233,46 +1230,45 @@ function AnnotatePanel() {
           </div>
         )}
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-zinc-400">Unité affichée</span>
+          <span className="text-xs text-zinc-400">{t("Unité affichée")}</span>
           <div className="w-44">
             <Segmented<'mm' | 'cm' | 'm'>
               value={dims.unit}
               options={[
-                { value: 'mm', label: 'mm' },
-                { value: 'cm', label: 'cm' },
-                { value: 'm', label: 'm' },
+                { value: 'mm', label: t("mm") },
+                { value: 'cm', label: t("cm") },
+                { value: 'm', label: t("m") },
               ]}
               onChange={(v) => setDims({ unit: v })}
             />
           </div>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-xs text-zinc-400">Cotes libres ({measures.length})</span>
+          <span className="text-xs text-zinc-400">{t('Cotes libres ({n})', { n: measures.length })}</span>
           <button
             onClick={() => mode('measure')}
             className={`rounded px-2 py-0.5 text-[11px] ${interaction === 'measure' ? 'bg-amber-400 text-zinc-900' : 'text-sky-300 hover:text-sky-200'}`}
           >
-            {interaction === 'measure' ? 'Terminer' : '+ Coter 2 points'}
+            {interaction === 'measure' ? t('Terminer') : t('+ Coter 2 points')}
           </button>
         </div>
         {measures.length > 0 && (
           <button onClick={() => st.set({ measures: [] })} className="text-[11px] text-zinc-500 hover:text-red-400">
-            Effacer les cotes libres
+            {t("Effacer les cotes libres")}
           </button>
         )}
         <Hint>
-          Les dimensions s'appuient sur l'unité du fichier (onglet Scène). Les cotes sont masquées en vue éclatée : elles ne valent que pour le
-          produit assemblé.
+          {t("Les dimensions s'appuient sur l'unité du fichier (onglet Scène). Les cotes sont masquées en vue éclatée : elles ne valent que pour le produit assemblé.")}
         </Hint>
       </Section>
 
       <FlowSection />
 
-      <Section title="Échelle humaine" right={<Toggle label="" checked={scaleFigure.show} onChange={(v) => setFig({ show: v })} />}>
+      <Section title={t("Échelle humaine")} right={<Toggle label="" checked={scaleFigure.show} onChange={(v) => setFig({ show: v })} />}>
         {scaleFigure.show ? (
           <>
             <Slider
-              label="Taille de la silhouette"
+              label={t("Taille de la silhouette")}
               value={scaleFigure.height}
               min={1500}
               max={2000}
@@ -1283,14 +1279,14 @@ function AnnotatePanel() {
             <Segmented<'left' | 'right'>
               value={scaleFigure.side}
               options={[
-                { value: 'left', label: 'À gauche' },
-                { value: 'right', label: 'À droite' },
+                { value: 'left', label: t("À gauche") },
+                { value: 'right', label: t("À droite") },
               ]}
               onChange={(v) => setFig({ side: v })}
             />
           </>
         ) : (
-          <Hint>Une silhouette à l'échelle réelle à côté du produit, pour donner sa taille d'un coup d'œil (incluse dans les exports).</Hint>
+          <Hint>{t("Une silhouette à l'échelle réelle à côté du produit, pour donner sa taille d'un coup d'œil (incluse dans les exports).")}</Hint>
         )}
       </Section>
     </>
@@ -1337,26 +1333,25 @@ function FlowSection() {
 
   return (
     <Section
-      title={`Flux de fluide (${flows.length})`}
+      title={t('Flux de fluide ({n})', { n: flows.length })}
       right={
         editing ? (
           <button onClick={() => set({ interaction: 'select', flowEditId: null })} className="rounded bg-amber-400 px-2 py-0.5 text-[11px] text-zinc-900">
-            Terminer le tracé
+            {t("Terminer le tracé")}
           </button>
         ) : (
           <button onClick={startNew} className="text-[11px] text-sky-300 hover:text-sky-200">
-            + Nouveau flux
+            {t("+ Nouveau flux")}
           </button>
         )
       }
     >
       {flows.length === 0 && (
         <Hint>
-          Tracez le parcours d'un fluide en cliquant ses points dans l'ordre (entrée → sortie). Utilisez la coupe ou les rayons X pour
-          atteindre les conduits internes. Le flux est animé dans les vidéos.
+          {t("Tracez le parcours d'un fluide en cliquant ses points dans l'ordre (entrée → sortie). Utilisez la coupe ou les rayons X pour atteindre les conduits internes. Le flux est animé dans les vidéos.")}
         </Hint>
       )}
-      <Toggle label="Placer les points au cœur des tuyaux" checked={centred} onChange={(v) => set({ flowCentered: v })} />
+      <Toggle label={t("Placer les points au cœur des tuyaux")} checked={centred} onChange={(v) => set({ flowCentered: v })} />
       <ul className="space-y-1.5">
         {flows.map((f) => {
           const open = openId === f.id
@@ -1370,7 +1365,7 @@ function FlowSection() {
                   className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-xs text-zinc-200 hover:border-zinc-700 focus:border-zinc-600 focus:outline-none"
                 />
                 <span className="text-[10px] text-zinc-500">{f.points.length} pts</span>
-                <button onClick={() => setOpenId(open ? null : f.id)} className="px-1 text-xs text-zinc-400 hover:text-zinc-50" title="Réglages">
+                <button onClick={() => setOpenId(open ? null : f.id)} className="px-1 text-xs text-zinc-400 hover:text-zinc-50" title={t("Réglages")}>
                   {open ? '▾' : '▸'}
                 </button>
               </div>
@@ -1381,20 +1376,20 @@ function FlowSection() {
                       onClick={() => set({ flowEditId: f.id, interaction: 'flow', pendingMeasure: null })}
                       className="rounded border border-zinc-700 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800"
                     >
-                      Ajouter des points
+                      {t("Ajouter des points")}
                     </button>
                     <button
                       disabled={!f.points.length}
                       onClick={() => update(f.id, { points: f.points.slice(0, -1) })}
                       className="rounded border border-zinc-700 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
                     >
-                      Retirer le dernier
+                      {t("Retirer le dernier")}
                     </button>
                     <button
                       onClick={() => update(f.id, { points: [...f.points].reverse() })}
                       className="rounded border border-zinc-700 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800"
                     >
-                      Inverser le sens
+                      {t("Inverser le sens")}
                     </button>
                     <button
                       onClick={() => {
@@ -1402,13 +1397,13 @@ function FlowSection() {
                       }}
                       className="rounded border border-zinc-700 px-2 py-1 text-[11px] text-red-300 hover:bg-zinc-800"
                     >
-                      Supprimer
+                      {t("Supprimer")}
                     </button>
                   </div>
-                  <Slider label="Diamètre" value={f.diameter} min={2} max={120} step={1} format={(v) => `${v} mm`} onChange={(v) => update(f.id, { diameter: v })} />
-                  <Slider label="Vitesse" value={f.speed} min={0} max={4} step={0.1} format={(v) => `× ${v.toFixed(1)}`} onChange={(v) => update(f.id, { speed: v })} />
-                  <Toggle label="Visible à travers les pièces" checked={f.through} onChange={(v) => update(f.id, { through: v })} />
-                  <Toggle label="Goutte-à-goutte en sortie" checked={f.drip} onChange={(v) => update(f.id, { drip: v })} />
+                  <Slider label={t("Diamètre")} value={f.diameter} min={2} max={120} step={1} format={(v) => `${v} mm`} onChange={(v) => update(f.id, { diameter: v })} />
+                  <Slider label={t("Vitesse")} value={f.speed} min={0} max={4} step={0.1} format={(v) => `× ${v.toFixed(1)}`} onChange={(v) => update(f.id, { speed: v })} />
+                  <Toggle label={t("Visible à travers les pièces")} checked={f.through} onChange={(v) => update(f.id, { through: v })} />
+                  <Toggle label={t("Goutte-à-goutte en sortie")} checked={f.drip} onChange={(v) => update(f.id, { drip: v })} />
                 </div>
               )}
             </li>
@@ -1439,18 +1434,18 @@ function BoardSection() {
     </label>
   )
   return (
-    <Section title="Planche A3 (PDF)">
-      {field('Titre', 'title', 'Nom du modèle par défaut')}
-      {field('Sous-titre / client', 'subtitle', 'ex. Présentation client — gamme 2027')}
-      {field('Auteur', 'author', 'ex. Studio de design')}
+    <Section title={t("Planche A3 (PDF)")}>
+      {field(t('Titre'), 'title', t('Nom du modèle par défaut'))}
+      {field(t('Sous-titre / client'), 'subtitle', t('ex. Présentation client — gamme 2027'))}
+      {field(t('Auteur'), 'author', t('ex. Studio de design'))}
       <label className="block text-xs text-zinc-400">
-        Vue principale
+        {t("Vue principale")}
         <select
           value={board.mainView}
           onChange={(e) => upd({ mainView: e.target.value })}
           className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-zinc-100"
         >
-          <option value="">Vue actuelle</option>
+          <option value="">{t("Vue actuelle")}</option>
           {views.map((v) => (
             <option key={v.id} value={v.id}>
               {v.name}
@@ -1458,8 +1453,8 @@ function BoardSection() {
           ))}
         </select>
       </label>
-      <Toggle label="Vue éclatée" checked={board.exploded} onChange={(v) => upd({ exploded: v })} />
-      <Toggle label="Coupe" checked={board.section} onChange={(v) => upd({ section: v })} />
+      <Toggle label={t("Vue éclatée")} checked={board.exploded} onChange={(v) => upd({ exploded: v })} />
+      <Toggle label={t("Coupe")} checked={board.section} onChange={(v) => upd({ section: v })} />
       <button
         disabled={busy}
         onClick={async () => {
@@ -1469,11 +1464,10 @@ function BoardSection() {
         }}
         className="w-full rounded-md bg-accent-strong py-2 text-sm font-medium text-white shadow transition hover:bg-sky-400 disabled:opacity-50"
       >
-        {busy ? 'Génération…' : 'Générer la planche PDF'}
+        {busy ? t('Génération…') : t('Générer la planche PDF')}
       </button>
       <Hint>
-        Vue d'ensemble, éclaté et coupe rendus depuis la direction de la caméra, avec un cartouche : nomenclature (vos annotations), matériaux
-        et finitions RAL, encombrement. Sans coupe réglée, une coupe hachurée par défaut est utilisée.
+        {t("Vue d'ensemble, éclaté et coupe rendus depuis la direction de la caméra, avec un cartouche : nomenclature (vos annotations), matériaux et finitions RAL, encombrement. Sans coupe réglée, une coupe hachurée par défaut est utilisée.")}
       </Hint>
     </Section>
   )
@@ -1490,31 +1484,29 @@ function ShareSection() {
   }
   return (
     <>
-      <Section title="Visionneuse web à partager">
+      <Section title={t("Visionneuse web à partager")}>
         <button
           disabled={!!busy}
           onClick={() => run('viewer', exportViewer)}
           className="w-full rounded-md border border-zinc-700 py-2 text-sm text-zinc-100 transition hover:bg-zinc-800 disabled:opacity-50"
         >
-          {busy === 'viewer' ? 'Export…' : 'Exporter la visionneuse (.html)'}
+          {busy === 'viewer' ? t('Export…') : t('Exporter la visionneuse (.html)')}
         </button>
         <Hint>
-          Un seul fichier à envoyer par mail ou à mettre en ligne : votre client fait tourner le produit, ouvre la vue éclatée et lit les
-          annotations, sans rien installer (connexion internet requise pour charger le moteur 3D).
+          {t("Un seul fichier à envoyer par mail ou à mettre en ligne : votre client fait tourner le produit, ouvre la vue éclatée et lit les annotations, sans rien installer (connexion internet requise pour charger le moteur 3D).")}
         </Hint>
       </Section>
-      <Section title="Vers Twinmotion (GLB)">
-        {hasFlows && <Toggle label="Inclure les flux (tubes)" checked={flows} onChange={setFlows} />}
+      <Section title={t("Vers Twinmotion (GLB)")}>
+        {hasFlows && <Toggle label={t("Inclure les flux (tubes)")} checked={flows} onChange={setFlows} />}
         <button
           disabled={!!busy}
           onClick={() => run('glb', () => exportGLB(flows))}
           className="w-full rounded-md border border-zinc-700 py-2 text-sm text-zinc-100 transition hover:bg-zinc-800 disabled:opacity-50"
         >
-          {busy === 'glb' ? 'Export…' : "Exporter l'état actuel (.glb)"}
+          {busy === 'glb' ? t('Export…') : t("Exporter l'état actuel (.glb)")}
         </button>
         <Hint>
-          Exporte le modèle tel qu'affiché (éclatement, pièces masquées, variante et matériaux) à l'échelle réelle en mètres. Dans Twinmotion :
-          Importer → fichier .glb, puis mise en situation, végétation et rendu.
+          {t("Exporte le modèle tel qu'affiché (éclatement, pièces masquées, variante et matériaux) à l'échelle réelle en mètres. Dans Twinmotion : Importer → fichier .glb, puis mise en situation, végétation et rendu.")}
         </Hint>
       </Section>
     </>

@@ -49,6 +49,8 @@ Vous pouvez aussi déposer une HDRI (`.hdr`, `.exr`) ou un projet `.lightkey`.
 - **Annuler / rétablir** : Ctrl+Z / Ctrl+Y (ou les flèches de la barre du haut).
 - **Panneaux** : faites glisser leur bord pour les redimensionner (double-clic = largeur par défaut),
   T et N pour les masquer ; ☀ / ☾ pour le thème clair ou sombre ; F3 affiche les performances.
+- **Langue** : l'interface suit la langue du navigateur ; le bouton **EN / FR** de la barre du haut la change
+  (les exports — planche PDF, nomenclature, visionneuse — suivent la langue choisie).
 - **?** affiche la liste complète des raccourcis clavier.
 
 ## 2. Matériaux

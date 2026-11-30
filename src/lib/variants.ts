@@ -4,6 +4,7 @@ import { useStore } from '../store'
 import { applyVariant } from './project'
 import { downloadBlob, fileBase, renderImageBlob } from './render'
 import { applyMaterialState, materialState, stableNodes } from './nodes'
+import { t } from '../i18n'
 
 /** Renders every variant with the current view & export settings and downloads them as a zip. */
 export async function exportVariants() {
@@ -22,21 +23,21 @@ export async function exportVariants() {
   const used = new Set<string>()
   try {
     for (const [idx, v] of st.variants.entries()) {
-      st.set({ exporting: { label: `Variante « ${v.name} »`, done: idx, total: st.variants.length } })
+      st.set({ exporting: { label: t('Variante « {name} »', { name: v.name }), done: idx, total: st.variants.length } })
       applyVariant(v.id)
       // let the display / section effects rebuild materials before rendering
       await new Promise((r) => setTimeout(r, 120))
       const r = await renderImageBlob()
-      if (!r) throw new Error('rendu impossible')
+      if (!r) throw new Error(t('rendu impossible'))
       let name = v.name.replace(/[^\p{L}\p{N}-]+/gu, '_').replace(/^_+|_+$/g, '') || `variante_${idx + 1}`
       while (used.has(name)) name += '_'
       used.add(name)
       files[`${String(idx + 1).padStart(2, '0')}_${name}.png`] = new Uint8Array(await r.blob.arrayBuffer())
     }
-    downloadBlob(new Blob([zipSync(files, { level: 0 }) as BlobPart], { type: 'application/zip' }), `${fileBase()}_variantes.zip`)
-    st.notify('info', `${st.variants.length} variantes exportées.`)
+    downloadBlob(new Blob([zipSync(files, { level: 0 }) as BlobPart], { type: 'application/zip' }), `${fileBase()}_${t("variantes")}.zip`)
+    st.notify('info', t('{n} variantes exportées.', { n: st.variants.length }))
   } catch (err) {
-    st.notify('error', `Export des variantes interrompu : ${err instanceof Error ? err.message : String(err)}`)
+    st.notify('error', t('Export des variantes interrompu : {e}', { e: err instanceof Error ? err.message : String(err) }))
   } finally {
     for (const b of before) {
       applyMaterialState(b.o, b.material, true)

@@ -45,7 +45,7 @@ Make day-to-day work faster and less error-prone.
 - ✅ **Keyboard shortcuts** with an overlay cheat-sheet; right-click context menus in the viewport.
 - ✅ **Status HUD**: FPS, triangle count, render resolution.
 - ✅ **Collapsible / resizable panels**, light theme (layout remembered per browser).
-- ⬜ **English UI** and an i18n layer (French stays the default for now) — next.
+- ✅ **English UI** and an i18n layer (follows the browser language, FR / EN switch).
 
 ## Batch B — v0.5 · Materials like a pro
 

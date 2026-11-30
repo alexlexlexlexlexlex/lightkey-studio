@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-11-30
+
+### Added
+- English interface. The language follows the browser on first visit and the FR / EN button in the
+  top bar switches it at any time; the choice is remembered.
+- Exports follow the interface language: PDF board titles and parts list, HTML viewer, file names,
+  demo part names and number formatting.
+- Lightweight i18n layer (`src/i18n.ts`, French source texts as keys) and `scripts/i18n-check.py`
+  to list untranslated strings; translation guide in `CONTRIBUTING.md`.
+
 ## [0.5.0] - 2026-11-30
 
 ### Added

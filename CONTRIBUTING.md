@@ -39,9 +39,28 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for a tour of the code. In shor
   `lib/overlay.ts` both on screen and into exported frames.
 - **Persist new settings** by adding their store keys to `SETTINGS_KEYS` in `lib/project.ts`; store
   per-part data in `userData` and serialise it through `stableNodes`.
-- **UI text** is currently French. When adding strings, keep them short; an i18n layer is a welcome
-  contribution.
+- **UI text** goes through `t()` from `src/i18n.ts` (see [Translations](#translations)). Keep strings short.
 - Formatting: 2 spaces, single quotes, no semicolons (Prettier-compatible defaults).
+
+## Translations
+
+The interface uses a minimal gettext-style layer (`src/i18n.ts`). French is the source language: the
+French text *is* the key, so a missing translation simply falls back to French.
+
+```ts
+import { t } from '../i18n'
+t('Matériaux')                    // "Materials" in English
+t('{n} pièce(s)', { n: 3 })       // placeholders in braces
+```
+
+- Strings that live in data (material names, environments, RAL colours, shortcut labels, view presets)
+  stay French in the data and are translated where they are displayed: `t(material.name)`.
+- **Adding a string**: wrap it with `t()` and add the English entry to `src/i18n/en.ts`.
+  `python scripts/i18n-check.py` lists the `t('…')` keys that have no translation; on the dev server,
+  `window.__lightkey.i18nMissing()` also lists data strings displayed since the page loaded.
+- **Adding a language**: copy `src/i18n/en.ts` to `src/i18n/<code>.ts`, translate the values, then
+  register it in `Lang`, `LANGS` and `DICTS` in `src/i18n.ts` and in the language button of `App.tsx`.
+  Check it with `python scripts/i18n-check.py <code>`.
 
 ## Reporting bugs
 

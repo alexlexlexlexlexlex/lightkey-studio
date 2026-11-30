@@ -3,6 +3,7 @@ import { useStore, type Anchor } from '../store'
 import { MM_PER_UNIT } from './model'
 import { isShown, nodeAt } from './nodes'
 import { partSectionMode, plane } from './section'
+import { fmtNumber, t } from '../i18n'
 
 /**
  * 2D overlay drawn on top of the 3D view: overall dimensions, free dimensions, numbered
@@ -29,7 +30,7 @@ export function realScale() {
 export function formatLength(mm: number, unit: 'mm' | 'cm' | 'm') {
   const v = unit === 'mm' ? mm : unit === 'cm' ? mm / 10 : mm / 1000
   const digits = unit === 'mm' ? 0 : unit === 'cm' ? 1 : 2
-  return `${v.toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${unit}`
+  return `${fmtNumber(v, { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${unit}`
 }
 
 export function anchorWorld(a: Anchor): { p: THREE.Vector3; n: THREE.Vector3; mesh: THREE.Mesh } | null {
@@ -347,7 +348,7 @@ export function drawOverlay(g: CanvasRenderingContext2D, camera: THREE.Perspecti
     g.textAlign = 'left'
     g.textBaseline = 'middle'
     g.font = `700 ${11 * k}px ${FONT}`
-    g.fillText('NOMENCLATURE', x + pad, y + pad + 7 * k)
+    g.fillText(t('NOMENCLATURE'), x + pad, y + pad + 7 * k)
     rows.forEach((r, i) => {
       const ry = y + pad + 20 * k + i * rowH + rowH / 2
       g.font = `700 ${11.5 * k}px ${FONT}`

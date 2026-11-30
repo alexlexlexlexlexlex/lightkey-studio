@@ -79,6 +79,15 @@ the original model never move. The selection is a list of node ids (meshes or gr
 on `selectedRoots()` / `selectedMeshes()`. The gizmo drives a pivot at the centre of the selection and
 applies its motion to every selected root, then refreshes the exploded view's rest pose.
 
+## Interface language (`i18n.ts`)
+
+`t(key, params)` looks the French source text up in the dictionary of the current language
+(`src/i18n/en.ts`) and falls back to the key. The language is part of the UI preferences (`ui.lang`,
+detected from `navigator.language` on first visit); top-level panels are keyed on it so a switch
+re-renders them, and data strings (material, environment, RAL names) are translated at display time
+rather than when modules load. Exports (PDF board, parts list, HTML viewer, file names) use the
+language active when they are produced. Numbers go through `fmtNumber()`.
+
 ## Display layer (`display.ts`)
 
 The material a user edits is the part's **real** material. When a render style (clay, line…) or

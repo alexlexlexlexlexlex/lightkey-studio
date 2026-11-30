@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { useStore, type State } from '../store'
+import { t } from '../i18n'
 import { applyExplode, atRest, buildUnits, resetToRest, type ExplodeUnitData } from './explode'
 import type { PartSectionMode } from './section'
 import type { Part } from './model'
@@ -156,13 +157,13 @@ function partsFor(o: THREE.Object3D, label: (m: THREE.Mesh) => string): Part[] {
 
 let dupCounter = 0
 /** Adds a copy of `src` next to it. Does not rebuild the exploded view (call `restructure`). */
-export function addDuplicate(src: THREE.Object3D, t?: TransformJSON): THREE.Object3D | null {
+export function addDuplicate(src: THREE.Object3D, tf?: TransformJSON): THREE.Object3D | null {
   const st = useStore.getState()
   const root = st.model
   if (!root || !src.parent) return null
   const srcIndex = nodeIndex(root, src)
   const copy = cloneNode(src)
-  if (t) writeTransform(copy, t)
+  if (tf) writeTransform(copy, tf)
   copy.userData.dupId = `d${Date.now().toString(36)}${dupCounter++}`
   copy.userData.dupSrc = srcIndex
   src.parent.add(copy)
@@ -174,7 +175,7 @@ export function addDuplicate(src: THREE.Object3D, t?: TransformJSON): THREE.Obje
   const srcMeshes: THREE.Mesh[] = []
   src.traverse((n) => (n as THREE.Mesh).isMesh && !isHelper(n) && srcMeshes.push(n as THREE.Mesh))
   let k = 0
-  const added = partsFor(copy, () => `${nameOf.get(srcMeshes[k++]) ?? src.name ?? 'Pièce'} (copie)`)
+  const added = partsFor(copy, () => t('{name} (copie)', { name: nameOf.get(srcMeshes[k++]) ?? src.name ?? t('Pièce') }))
   st.set({ parts: [...useStore.getState().parts, ...added] })
   return copy
 }

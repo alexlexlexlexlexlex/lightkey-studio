@@ -9,6 +9,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { createPresetMaterial, ensureUVs, PRESET_NEEDS_UV, toPBR, type PresetId } from './materials'
 import { realMaterial, setRealMaterial } from './display'
 import { rememberOriginalTransforms, rememberOriginalValues } from './nodes'
+import { t } from '../i18n'
 
 export interface Part {
   id: string
@@ -30,7 +31,7 @@ export async function loadModelFiles(files: File[]): Promise<{ object: THREE.Obj
   const cad = files.find((f) => ['step', 'stp', 'iges', 'igs'].includes(ext(f.name)))
   if (cad) return { object: await loadCadFile(cad), name: cad.name, unit: 'mm' }
   const main = files.find((f) => ['glb', 'gltf'].includes(ext(f.name))) ?? files.find((f) => ext(f.name) === 'obj')
-  if (!main) throw new Error('Aucun fichier .step, .glb, .gltf ou .obj trouvé.')
+  if (!main) throw new Error(t('Aucun fichier .step, .glb, .gltf ou .obj trouvé.'))
 
   activeUrls.forEach((u) => URL.revokeObjectURL(u))
   activeUrls = []
@@ -104,7 +105,7 @@ async function loadCadFile(file: File): Promise<THREE.Object3D> {
   try {
     res = await new Promise<OcctResult>((resolve, reject) => {
       worker.onmessage = (e) => resolve(e.data as OcctResult)
-      worker.onerror = (e) => reject(new Error(e.message || 'Le convertisseur STEP a échoué'))
+      worker.onerror = (e) => reject(new Error(e.message || t('Le convertisseur STEP a échoué')))
       worker.postMessage(
         {
           format,
@@ -122,7 +123,7 @@ async function loadCadFile(file: File): Promise<THREE.Object3D> {
   } finally {
     worker.terminate()
   }
-  if (!res.ok || !res.result?.success) throw new Error(res.error ?? `Fichier ${format.toUpperCase()} illisible`)
+  if (!res.ok || !res.result?.success) throw new Error(res.error ?? t('Fichier {f} illisible', { f: format.toUpperCase() }))
 
   const { root, meshes } = res.result
   const toColor = (c?: [number, number, number] | null) =>
@@ -188,7 +189,7 @@ export async function loadHdrFile(file: File): Promise<THREE.Texture> {
  */
 export function prepareModel(object: THREE.Object3D): { root: THREE.Group; parts: Part[] } {
   const root = new THREE.Group()
-  root.name = 'Modèle'
+  root.name = t('Modèle')
   root.add(object)
   object.updateMatrixWorld(true)
 
@@ -210,7 +211,7 @@ export function prepareModel(object: THREE.Object3D): { root: THREE.Group; parts
     mesh.userData.originalMaterial = mesh.material
     rememberOriginalValues(mesh)
     const baseName =
-      mesh.name || (Array.isArray(mesh.material) ? mesh.material[0]?.name : mesh.material.name) || 'Pièce'
+      mesh.name || (Array.isArray(mesh.material) ? mesh.material[0]?.name : mesh.material.name) || t('Pièce')
     const n = (used.get(baseName) ?? 0) + 1
     used.set(baseName, n)
     parts.push({ id: mesh.uuid, name: n > 1 ? `${baseName} ${n}` : baseName, mesh })
@@ -288,7 +289,7 @@ function shellProfile(o: { rOut: number; rIn: number; bottom: number; base: numb
 
 export function createDemoModel(): THREE.Object3D {
   const root = new THREE.Group()
-  root.name = 'Gourde isotherme'
+  root.name = t('Gourde isotherme')
 
   const mesh = (name: string, geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D) => {
     const m = new THREE.Mesh(geo, mat)
@@ -310,9 +311,9 @@ export function createDemoModel(): THREE.Object3D {
   const PAD = 0.003
 
   // --- body: outer skin, vacuum gap, inner stainless skin, liquid, sleeve, foot pad
-  const body = group('Corps', root)
+  const body = group(t('Corps'), root)
   mesh(
-    'Paroi extérieure',
+    t('Paroi extérieure'),
     new THREE.LatheGeometry(
       shellProfile({ rOut: 0.04, rIn: 0.0375, base: PAD, bottom: PAD + 0.0035, body: 0.215, neckOut: 0.027, neckIn: 0.0245, top: 0.248, neckY: 0.236 }),
       96,
@@ -321,7 +322,7 @@ export function createDemoModel(): THREE.Object3D {
     body,
   )
   const inner = mesh(
-    'Paroi intérieure',
+    t('Paroi intérieure'),
     new THREE.LatheGeometry(
       shellProfile({ rOut: 0.035, rIn: 0.0335, base: PAD + 0.008, bottom: PAD + 0.0095, body: 0.209, neckOut: 0.0245, neckIn: 0.0225, top: 0.246, neckY: 0.231 }),
       96,
@@ -331,21 +332,21 @@ export function createDemoModel(): THREE.Object3D {
   )
   offset(inner, 0.85, 0, 0)
   const liquid = mesh(
-    'Liquide',
+    t('Liquide'),
     new THREE.CylinderGeometry(0.033, 0.033, 0.15, 64),
     tinted('glass', '#ffffff', { attenuationColor: new THREE.Color('#2f8fd8'), attenuationDistance: 0.04, thickness: 0.02 }),
     body,
   )
   liquid.position.y = PAD + 0.0095 + 0.075
   offset(liquid, 0.85, 0, 0)
-  const sleeve = mesh('Manchon', new THREE.LatheGeometry(ringProfile(0.0402, 0.0428, 0.07, 0.03), 96), tinted('rubber', '#b4532a', { roughness: 0.8 }), body)
+  const sleeve = mesh(t('Manchon'), new THREE.LatheGeometry(ringProfile(0.0402, 0.0428, 0.07, 0.03), 96), tinted('rubber', '#b4532a', { roughness: 0.8 }), body)
   offset(sleeve, -0.75, 0, 0)
-  const pad = mesh('Patin', new THREE.CylinderGeometry(0.036, 0.036, PAD, 64), createPresetMaterial('rubber'), body)
+  const pad = mesh(t('Patin'), new THREE.CylinderGeometry(0.036, 0.036, PAD, 64), createPresetMaterial('rubber'), body)
   pad.position.y = PAD / 2
   offset(pad, 0, -0.25, 0)
 
   // --- lid: cap, gasket, handle, straw
-  const lid = group('Bouchon', root)
+  const lid = group(t('Bouchon'), root)
   const capPts = [
     new THREE.Vector2(0, 0.268),
     new THREE.Vector2(0.0265, 0.268),
@@ -358,14 +359,14 @@ export function createDemoModel(): THREE.Object3D {
     ...shoulder(0.03, 0.27, 0.025, 0.276, 6),
     new THREE.Vector2(0, 0.276),
   ]
-  mesh('Capuchon', new THREE.LatheGeometry(capPts, 96), createPresetMaterial('aluminium'), lid)
-  const gasket = mesh('Joint', new THREE.TorusGeometry(0.0245, 0.0016, 12, 64), createPresetMaterial('rubber'), lid)
+  mesh(t('Capuchon'), new THREE.LatheGeometry(capPts, 96), createPresetMaterial('aluminium'), lid)
+  const gasket = mesh(t('Joint'), new THREE.TorusGeometry(0.0245, 0.0016, 12, 64), createPresetMaterial('rubber'), lid)
   gasket.rotation.x = Math.PI / 2
   gasket.position.y = 0.2475
   offset(gasket, 0, -0.18, 0)
-  const handle = mesh('Poignée', new THREE.TorusGeometry(0.016, 0.0038, 14, 48, Math.PI), tinted('plastic-matte', '#1f2328'), lid)
+  const handle = mesh(t('Poignée'), new THREE.TorusGeometry(0.016, 0.0038, 14, 48, Math.PI), tinted('plastic-matte', '#1f2328'), lid)
   handle.position.y = 0.2755
-  const straw = mesh('Paille', new THREE.CylinderGeometry(0.0035, 0.0035, 0.24, 24), tinted('plastic-gloss', '#e5e7eb'), lid)
+  const straw = mesh(t('Paille'), new THREE.CylinderGeometry(0.0035, 0.0035, 0.24, 24), tinted('plastic-gloss', '#e5e7eb'), lid)
   straw.position.set(0.012, 0.03 + 0.12, 0)
   offset(straw, 0.45, 0.25, 0)
 

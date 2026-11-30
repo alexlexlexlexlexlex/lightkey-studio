@@ -11,8 +11,8 @@ createRoot(document.getElementById('root')!).render(
 
 // Dev-only handle for debugging from the browser console
 if (import.meta.env.DEV) {
-  import('./store').then(({ useStore, viewportApi }) => {
-    ;(window as unknown as Record<string, unknown>).__lightkey = { useStore, viewportApi }
+  Promise.all([import('./store'), import('./i18n')]).then(([{ useStore, viewportApi }, { trackMissing }]) => {
+    ;(window as unknown as Record<string, unknown>).__lightkey = { useStore, viewportApi, i18nMissing: trackMissing }
   })
 }
 

@@ -5,6 +5,7 @@ import { applyExplode, unitDeltas } from './explode'
 import { MM_PER_UNIT } from './model'
 import { nodeAt } from './nodes'
 import { downloadBlob, fileBase } from './render'
+import { getLang, t } from '../i18n'
 
 /**
  * Prepares the live model for glTF export and runs `fn`, then puts everything back:
@@ -14,7 +15,7 @@ import { downloadBlob, fileBase } from './render'
  */
 async function withExportableModel<T>(extras: (o: THREE.Object3D) => Record<string, unknown> | null, fn: (model: THREE.Object3D) => Promise<T>) {
   const { model } = useStore.getState()
-  if (!model) throw new Error('Aucun modèle')
+  if (!model) throw new Error(t('Aucun modèle'))
   const undo: (() => void)[] = []
   model.traverse((o) => {
     if (o.userData.captureHidden || o.userData.sectionHelper || o.userData.displayHelper) {
@@ -82,10 +83,10 @@ export async function exportGLB(includeFlows: boolean) {
       },
     )
     downloadBlob(new Blob([glb], { type: 'model/gltf-binary' }), `${fileBase()}_twinmotion.glb`)
-    st.notify('info', `GLB exporté (${(glb.byteLength / 1e6).toFixed(1)} Mo, en mètres) — à importer dans Twinmotion.`)
+    st.notify('info', t('GLB exporté ({n} Mo, en mètres) — à importer dans Twinmotion.', { n: (glb.byteLength / 1e6).toFixed(1) }))
   } catch (err) {
     console.error(err)
-    st.notify('error', `Export GLB impossible : ${err instanceof Error ? err.message : String(err)}`)
+    st.notify('error', t('Export GLB impossible : {e}', { e: err instanceof Error ? err.message : String(err) }))
   }
 }
 
@@ -156,21 +157,21 @@ export async function exportViewer() {
       explode: deltas.size > 0,
     }
     const html = viewerHtml(data, toBase64(glb))
-    downloadBlob(new Blob([html], { type: 'text/html' }), `${fileBase()}_visionneuse.html`)
-    st.notify('info', `Visionneuse exportée (${(html.length / 1e6).toFixed(1)} Mo) — un seul fichier .html à envoyer ou héberger.`)
+    downloadBlob(new Blob([html], { type: 'text/html' }), `${fileBase()}_${t("visionneuse")}.html`)
+    st.notify('info', t('Visionneuse exportée ({n} Mo) — un seul fichier .html à envoyer ou héberger.', { n: (html.length / 1e6).toFixed(1) }))
   } catch (err) {
     console.error(err)
-    st.notify('error', `Export de la visionneuse impossible : ${err instanceof Error ? err.message : String(err)}`)
+    st.notify('error', t('Export de la visionneuse impossible : {e}', { e: err instanceof Error ? err.message : String(err) }))
   }
 }
 
 function viewerHtml(data: Record<string, unknown> & { title: string }, glbBase64: string) {
   return `<!doctype html>
-<html lang="fr">
+<html lang="${getLang()}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>${esc(data.title)} — visionneuse 3D</title>
+<title>${esc(data.title)} — ${esc(t('visionneuse 3D'))}</title>
 <style>
   :root { --ink:#f4f4f5; --muted:#a1a1aa; --panel:rgba(20,20,24,.72); --accent:#38bdf8; }
   html,body { margin:0; height:100%; background:#18181b; color:var(--ink); font:14px/1.4 "Segoe UI",Roboto,system-ui,sans-serif; overflow:hidden; }
@@ -193,14 +194,14 @@ function viewerHtml(data: Record<string, unknown> & { title: string }, glbBase64
 <script type="importmap">{ "imports": { "three": "${THREE_CDN}/build/three.module.js", "three/addons/": "${THREE_CDN}/examples/jsm/" } }</script>
 </head>
 <body>
-<div id="loading">Chargement du modèle…</div>
+<div id="loading">${esc(t('Chargement du modèle…'))}</div>
 <div class="top"><h1>${esc(data.title)}</h1></div>
-<div class="hint">Glisser : tourner · Molette / pincer : zoom · Clic droit : déplacer</div>
+<div class="hint">${esc(t('Glisser : tourner · Molette / pincer : zoom · Clic droit : déplacer'))}</div>
 <div class="bar" id="bar">
-  ${data.explode ? '<label>Vue éclatée <input id="explode" type="range" min="0" max="1" step="0.005" value="0" /></label>' : ''}
-  ${(data.annotations as unknown[]).length ? '<button id="ann" class="on">Annotations</button>' : ''}
-  <button id="spin">Rotation auto</button>
-  <button id="reset">Vue initiale</button>
+  ${data.explode ? `<label>${esc(t('Vue éclatée'))} <input id="explode" type="range" min="0" max="1" step="0.005" value="0" /></label>` : ''}
+  ${(data.annotations as unknown[]).length ? `<button id="ann" class="on">${esc(t('Annotations'))}</button>` : ''}
+  <button id="spin">${esc(t('Rotation auto'))}</button>
+  <button id="reset">${esc(t('Vue initiale'))}</button>
 </div>
 <script id="glb" type="application/octet-stream">${glbBase64}</script>
 <script type="module">
@@ -280,7 +281,7 @@ new GLTFLoader().parse(bin.buffer, '', (gltf) => {
   const box = new THREE.Box3().setFromObject(root); const size = box.getSize(new THREE.Vector3())
   shadow.scale.set(size.x * 1.8 + 0.2, size.z * 1.8 + 0.2, 1); shadow.position.x = (box.min.x + box.max.x) / 2; shadow.position.z = (box.min.z + box.max.z) / 2
   document.getElementById('loading').remove()
-}, (e) => { document.getElementById('loading').textContent = 'Impossible de lire le modèle : ' + e })
+}, (e) => { document.getElementById('loading').textContent = ${JSON.stringify(t('Impossible de lire le modèle : '))} + e })
 
 // --- UI
 let spin = false, showAnn = true
