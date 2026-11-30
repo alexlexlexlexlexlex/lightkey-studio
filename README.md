@@ -1,8 +1,8 @@
-# Lumière Studio
+# Lightkey Studio
 
 **A product visualization studio that runs in the browser.** Import a CAD or mesh model, dress it with PBR materials, light it with studio or HDRI environments, then produce packshots, exploded views, cross-sections, annotated technical boards, turntable videos and shareable 3D viewers — without installing anything.
 
-**▶ Open the app: <https://alexlexlexlexlexlex.github.io/lumiere-studio/>** — or install it as a desktop app (see below).
+**▶ Open the app: <https://alexlexlexlexlexlex.github.io/lightkey-studio/>** — or install it as a desktop app (see below).
 
 Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs.pmnd.rs) and [Tailwind CSS](https://tailwindcss.com).
 
@@ -39,20 +39,20 @@ Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs
 - **A3 PDF presentation board**: overview, exploded view, section and a title block (parts list, finishes, overall dimensions).
 - **Stand-alone web viewer**: a single `.html` file your clients open in any browser (orbit, explode slider, annotations).
 - **GLB export** of the current state in real metres, e.g. for Twinmotion / Unreal / Blender.
-- **Projects**: `.lumiere` files bundle the model, materials, views and settings; the session is also auto-saved in the browser.
+- **Projects**: `.lightkey` files bundle the model, materials, views and settings; the session is also auto-saved in the browser.
 
 ## Install as an app
 
-Open <https://alexlexlexlexlexlex.github.io/lumiere-studio/> in **Chrome** or **Edge** and click **“Installer l'application”** in the top bar (or the
+Open <https://alexlexlexlexlexlex.github.io/lightkey-studio/> in **Chrome** or **Edge** and click **“Installer l'application”** in the top bar (or the
 install icon in the address bar). You get:
 
 - a desktop / Start-menu icon and its own window,
 - **offline use** after the first launch (the STEP converter is cached too),
-- double-click on `.lumiere`, `.step`, `.stp`, `.iges`, `.glb`, `.gltf` and `.obj` files to open them in the app,
+- double-click on `.lightkey`, `.step`, `.stp`, `.iges`, `.glb`, `.gltf` and `.obj` files to open them in the app,
 - automatic updates whenever a new version is published.
 
 Everything stays on your computer: files are never uploaded. The installed app keeps its own
-auto-save, separate from other browser sessions — use **Enregistrer** / `.lumiere` files to move a
+auto-save, separate from other browser sessions — use **Enregistrer** / `.lightkey` files to move a
 project between them.
 
 ## Run from source
@@ -60,8 +60,8 @@ project between them.
 Requirements: [Node.js](https://nodejs.org) 20 or newer.
 
 ```bash
-git clone https://github.com/alexlexlexlexlexlex/lumiere-studio.git
-cd lumiere-studio
+git clone https://github.com/alexlexlexlexlexlex/lightkey-studio.git
+cd lightkey-studio
 npm install      # also copies the OpenCascade runtime into public/occt
 npm run dev      # http://localhost:5173
 ```
@@ -87,7 +87,7 @@ Append `?demo` to the URL to open an isolated session that does not read or writ
 | Environment | `.hdr` `.exr` | — |
 | Images / video | — | `.png`, `.mp4`, `.webm`, PNG sequence (`.zip` or folder) |
 | Documents | — | A3 `.pdf`, stand-alone viewer `.html` |
-| Project | `.lumiere` | `.lumiere` |
+| Project | `.lightkey` | `.lightkey` |
 
 Video encoding uses the WebCodecs API (Chrome, Edge, recent Firefox and Safari). Writing PNG sequences straight to a folder uses the File System Access API (Chrome, Edge); other browsers get a `.zip`.
 

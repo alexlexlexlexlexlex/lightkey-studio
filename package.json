@@ -1,16 +1,16 @@
 {
-  "name": "lumiere-studio",
+  "name": "lightkey-studio",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Browser-based product visualization studio: PBR materials, HDRI lighting, exploded views, cross-sections, annotations, animation, video and PDF export.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/alexlexlexlexlexlex/lumiere-studio.git"
+    "url": "git+https://github.com/alexlexlexlexlexlex/lightkey-studio.git"
   },
-  "homepage": "https://alexlexlexlexlexlex.github.io/lumiere-studio/",
+  "homepage": "https://alexlexlexlexlexlex.github.io/lightkey-studio/",
   "bugs": {
-    "url": "https://github.com/alexlexlexlexlexlex/lumiere-studio/issues"
+    "url": "https://github.com/alexlexlexlexlexlex/lightkey-studio/issues"
   },
   "keywords": [
     "3d",

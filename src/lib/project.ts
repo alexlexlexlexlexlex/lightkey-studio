@@ -72,7 +72,7 @@ interface NodeJSON {
 }
 
 export interface ProjectJSON {
-  app: 'lumiere-studio'
+  app: 'lightkey-studio' | 'lumiere-studio'
   version: 1
   model: { kind: 'demo' } | { kind: 'files'; files: string[] }
   modelName: string
@@ -104,7 +104,7 @@ export function serializeProject(): ProjectJSON {
   const settings = Object.fromEntries(SETTINGS_KEYS.map((k) => [k, st[k]])) as Settings
   const ctx = viewportApi.ctx
   return {
-    app: 'lumiere-studio',
+    app: 'lightkey-studio',
     version: 1,
     model: modelSource.kind === 'demo' ? { kind: 'demo' } : { kind: 'files', files: modelSource.files.map((f) => f.name) },
     modelName: st.modelName,
@@ -175,7 +175,7 @@ async function applyProject(json: ProjectJSON, files: File[], hdr: File | null) 
   }
 }
 
-/* ---------------- .lumiere files (zip: project.json + model files + HDRI) ---------------- */
+/* ---------------- .lightkey files (zip: project.json + model files + HDRI) ---------------- */
 
 export async function saveProjectFile() {
   const st = useStore.getState()
@@ -187,8 +187,8 @@ export async function saveProjectFile() {
   if (hdrFile) entries[`hdri/${hdrFile.name}`] = new Uint8Array(await hdrFile.arrayBuffer())
   const zipped = zipSync(entries, { level: 6 })
   const base = (st.modelName || 'projet').replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N}-]+/gu, '_').replace(/^_+|_+$/g, '')
-  downloadBlob(new Blob([zipped as BlobPart], { type: 'application/zip' }), `${base || 'projet'}.lumiere`)
-  st.notify('info', 'Projet enregistré (.lumiere) — modèle, matériaux, vues et réglages inclus.')
+  downloadBlob(new Blob([zipped as BlobPart], { type: 'application/zip' }), `${base || 'projet'}.lightkey`)
+  st.notify('info', 'Projet enregistré (.lightkey) — modèle, matériaux, vues et réglages inclus.')
 }
 
 export async function openProjectFile(file: File) {
@@ -198,7 +198,7 @@ export async function openProjectFile(file: File) {
     const raw = data['project.json']
     if (!raw) throw new Error('project.json manquant')
     const json = JSON.parse(strFromU8(raw)) as ProjectJSON
-    if (json.app !== 'lumiere-studio') throw new Error("ce n'est pas un projet Lumière Studio")
+    if (!isOurApp(json.app)) throw new Error("ce n'est pas un projet Lightkey Studio")
     const files: File[] = []
     let hdr: File | null = null
     for (const [path, bytes] of Object.entries(data)) {
@@ -215,14 +215,16 @@ export async function openProjectFile(file: File) {
   }
 }
 
-export const isProjectFile = (f: File) => ext(f.name) === 'lumiere'
+// `.lumiere` = files saved before the app was renamed
+export const isProjectFile = (f: File) => ['lightkey', 'lumiere'].includes(ext(f.name))
+const isOurApp = (app: unknown) => app === 'lightkey-studio' || app === 'lumiere-studio'
 
 /* ---------------- Autosave (IndexedDB, survives reloads) ---------------- */
 
 let dbPromise: Promise<IDBDatabase> | null = null
 function db() {
   dbPromise ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open('lumiere-studio', 1)
+    const req = indexedDB.open('lumiere-studio', 1) // historic name, kept so existing auto-saves survive
     req.onupgradeneeded = () => req.result.createObjectStore('kv')
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
@@ -278,7 +280,7 @@ export function initAutosave() {
 /** Restores the last session. Returns false when there is nothing (or it fails). */
 export async function restoreAutosave(): Promise<boolean> {
   const state = await idbGet<ProjectJSON>('state')
-  if (!state || state.app !== 'lumiere-studio') return false
+  if (!state || !isOurApp(state.app)) return false
   const sources = await idbGet<{ model: ModelSource; hdr: File | null }>('sources')
   if (state.model.kind === 'files' && sources?.model.kind !== 'files') return false
   restoring = true

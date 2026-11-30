@@ -17,7 +17,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Anchor, Flow } from '../store'
 import { centreInPart, flowClock, flowGeometry, flowMaterial, flowPoints } from '../lib/flows'
 
-export const MATERIAL_MIME = 'application/x-lumiere-material'
+export const MATERIAL_MIME = 'application/x-lightkey-material'
 
 export default function Viewport() {
   const [fileDrag, setFileDrag] = useState(false)
@@ -122,7 +122,7 @@ export default function Viewport() {
           <div className="text-lg font-semibold text-white">Déposez votre fichier</div>
           <div className="text-sm text-sky-100/80">CAO .step · .iges (Fusion 360, SolidWorks)</div>
           <div className="text-sm text-sky-100/80">Maillages .glb · .gltf · .obj (avec .bin, .mtl, textures)</div>
-          <div className="text-sm text-sky-100/80">HDRI .hdr · .exr — ou projet .lumiere</div>
+          <div className="text-sm text-sky-100/80">HDRI .hdr · .exr — ou projet .lightkey</div>
         </div>
       )}
       {loading && (

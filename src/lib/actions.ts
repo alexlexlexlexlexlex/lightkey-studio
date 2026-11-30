@@ -51,7 +51,7 @@ export async function importFiles(files: File[]) {
   const hdr = files.find((f) => HDR_EXT.includes(ext(f.name)))
   const hasModel = files.some((f) => MODEL_EXT.includes(ext(f.name)))
   if (!hdr && !hasModel) {
-    st.notify('error', 'Format non pris en charge. Utilisez .glb, .gltf, .obj, une HDRI .hdr/.exr ou un projet .lumiere.')
+    st.notify('error', 'Format non pris en charge. Utilisez .glb, .gltf, .obj, une HDRI .hdr/.exr ou un projet .lightkey.')
     return
   }
 

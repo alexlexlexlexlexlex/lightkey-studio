@@ -1,8 +1,8 @@
-# Lumière Studio
+# Lightkey Studio
 
 **Un studio de visualisation produit qui tourne dans le navigateur.** Importez un modèle CAO ou un maillage, habillez-le de matériaux PBR, éclairez-le en studio ou avec une HDRI, puis produisez packshots, vues éclatées, coupes, planches techniques annotées, vidéos de présentation et visionneuses 3D à partager — sans rien installer.
 
-**▶ Ouvrir l'application : <https://alexlexlexlexlexlex.github.io/lumiere-studio/>** — ou l'installer comme un logiciel (voir ci-dessous).
+**▶ Ouvrir l'application : <https://alexlexlexlexlexlex.github.io/lightkey-studio/>** — ou l'installer comme un logiciel (voir ci-dessous).
 
 Construit avec [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs.pmnd.rs) et [Tailwind CSS](https://tailwindcss.com).
 
@@ -37,29 +37,29 @@ Construit avec [three.js](https://threejs.org), [React Three Fiber](https://r3f.
 - **Planche A3 en PDF** : vue d'ensemble, éclaté, coupe et cartouche (nomenclature, finitions, encombrement).
 - **Visionneuse web autonome** : un seul fichier `.html` que vos clients ouvrent dans n'importe quel navigateur.
 - **Export GLB** de l'état affiché, en mètres réels (Twinmotion, Unreal, Blender…).
-- **Projets** `.lumiere` (modèle, matériaux, vues et réglages réunis) et sauvegarde automatique dans le navigateur.
+- **Projets** `.lightkey` (modèle, matériaux, vues et réglages réunis) et sauvegarde automatique dans le navigateur.
 
 ## Installer comme une application
 
-Ouvrez <https://alexlexlexlexlexlex.github.io/lumiere-studio/> dans **Chrome** ou **Edge** et cliquez **« Installer l'application »** dans la barre du
+Ouvrez <https://alexlexlexlexlexlex.github.io/lightkey-studio/> dans **Chrome** ou **Edge** et cliquez **« Installer l'application »** dans la barre du
 haut (ou l'icône d'installation dans la barre d'adresse). Vous obtenez :
 
 - une icône sur le bureau / dans le menu Démarrer et une fenêtre dédiée,
 - un fonctionnement **hors ligne** après le premier lancement (le convertisseur STEP compris),
-- l'ouverture des fichiers `.lumiere`, `.step`, `.stp`, `.iges`, `.glb`, `.gltf` et `.obj` par double-clic,
+- l'ouverture des fichiers `.lightkey`, `.step`, `.stp`, `.iges`, `.glb`, `.gltf` et `.obj` par double-clic,
 - les mises à jour automatiques à chaque nouvelle version publiée.
 
 Tout reste sur votre ordinateur : aucun fichier n'est envoyé en ligne. L'application installée a sa
 propre sauvegarde automatique, distincte des autres sessions du navigateur : passez par
-**Enregistrer** / les fichiers `.lumiere` pour transférer un projet.
+**Enregistrer** / les fichiers `.lightkey` pour transférer un projet.
 
 ## Lancer depuis le code source
 
 Prérequis : [Node.js](https://nodejs.org) 20 ou plus récent.
 
 ```bash
-git clone https://github.com/alexlexlexlexlexlex/lumiere-studio.git
-cd lumiere-studio
+git clone https://github.com/alexlexlexlexlexlex/lightkey-studio.git
+cd lightkey-studio
 npm install      # copie aussi le moteur OpenCascade dans public/occt
 npm run dev      # http://localhost:5173
 ```
@@ -77,7 +77,7 @@ Ajoutez `?demo` à l'adresse pour ouvrir une session isolée, sans lecture ni é
 
 - [Guide d'utilisation](docs/GUIDE_UTILISATEUR.md)
 - [Architecture (en anglais)](docs/ARCHITECTURE.md)
-- [Format de projet `.lumiere` (en anglais)](docs/PROJECT_FORMAT.md)
+- [Format de projet `.lightkey` (en anglais)](docs/PROJECT_FORMAT.md)
 - [Contribuer](CONTRIBUTING.md)
 
 ## Licence

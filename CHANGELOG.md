@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-11-30
+
+### Changed
+- Renamed the project to **Lightkey Studio** (repository `lightkey-studio`).
+- Project files are now saved as `.lightkey`; `.lumiere` files from earlier versions still open, and
+  existing browser auto-saves are kept.
+
 ## [0.2.0] - 2026-11-30
 
 ### Added

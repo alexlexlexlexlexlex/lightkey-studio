@@ -118,7 +118,7 @@ export async function exportViewer() {
       const m = new THREE.Object3D()
       m.name = `annotation-${i + 1}`
       m.position.set(...a.anchor.p)
-      m.userData.lumiereAnnotation = i + 1
+      m.userData.lightkeyAnnotation = i + 1
       mesh.add(m)
       markers.push(m)
     })
@@ -128,8 +128,8 @@ export async function exportViewer() {
         (o) => {
           const out: Record<string, unknown> = {}
           const d = deltas.get(o)
-          if (d) out.lumiereExplode = d
-          if (o.userData.lumiereAnnotation) out.lumiereAnnotation = o.userData.lumiereAnnotation
+          if (d) out.lightkeyExplode = d
+          if (o.userData.lightkeyAnnotation) out.lightkeyAnnotation = o.userData.lightkeyAnnotation
           return Object.keys(out).length ? out : null
         },
         async (model) => (await new GLTFExporter().parseAsync(model, { binary: true, onlyVisible: true })) as ArrayBuffer,
@@ -269,9 +269,9 @@ new GLTFLoader().parse(bin.buffer, '', (gltf) => {
   const root = gltf.scene
   scene.add(root)
   root.traverse((o) => {
-    if (o.userData.lumiereExplode) exploding.push({ o, rest: o.position.clone(), d: new THREE.Vector3().fromArray(o.userData.lumiereExplode) })
-    if (o.userData.lumiereAnnotation) {
-      const a = DATA.annotations.find((x) => x.n === o.userData.lumiereAnnotation)
+    if (o.userData.lightkeyExplode) exploding.push({ o, rest: o.position.clone(), d: new THREE.Vector3().fromArray(o.userData.lightkeyExplode) })
+    if (o.userData.lightkeyAnnotation) {
+      const a = DATA.annotations.find((x) => x.n === o.userData.lightkeyAnnotation)
       const el = document.createElement('div'); el.className = 'lbl'
       el.innerHTML = '<b>' + a.n + '</b><span></span>'; el.querySelector('span').textContent = a.text
       document.body.appendChild(el); labels.push({ o, el })

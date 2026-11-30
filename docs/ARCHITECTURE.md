@@ -1,6 +1,6 @@
 # Architecture
 
-Lumière Studio is a single-page application (React 19 + React Three Fiber) with no backend. Every
+Lightkey Studio is a single-page application (React 19 + React Three Fiber) with no backend. Every
 file is processed in the browser.
 
 ```
@@ -24,7 +24,7 @@ src/
     ├── board.ts             A3 PDF board
     ├── exporters.ts         GLB (metres) and stand-alone HTML viewer
     ├── variants.ts          batch export of variants
-    ├── project.ts           .lumiere files, auto-save (IndexedDB), variants capture/apply
+    ├── project.ts           .lightkey files, auto-save (IndexedDB), variants capture/apply
     ├── nodes.ts             stable node indexing, material state (de)serialisation
     └── actions.ts           user actions shared by the UI (import, presets, demo)
 public/occt/worker.js        STEP/IGES conversion worker (occt-import-js is copied next to it on install)
@@ -118,6 +118,6 @@ and are imported once the auto-save restore has finished. The GitHub Pages workf
 
 ## Persistence (`project.ts`)
 
-A `.lumiere` file is a zip containing `project.json` (see [PROJECT_FORMAT.md](PROJECT_FORMAT.md)),
+A `.lightkey` file is a zip containing `project.json` (see [PROJECT_FORMAT.md](PROJECT_FORMAT.md)),
 the original model files under `model/` and an optional HDRI under `hdri/`. The same JSON plus the
 source files are auto-saved to IndexedDB and restored on start-up.

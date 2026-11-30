@@ -1,12 +1,12 @@
-# Contributing to Lumière Studio
+# Contributing to Lightkey Studio
 
 Thanks for your interest! Bug reports, ideas, translations and pull requests are all welcome.
 
 ## Getting started
 
 ```bash
-git clone https://github.com/alexlexlexlexlexlex/lumiere-studio.git
-cd lumiere-studio
+git clone https://github.com/alexlexlexlexlexlex/lightkey-studio.git
+cd lightkey-studio
 npm install
 npm run dev
 ```

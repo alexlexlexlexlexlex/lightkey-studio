@@ -5,12 +5,12 @@ panneau de droite.
 
 ## 0. Installer l'application
 
-Ouvrez <https://alexlexlexlexlexlex.github.io/lumiere-studio/> dans Chrome ou Edge, puis **« Installer l'application »** (barre du haut). L'application
-s'ouvre ensuite depuis son icône, fonctionne hors ligne et ouvre les fichiers `.lumiere` et `.step`
-par double-clic (clic droit → Ouvrir avec → Lumière Studio la première fois si Windows le demande).
+Ouvrez <https://alexlexlexlexlexlex.github.io/lightkey-studio/> dans Chrome ou Edge, puis **« Installer l'application »** (barre du haut). L'application
+s'ouvre ensuite depuis son icône, fonctionne hors ligne et ouvre les fichiers `.lightkey` et `.step`
+par double-clic (clic droit → Ouvrir avec → Lightkey Studio la première fois si Windows le demande).
 
 Pour reprendre un projet commencé ailleurs (par exemple sur `localhost`), enregistrez-le en
-`.lumiere` puis ouvrez ce fichier dans l'application installée.
+`.lightkey` puis ouvrez ce fichier dans l'application installée.
 
 ## 1. Importer un modèle
 
@@ -30,7 +30,7 @@ Dans **Scène → Modèle**, vérifiez une fois :
 - **Unité du fichier** : les dimensions affichées doivent correspondre à la réalité.
 - **Axe vertical** : si le modèle arrive couché, choisissez « Z vers le haut ».
 
-Vous pouvez aussi déposer une HDRI (`.hdr`, `.exr`) ou un projet `.lumiere`.
+Vous pouvez aussi déposer une HDRI (`.hdr`, `.exr`) ou un projet `.lightkey`.
 
 ## 2. Matériaux
 
@@ -93,7 +93,7 @@ contour de sélection et l'interface n'y apparaissent jamais.
 
 ## 8. Projets et sauvegarde
 
-- **Enregistrer** crée un fichier `.lumiere` (modèle, matériaux, vues, annotations, réglages).
+- **Enregistrer** crée un fichier `.lightkey` (modèle, matériaux, vues, annotations, réglages).
 - Le travail est aussi **sauvegardé automatiquement** dans le navigateur et restauré à l'ouverture.
 - `?demo` à la fin de l'adresse ouvre une session isolée avec le modèle de démonstration.
 

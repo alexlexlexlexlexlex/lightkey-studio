@@ -12,7 +12,7 @@ createRoot(document.getElementById('root')!).render(
 // Dev-only handle for debugging from the browser console
 if (import.meta.env.DEV) {
   import('./store').then(({ useStore, viewportApi }) => {
-    ;(window as unknown as Record<string, unknown>).__lumiere = { useStore, viewportApi }
+    ;(window as unknown as Record<string, unknown>).__lightkey = { useStore, viewportApi }
   })
 }
 

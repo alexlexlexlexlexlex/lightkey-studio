@@ -1,6 +1,6 @@
 # Third-party notices
 
-Lumière Studio's own source code is released under the [MIT License](LICENSE).
+Lightkey Studio's own source code is released under the [MIT License](LICENSE).
 It depends on the following open-source components, which keep their own licenses.
 
 | Component | License | Notes |

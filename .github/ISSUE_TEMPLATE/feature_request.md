@@ -1,6 +1,6 @@
 ---
 name: Feature request / Suggestion
-about: Suggest an idea for Lumière Studio
+about: Suggest an idea for Lightkey Studio
 labels: enhancement
 ---
 

@@ -4,4 +4,4 @@
 
 - [ ] `npm run build` passes
 - [ ] Checked in the browser (`?demo` session)
-- [ ] New settings are saved in `.lumiere` projects (if applicable)
+- [ ] New settings are saved in `.lightkey` projects (if applicable)

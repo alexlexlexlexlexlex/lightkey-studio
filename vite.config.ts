@@ -18,7 +18,7 @@ function pwa(): Plugin {
       return statSync(p).isDirectory() ? publicFiles(p) : [relative('public', p).replace(/\\/g, '/')]
     })
   return {
-    name: 'lumiere-pwa',
+    name: 'lightkey-pwa',
     transformIndexHtml: {
       order: 'post',
       handler: () => [

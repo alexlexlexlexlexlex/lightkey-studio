@@ -1,12 +1,12 @@
-/* Lumière Studio service worker — generated at build time from pwa/sw-template.js.
+/* Lightkey Studio service worker — generated at build time from pwa/sw-template.js.
  * - precaches the app shell, the STEP converter (OpenCascade wasm) and icons, so the app works offline
  * - navigations are network-first (updates arrive as soon as you are online), with an offline fallback
  * - a few CDN assets (outdoor HDRI, Draco decoder) are cached the first time they are used
  */
 const VERSION = '__VERSION__'
 const PRECACHE = __PRECACHE__
-const APP_CACHE = `lumiere-app-${VERSION}`
-const RUNTIME_CACHE = 'lumiere-runtime'
+const APP_CACHE = `lightkey-app-${VERSION}`
+const RUNTIME_CACHE = 'lightkey-runtime'
 const CDN_HOSTS = ['raw.githack.com', 'www.gstatic.com', 'cdn.jsdelivr.net']
 
 self.addEventListener('install', (event) => {
@@ -22,7 +22,10 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('lumiere-app-') && k !== APP_CACHE).map((k) => caches.delete(k))))
+      // also drops caches left by the app's former name
+      .then((keys) =>
+        Promise.all(keys.filter((k) => (k.startsWith('lightkey-app-') && k !== APP_CACHE) || k.startsWith('lumiere-')).map((k) => caches.delete(k))),
+      )
       .then(() => self.clients.claim()),
   )
 })

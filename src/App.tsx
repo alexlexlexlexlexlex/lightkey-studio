@@ -27,7 +27,7 @@ addEventListener('appinstalled', () => {
   installListeners.forEach((f) => f())
 })
 
-/* Files opened from the OS with the installed app (double-click on .lumiere / .step…) */
+/* Files opened from the OS with the installed app (double-click on .lightkey / .step…) */
 interface LaunchParams {
   files: { getFile: () => Promise<File> }[]
 }
@@ -97,7 +97,7 @@ function TopBar() {
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-zinc-800 bg-zinc-900 px-3">
       <div className="flex items-center gap-2 pr-2">
         <div className="h-6 w-6 rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff,#7dd3fc_35%,#0369a1_80%)] shadow-[0_0_12px_rgba(56,189,248,.45)]" />
-        <span className="text-sm font-semibold tracking-tight">Lumière Studio</span>
+        <span className="text-sm font-semibold tracking-tight">Lightkey Studio</span>
       </div>
       <div className="h-5 w-px bg-zinc-800" />
       <span className="min-w-0 truncate text-xs text-zinc-400">{modelName}</span>
@@ -105,14 +105,14 @@ function TopBar() {
         <InstallButton />
         <button
           onClick={() => input.current?.click()}
-          title="Modèle .step/.iges (Fusion 360, SolidWorks), .glb/.gltf/.obj, HDRI ou projet .lumiere"
+          title="Modèle .step/.iges (Fusion 360, SolidWorks), .glb/.gltf/.obj, HDRI ou projet .lightkey"
           className="rounded-md border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800"
         >
           Ouvrir / importer…
         </button>
         <button
           onClick={saveProjectFile}
-          title="Enregistre un fichier .lumiere : modèle, matériaux, éclaté, coupe, vues et réglages"
+          title="Enregistre un fichier .lightkey : modèle, matériaux, éclaté, coupe, vues et réglages"
           className="rounded-md border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800"
         >
           Enregistrer
@@ -145,7 +145,7 @@ function TopBar() {
         ref={input}
         type="file"
         multiple
-        accept=".step,.stp,.iges,.igs,.glb,.gltf,.obj,.mtl,.bin,.png,.jpg,.jpeg,.webp,.ktx2,.hdr,.exr,.lumiere"
+        accept=".step,.stp,.iges,.igs,.glb,.gltf,.obj,.mtl,.bin,.png,.jpg,.jpeg,.webp,.ktx2,.hdr,.exr,.lightkey,.lumiere"
         hidden
         onChange={(e) => {
           if (e.target.files?.length) importFiles(Array.from(e.target.files))
@@ -169,7 +169,7 @@ function StatusBar() {
           Sélection : <span className="text-sky-300">{selected}</span>
         </span>
       )}
-      <span className="ml-auto">Sauvegarde automatique · Glissez un .step / .glb / .obj, une HDRI ou un .lumiere dans la vue</span>
+      <span className="ml-auto">Sauvegarde automatique · Glissez un .step / .glb / .obj, une HDRI ou un .lightkey dans la vue</span>
     </footer>
   )
 }
@@ -208,7 +208,7 @@ function InstallButton() {
         if (outcome === 'accepted') installEvent = null
         force((n) => n + 1)
       }}
-      title="Installer Lumière Studio comme une application (icône, fenêtre dédiée, hors ligne)"
+      title="Installer Lightkey Studio comme une application (icône, fenêtre dédiée, hors ligne)"
       className="rounded-md border border-sky-700/60 bg-sky-950/40 px-3 py-1.5 text-xs text-sky-200 transition hover:bg-sky-900/50"
     >
       Installer l'application

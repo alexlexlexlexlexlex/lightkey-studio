@@ -1,6 +1,7 @@
-# `.lumiere` project format (version 1)
+# `.lightkey` project format (version 1)
 
-A `.lumiere` file is a standard **zip** archive:
+A `.lightkey` file is a standard **zip** archive (files saved by versions before 0.3.0 use the `.lumiere`
+extension and `"app": "lumiere-studio"`; they open unchanged):
 
 ```
 project.json          scene description (below)
@@ -14,7 +15,7 @@ The demo model is not stored: `model.kind` is `"demo"` and it is rebuilt procedu
 
 ```jsonc
 {
-  "app": "lumiere-studio",
+  "app": "lightkey-studio",
   "version": 1,
   "model": { "kind": "files", "files": ["assembly.step"] },   // or { "kind": "demo" }
   "modelName": "assembly.step",

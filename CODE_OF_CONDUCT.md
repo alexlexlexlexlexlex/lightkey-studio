@@ -6,5 +6,5 @@ In short: be respectful and constructive, assume good faith, welcome newcomers, 
 discussions focused on the work. Harassment, insults and personal attacks are not tolerated.
 
 Problems can be reported privately to the maintainers through
-[GitHub's private reporting](https://github.com/alexlexlexlexlexlex/lumiere-studio/security/advisories/new)
+[GitHub's private reporting](https://github.com/alexlexlexlexlexlex/lightkey-studio/security/advisories/new)
 or by opening an issue asking for a private contact. Reports are handled confidentially.

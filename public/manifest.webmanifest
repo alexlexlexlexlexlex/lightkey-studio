@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Lumière Studio",
-  "short_name": "Lumière",
+  "name": "Lightkey Studio",
+  "short_name": "Lightkey",
   "description": "Studio de visualisation produit : matériaux PBR, éclairage, vues éclatées, coupes, annotations, vidéo et PDF.",
   "lang": "fr",
   "start_url": "./",
@@ -19,7 +19,7 @@
     {
       "action": "./",
       "accept": {
-        "application/x-lumiere": [".lumiere"],
+        "application/x-lightkey": [".lightkey", ".lumiere"],
         "model/step": [".step", ".stp"],
         "model/iges": [".iges", ".igs"],
         "model/gltf-binary": [".glb"],
