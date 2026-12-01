@@ -345,7 +345,30 @@ function applyQuality(p: WebGLPathTracer) {
 
 /* ---------------- final still ---------------- */
 
-const tick = () => new Promise((r) => setTimeout(r, 0))
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/**
+ * Waits until the GPU has finished what was submitted, yielding to the browser meanwhile. Without it,
+ * draws pile up in the driver queue: the whole computer lags and the OS may reset the GPU.
+ */
+async function gpuDone(gl: THREE.WebGLRenderer) {
+  const ctx = gl.getContext() as WebGL2RenderingContext
+  if (!ctx.fenceSync) return sleep(0)
+  const sync = ctx.fenceSync(ctx.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  if (!sync) return sleep(0)
+  ctx.flush()
+  try {
+    for (;;) {
+      const r = ctx.clientWaitSync(sync, 0, 0)
+      if (r === ctx.ALREADY_SIGNALED || r === ctx.CONDITION_SATISFIED || r === ctx.WAIT_FAILED) break
+      await sleep(1)
+    }
+  } finally {
+    ctx.deleteSync(sync)
+  }
+}
+
+const fmtEta = (s: number) => (s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')}`)
 
 /** Path-traces the export frame (or region) and returns a PNG. Null when cancelled or failed. */
 export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ blob: Blob; w: number; h: number; limited: boolean } | null> {
@@ -372,7 +395,10 @@ export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ 
     const p = tracer(gl)
     applyQuality(p)
     // small tiles: each GPU draw stays short (long draws trip the OS GPU watchdog → context loss)
-    p.tiles.set(Math.ceil(w / TILE), Math.ceil(h / TILE))
+    // tile size adapts so each GPU draw stays short (~25 ms): the computer stays usable
+    let tile = TILE
+    const setTiles = () => p.tiles.set(Math.ceil(w / tile), Math.ceil(h / tile))
+    setTiles()
     syncCamera(camera)
     p.setScene(scene, physCam)
     const t0 = performance.now()
@@ -381,13 +407,32 @@ export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ 
     while (p.samples < target) {
       if (exportCancelled()) return null
       if (gl.getContext().isContextLost()) throw new Error(t('le processeur graphique a été réinitialisé (rendu trop lourd) — réduisez la taille, les rebonds ou les échantillons'))
+      const d0 = performance.now()
       p.renderSample()
+      await gpuDone(gl)
+      const draw = performance.now() - d0
+      // adapt the tile size at sample boundaries (changing it mid-sample would skip tiles)
+      if (Math.abs(p.samples - Math.round(p.samples)) < 1e-6) {
+        if (draw > 40 && tile > 128) {
+          tile = Math.max(128, Math.round(tile * 0.7))
+          setTiles()
+        } else if (draw < 10 && tile < 1024) {
+          tile = Math.min(1024, Math.round(tile * 1.3))
+          setTiles()
+        }
+      }
       const now = performance.now()
       if (limit > 0 && now - t0 > limit && p.samples >= 1) break
-      if (now - lastUi > 120) {
+      if (now - lastUi > 250) {
         lastUi = now
-        if (ownsProgress) useStore.getState().set({ exporting: { label, done: Math.floor(p.samples), total: target, unit: t('Échantillon') } })
-        await tick()
+        const done = p.samples
+        const elapsed = (now - t0) / 1000
+        const left = done > 0.5 ? (elapsed / done) * (target - done) : 0
+        const leftCapped = limit > 0 ? Math.min(left, (limit - (now - t0)) / 1000) : left
+        if (ownsProgress)
+          useStore.getState().set({
+            exporting: { label: done > 0.5 ? `${label} · ${t('reste ~{eta}', { eta: fmtEta(leftCapped) })}` : label, done: Math.floor(done), total: target, unit: t('Échantillon') },
+          })
       }
     }
     present(gl, st.transparentCapture)
@@ -401,7 +446,8 @@ export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ 
     pt?.reset()
     previewDirty = true
     if (ownsProgress) useStore.getState().set({ exporting: null })
-    setFrameloop('always')
+    setFrameloop('demand')
+    viewportApi.invalidate?.()
     if (selection.length) useStore.getState().select(selection)
   }
   if (!canvas) return null

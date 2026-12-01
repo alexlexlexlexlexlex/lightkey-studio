@@ -606,6 +606,8 @@ export const viewportApi: {
     setFrameloop: (f: 'always' | 'demand' | 'never') => void
   }
   pickAt?: (clientX: number, clientY: number) => Part | null
+  /** asks for a new frame (the viewport only renders when something changes) */
+  invalidate?: () => void
   /** on-screen 2D overlay (annotations, dimensions) */
   overlay?: HTMLCanvasElement | null
   /** extra objects to include when framing (human scale figure) */

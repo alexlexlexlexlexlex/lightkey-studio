@@ -228,6 +228,7 @@ export function fitView(ratio: number, margin = 1.06) {
   camera.far = dist + sphere.radius * 6
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
+  viewportApi.invalidate?.()
 }
 
 export async function captureImage() {
@@ -436,7 +437,8 @@ export async function exportVideo() {
     controls.enabled = controlsWasEnabled
     controls.update()
   }
-  setFrameloop('always')
+  setFrameloop('demand')
+    viewportApi.invalidate?.()
 
   try {
     if (failed || cancelRequested) {
@@ -518,6 +520,7 @@ export function togglePreview(onEnd?: () => void) {
     const s = useStore.getState()
     applyExplode({ ...s.explode, amount: a.amount })
     if (s.section.enabled) updatePlane({ ...s.section, position: a.sectionPos })
+    viewportApi.invalidate?.()
     raf = requestAnimationFrame(tick)
   }
   raf = requestAnimationFrame(tick)

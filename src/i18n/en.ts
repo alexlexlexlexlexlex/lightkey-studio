@@ -767,4 +767,5 @@ export const EN: Record<string, string> = {
   "Tour 360° exporté ({n} Mo). Le code d’intégration (iframe) est copié dans le presse-papiers.": "360° spin exported ({n} MB). The embed code (iframe) has been copied to the clipboard.",
   "Tour 360° exporté ({n} Mo).": "360° spin exported ({n} MB).",
   "Glissez pour faire tourner": "Drag to spin",
+  "reste ~{eta}": "~{eta} left",
 }

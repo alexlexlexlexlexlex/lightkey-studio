@@ -104,7 +104,8 @@ export default function Viewport() {
     >
       <Canvas
         camera={{ position: [3.4, 2.4, 4.6], fov: focalToFov(50), near: 0.05, far: 200 }}
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
+        frameloop="demand"
         gl={{ antialias: true, stencil: true }}
         onCreated={({ gl }) => {
           gl.localClippingEnabled = true
@@ -373,6 +374,7 @@ function SceneBridge() {
   const size = useThree((s) => s.size)
   const controls = useThree((s) => s.controls) as OrbitControlsImpl | null
   const setFrameloop = useThree((s) => s.setFrameloop)
+  const invalidate = useThree((s) => s.invalidate)
   const toneMapping = useStore((s) => s.toneMapping)
   const model = useStore((s) => s.model)
   const focal = useStore((s) => s.focal)
@@ -384,6 +386,16 @@ function SceneBridge() {
   useEffect(() => {
     gl.toneMapping = TONE[toneMapping]
   }, [gl, toneMapping])
+
+  // on-demand rendering: any change in the app state asks for a frame
+  useEffect(() => {
+    viewportApi.invalidate = () => invalidate()
+    const off = useStore.subscribe(() => invalidate())
+    return () => {
+      off()
+      viewportApi.invalidate = undefined
+    }
+  }, [invalidate])
 
   useEffect(() => {
     useStore.getState().set({ viewportSize: { w: size.width, h: size.height } })
@@ -435,7 +447,9 @@ function SceneBridge() {
           controls.target.copy(target)
           controls.update()
         } else camera.lookAt(target)
+        invalidate()
       } else {
+        invalidate()
         tween.current = {
           p0: camera.position.clone(),
           p1: position.clone(),
@@ -458,7 +472,7 @@ function SceneBridge() {
       const dir = controls ? camera.position.clone().sub(controls.target).normalize() : VIEW_DIR.clone()
       frameAlong(dir.lengthSq() > 0 ? dir : VIEW_DIR.clone())
     }
-  }, [gl, scene, camera, controls, setFrameloop])
+  }, [gl, scene, camera, controls, setFrameloop, invalidate])
 
   // Frame each newly loaded model, or restore a saved camera
   useEffect(() => {
@@ -492,6 +506,7 @@ function SceneBridge() {
 
   useFrame((_, dt) => {
     const tw = tween.current
+    if (tw) invalidate() // keep frames coming until the camera move ends
     if (tw && controls) {
       tw.k = Math.min(1, tw.k + dt / 0.6)
       const e = 1 - Math.pow(1 - tw.k, 3)
@@ -944,8 +959,11 @@ function ScaleFigure() {
 
 function Flows() {
   const flows = useStore((s) => s.flows)
+  const invalidate = useThree((s) => s.invalidate)
   useFrame((_, dt) => {
     if (!flowClock.manual) flowClock.t += Math.min(dt, 0.1)
+    // flows are animated: keep rendering only while there are some
+    if (flows.length) invalidate()
   })
   return (
     <>

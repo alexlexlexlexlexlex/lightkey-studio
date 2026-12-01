@@ -285,7 +285,8 @@ export async function exportPasses() {
     st.notify('error', t('Export des passes interrompu : {e}', { e: err instanceof Error ? err.message : String(err) }))
   } finally {
     useStore.getState().set({ exporting: null })
-    setFrameloop('always')
+    setFrameloop('demand')
+    viewportApi.invalidate?.()
     if (selection.length) useStore.getState().select(selection)
   }
 }

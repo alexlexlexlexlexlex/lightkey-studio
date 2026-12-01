@@ -68,7 +68,8 @@ export async function exportTurntable(opts: TurntableOptions) {
       controls.enabled = true
       controls.update()
     }
-    setFrameloop('always')
+    setFrameloop('demand')
+    viewportApi.invalidate?.()
     useStore.getState().set({ exporting: null })
     if (selection.length) useStore.getState().select(selection)
   }

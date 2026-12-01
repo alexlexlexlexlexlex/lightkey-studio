@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.11.1] - 2026-12-01
+
+### Changed
+- Much lower energy use: the viewport only renders when something changes (camera, edit, animation,
+  flows, final preview still refining) instead of 60 times a second, and the pixel ratio is capped at
+  1.5 on high-density screens. Exports keep their full resolution.
+- Final-quality renders no longer flood the GPU: each tile waits for the GPU to finish before the
+  next one, tile size adapts to keep every draw around 25 ms, so the computer stays usable and the
+  OS no longer resets the GPU. The progress shows the remaining time.
+- Premium packshot defaults: 6 light and glass bounces, stronger denoising and a 3-minute time limit
+  (all adjustable).
+
 ## [0.11.0] - 2026-12-01
 
 ### Added

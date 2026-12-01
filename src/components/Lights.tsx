@@ -44,9 +44,15 @@ export function PostRenderer() {
     })
   }, [finalPreview])
 
-  useFrame(({ gl, scene, camera, size }) => {
+  useFrame(({ gl, scene, camera, size, invalidate }) => {
     const st = useStore.getState()
-    if (st.finalPreview && !st.exporting && finalMod && finalMod.previewFrame(gl, scene, camera as THREE.PerspectiveCamera)) return
+    if (st.finalPreview && !st.exporting) {
+      if (!finalMod) invalidate()
+      else if (finalMod.previewFrame(gl, scene, camera as THREE.PerspectiveCamera)) {
+        if ((useStore.getState().finalStatus?.samples ?? 0) < st.final.samples) invalidate()
+        return
+      } else invalidate() // waiting for the debounced rebuild
+    }
     // on screen, the vignette / photo follow the export frame; exports render that frame only
     let crop: { x: number; y: number; w: number; h: number } | undefined
     if (!st.exporting && st.aspect !== 'view' && size.width > 0) {
