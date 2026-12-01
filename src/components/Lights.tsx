@@ -12,10 +12,41 @@ RectAreaLightUniformsLib.init()
 
 /* ================= final render (image style, depth of field, backplate) ================= */
 
+/** The path tracer is loaded only when the final preview or a final render is used. */
+type FinalModule = typeof import('../lib/final')
+let finalMod: FinalModule | null = null
+let finalLoading = false
+function loadFinal() {
+  if (finalMod || finalLoading) return
+  finalLoading = true
+  import('../lib/final').then((m) => {
+    finalMod = m
+    m.markPreviewDirty()
+  })
+}
+
 /** Takes over R3F's render: every frame goes through renderFrame (see lib/post.ts). */
 export function PostRenderer() {
+  const finalPreview = useStore((s) => s.finalPreview)
+  // anything the path tracer reads → rebuild its scene (debounced in lib/final.ts)
+  useEffect(() => {
+    if (!finalPreview) {
+      useStore.getState().set({ finalStatus: null })
+      return
+    }
+    loadFinal()
+    const keys = [
+      'model', 'parts', 'matVersion', 'explode', 'renderStyle', 'xrayOpacity', 'labels', 'assetVersion', 'lights', 'envLights',
+      'envId', 'envIntensity', 'envRotation', 'showEnvBackground', 'bgBlur', 'bgColor', 'backplate', 'groundReflect', 'final', 'isolated', 'dof',
+    ] as const
+    return useStore.subscribe((s, prev) => {
+      if (keys.some((k) => s[k] !== prev[k])) finalMod?.markPreviewDirty()
+    })
+  }, [finalPreview])
+
   useFrame(({ gl, scene, camera, size }) => {
     const st = useStore.getState()
+    if (st.finalPreview && !st.exporting && finalMod && finalMod.previewFrame(gl, scene, camera as THREE.PerspectiveCamera)) return
     // on screen, the vignette / photo follow the export frame; exports render that frame only
     let crop: { x: number; y: number; w: number; h: number } | undefined
     if (!st.exporting && st.aspect !== 'view' && size.width > 0) {

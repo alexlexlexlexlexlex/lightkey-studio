@@ -1,0 +1,381 @@
+import * as THREE from 'three'
+import { DenoiseMaterial, PhysicalCamera, WebGLPathTracer } from 'three-gpu-pathtracer'
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
+import { useStore, viewportApi } from '../store'
+import { t } from '../i18n'
+import { beginOutput, composite, exportCancelled, outputFrame, resetCancel } from './render'
+import { installLensShift } from './post'
+import { realScale } from './overlay'
+import { lightFrame } from './lighting'
+import { getAsset } from './assets'
+import { hideNonProduct } from './scenefilter'
+
+/**
+ * Final-quality rendering with a progressive GPU path tracer (three-gpu-pathtracer): exact glass and
+ * reflections, soft shadows, indirect light and physical depth of field. Used by the "final" export
+ * engine, the render queue and the live "final preview" in the viewport.
+ *
+ * Helpers (outlines, contact shadows, mirror floor, light markers, flows…) are hidden while tracing;
+ * a studio "sweep" backdrop catches shadows and reflections on solid backgrounds. The traced image is
+ * then denoised, tone-mapped, graded and composited over the background exactly like the fast renderer.
+ */
+
+// three r187 removed this chunk; the path tracer still includes it in shaders that do not use it
+const chunks = THREE.ShaderChunk as unknown as Record<string, string>
+chunks.cube_uv_reflection_fragment ??= ''
+
+let pt: WebGLPathTracer | null = null
+const physCam = new PhysicalCamera()
+installLensShift(physCam)
+
+function tracer(gl: THREE.WebGLRenderer) {
+  if (!pt) {
+    pt = new WebGLPathTracer(gl)
+    pt.renderToCanvas = false
+    pt.rasterizeScene = false
+    pt.renderDelay = 0
+    pt.minSamples = 0
+    pt.fadeDuration = 0
+    pt.dynamicLowRes = false
+  }
+  return pt
+}
+
+/* ---------------- camera ---------------- */
+
+function syncCamera(camera: THREE.PerspectiveCamera) {
+  const st = useStore.getState()
+  physCam.copy(camera) // includes the view offset (export crop) and the lens shift (userData)
+  if (st.dof.enabled) {
+    physCam.focusDistance = st.dof.focus
+    // real aperture (focal / f-number) in mm, expressed in the path tracer's metre-based units
+    physCam.bokehSize = (st.focal / Math.max(0.7, st.dof.fStop)) * realScale() * 1000
+    physCam.apertureBlades = 7
+  } else physCam.bokehSize = 0
+  physCam.updateProjectionMatrix()
+  physCam.updateMatrixWorld()
+}
+
+/* ---------------- studio backdrop ---------------- */
+
+let sweep: THREE.Mesh | null = null
+
+/** Cyclorama: floor curving up into a back wall, facing the camera. */
+function makeSweep(radius: number) {
+  const F = radius * 14 // floor towards the camera
+  const R = radius * 3 // curve radius
+  const H = radius * 12 // wall height
+  const W = radius * 30
+  const back = radius * 1.6 // the curve starts behind the product
+  const profile: [number, number][] = [[F, 0]]
+  for (let i = 0; i <= 16; i++) {
+    const a = (i / 16) * (Math.PI / 2)
+    profile.push([-back - R * Math.sin(a), R - R * Math.cos(a)])
+  }
+  profile.push([-back - R, H])
+  const pos: number[] = []
+  const idx: number[] = []
+  profile.forEach(([z, y], i) => {
+    pos.push(-W / 2, y, z, W / 2, y, z)
+    if (i > 0) {
+      const a = (i - 1) * 2
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
+    }
+  })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setIndex(idx)
+  g.computeVertexNormals()
+  // make sure normals face the product (+y / +z)
+  const n = g.attributes.normal
+  if (n.getY(0) < 0) {
+    g.setIndex(idx.map((_, i) => idx[i - (i % 3) + [0, 2, 1][i % 3]]))
+    g.computeVertexNormals()
+  }
+  return g
+}
+
+function wantsSweep() {
+  const st = useStore.getState()
+  if (st.final.floor === 'none') return false
+  if (st.final.floor === 'sweep') return true
+  // auto: on a solid background only (a photo or an HDRI already provides the surroundings)
+  return !st.showEnvBackground && !(st.backplate.on && st.backplate.asset)
+}
+
+function placeSweep(scene: THREE.Scene, camera: THREE.Camera) {
+  const st = useStore.getState()
+  const { center, radius } = lightFrame()
+  if (!sweep) {
+    sweep = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshPhysicalMaterial({ roughness: 0.7 }))
+    sweep.userData.finalFloor = true
+    sweep.userData.radius = 0
+  }
+  if (sweep.userData.radius !== radius) {
+    sweep.geometry.dispose()
+    sweep.geometry = makeSweep(radius)
+    sweep.userData.radius = radius
+  }
+  const m = sweep.material as THREE.MeshPhysicalMaterial
+  m.color.set(st.bgColor)
+  m.roughness = st.groundReflect.on ? 0.08 + st.groundReflect.blur * 0.4 : 0.75
+  m.clearcoat = st.groundReflect.on ? st.groundReflect.strength : 0
+  const cam = camera.getWorldPosition(new THREE.Vector3())
+  sweep.position.set(center.x, 0, center.z)
+  sweep.rotation.set(0, Math.atan2(cam.x - center.x, cam.z - center.z), 0)
+  scene.add(sweep)
+}
+
+/* ---------------- scene preparation ---------------- */
+
+/** Hides everything the path tracer must not see; returns the undo. */
+function prepareScene(scene: THREE.Scene, camera: THREE.Camera, transparent: boolean) {
+  const st = useStore.getState()
+  const undo: (() => void)[] = [hideNonProduct(scene, (o) => o === sweep)]
+  // the background is composited afterwards (exact colour / photo), except an HDRI background
+  const bg = scene.background
+  if (transparent || !st.showEnvBackground) scene.background = null
+  undo.push(() => (scene.background = bg))
+  if (wantsSweep() && !transparent) {
+    placeSweep(scene, camera)
+    undo.push(() => sweep && scene.remove(sweep))
+  }
+  return () => undo.reverse().forEach((f) => f())
+}
+
+/* ---------------- output (denoise, tone mapping, grading, background) ---------------- */
+
+const FinalShader = new THREE.ShaderMaterial({
+  uniforms: {
+    tTrace: { value: null as THREE.Texture | null },
+    tBack: { value: null as THREE.Texture | null },
+    bgMode: { value: 0 },
+    bgColor: { value: new THREE.Vector3() },
+    backScale: { value: new THREE.Vector2(1, 1) },
+    backOffset: { value: new THREE.Vector2() },
+    aspect: { value: 1 },
+    contrast: { value: 0 },
+    saturation: { value: 0 },
+    temperature: { value: 0 },
+    tint: { value: 0 },
+    vignette: { value: 0 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tTrace;
+    uniform sampler2D tBack;
+    uniform int bgMode;
+    uniform vec3 bgColor;
+    uniform vec2 backScale;
+    uniform vec2 backOffset;
+    uniform float aspect;
+    uniform float contrast;
+    uniform float saturation;
+    uniform float temperature;
+    uniform float tint;
+    uniform float vignette;
+    varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tTrace, vUv);
+      float a = clamp(c.a, 0.0, 1.0);
+      vec3 col = max(c.rgb, 0.0);
+      #ifdef TONE_MAPPING
+        col = toneMapping(col);
+      #endif
+      col = sRGBTransferOETF(vec4(col, 1.0)).rgb;
+      col *= vec3(1.0 + 0.12 * temperature, 1.0 - 0.06 * tint, 1.0 - 0.12 * temperature);
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = mix(vec3(l), col, 1.0 + saturation);
+      col = clamp((col - 0.5) * (1.0 + contrast) + 0.5, 0.0, 1.0) * a;
+      if (bgMode == 1) { col += bgColor * (1.0 - a); a = 1.0; }
+      else if (bgMode == 2) { col += texture2D(tBack, vUv * backScale + backOffset).rgb * (1.0 - a); a = 1.0; }
+      if (vignette > 0.0) {
+        vec2 v = (vUv - 0.5) * vec2(aspect, 1.0) / max(aspect, 1.0);
+        col *= 1.0 - vignette * smoothstep(0.2, 0.75, length(v) * 1.15);
+      }
+      gl_FragColor = vec4(col, a);
+    }`,
+  depthTest: false,
+  depthWrite: false,
+  blending: THREE.NoBlending,
+})
+const finalQuad = new FullScreenQuad(FinalShader)
+const denoiseMat = new DenoiseMaterial({ blending: THREE.NoBlending, premultipliedAlpha: false })
+const denoiseQuad = new FullScreenQuad(denoiseMat)
+let denoiseTarget: THREE.WebGLRenderTarget | null = null
+let backTex: THREE.Texture | null = null
+
+/** Draws the traced image to the canvas (current viewport / output size). */
+function present(gl: THREE.WebGLRenderer, transparent: boolean) {
+  const st = useStore.getState()
+  const p = pt!
+  let tex: THREE.Texture = p.target.texture
+  const size = gl.getDrawingBufferSize(new THREE.Vector2())
+  if (st.final.denoise > 0) {
+    if (!denoiseTarget) denoiseTarget = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType })
+    denoiseTarget.setSize(p.target.width, p.target.height)
+    denoiseMat.map = tex
+    denoiseMat.sigma = 1.5 + st.final.denoise * 4.5
+    denoiseMat.threshold = 0.02 + st.final.denoise * 0.08
+    denoiseMat.kSigma = 1
+    gl.setRenderTarget(denoiseTarget)
+    denoiseQuad.render(gl)
+    gl.setRenderTarget(null)
+    tex = denoiseTarget.texture
+  }
+  const u = FinalShader.uniforms
+  const style = st.imageStyle
+  gl.toneMappingExposure = Math.pow(2, style.exposure)
+  u.tTrace.value = tex
+  const photo = st.backplate.on && st.backplate.asset && !st.showEnvBackground && !transparent ? getAsset(st.backplate.asset) : null
+  u.bgMode.value = transparent || st.showEnvBackground ? 0 : photo?.canvas ? 2 : 1
+  const bg = new THREE.Color(st.bgColor)
+  u.bgColor.value.set(bg.r, bg.g, bg.b)
+  if (photo?.canvas) {
+    if (!backTex || backTex.image !== photo.canvas) {
+      backTex?.dispose()
+      backTex = new THREE.Texture(photo.canvas)
+      backTex.colorSpace = THREE.NoColorSpace
+      backTex.needsUpdate = true
+    }
+    u.tBack.value = backTex
+    const frame = size.x / size.y
+    if (photo.aspect > frame) u.backScale.value.set(frame / photo.aspect, 1), u.backOffset.value.set((1 - frame / photo.aspect) / 2, 0)
+    else u.backScale.value.set(1, photo.aspect / frame), u.backOffset.value.set(0, (1 - photo.aspect / frame) / 2)
+  }
+  u.aspect.value = size.x / size.y
+  u.contrast.value = style.contrast
+  u.saturation.value = style.saturation
+  u.temperature.value = style.temperature
+  u.tint.value = style.tint
+  u.vignette.value = style.vignette
+  gl.setRenderTarget(null)
+  finalQuad.render(gl)
+}
+
+function applyQuality(p: WebGLPathTracer) {
+  const f = useStore.getState().final
+  p.bounces = f.bounces
+  p.transmissiveBounces = f.transmissive
+  p.filterGlossyFactor = f.glossyFilter
+  p.multipleImportanceSampling = true
+}
+
+/* ---------------- final still ---------------- */
+
+const tick = () => new Promise((r) => setTimeout(r, 0))
+
+/** Path-traces the export frame (or region) and returns a PNG. Null when cancelled or failed. */
+export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ blob: Blob; w: number; h: number; limited: boolean } | null> {
+  const st = useStore.getState()
+  const ctx = viewportApi.ctx
+  if (!ctx) return null
+  const { gl, scene, camera, setFrameloop } = ctx
+  const { crop, w, h, limited } = outputFrame()
+  const target = st.final.samples
+  const label = opts.label ?? t('Rendu final')
+  const ownsProgress = !st.exporting
+  if (st.section.enabled) st.notify('info', t('La coupe n’est pas prise en charge par le rendu final : le produit est rendu entier.'))
+
+  const selection = st.selection
+  if (selection.length) st.select([])
+  if (ownsProgress) resetCancel() // a render queue keeps its own cancel state
+  setFrameloop('never')
+  if (ownsProgress) st.set({ exporting: { label: t('Préparation de la scène…'), done: 0, total: target } })
+  await new Promise((r) => setTimeout(r, 60)) // let React drop outlines / paint the progress
+  const restoreOutput = beginOutput(w, h, crop, st.transparentCapture)
+  const restoreScene = prepareScene(scene, camera, st.transparentCapture)
+  let canvas: HTMLCanvasElement | null = null
+  try {
+    const p = tracer(gl)
+    applyQuality(p)
+    p.tiles.set(Math.ceil(w / 1024), Math.ceil(h / 1024))
+    syncCamera(camera)
+    p.setScene(scene, physCam)
+    const t0 = performance.now()
+    const limit = st.final.timeLimit * 1000
+    let lastUi = 0
+    while (p.samples < target) {
+      if (exportCancelled()) return null
+      p.renderSample()
+      const now = performance.now()
+      if (limit > 0 && now - t0 > limit && p.samples >= 1) break
+      if (now - lastUi > 120) {
+        lastUi = now
+        if (ownsProgress) useStore.getState().set({ exporting: { label, done: Math.floor(p.samples), total: target, unit: t('Échantillon') } })
+        await tick()
+      }
+    }
+    present(gl, st.transparentCapture)
+    canvas = composite(w, h, crop)
+  } catch (err) {
+    console.error(err)
+    st.notify('error', t('Le rendu final a échoué : {e}', { e: err instanceof Error ? err.message : String(err) }))
+  } finally {
+    restoreScene()
+    restoreOutput()
+    pt?.reset()
+    previewDirty = true
+    if (ownsProgress) useStore.getState().set({ exporting: null })
+    setFrameloop('always')
+    if (selection.length) useStore.getState().select(selection)
+  }
+  if (!canvas) return null
+  const blob = await new Promise<Blob | null>((r) => canvas!.toBlob(r, 'image/png'))
+  return blob ? { blob, w, h, limited } : null
+}
+
+/* ---------------- live preview in the viewport ---------------- */
+
+let previewDirty = true
+let lastChange = 0
+const lastCam = new THREE.Matrix4()
+const lastProj = new THREE.Matrix4()
+let lastEnv: unknown = null
+let lastStatus = 0
+
+/** Something the path tracer reads changed: rebuild shortly (debounced while sliders move). */
+export function markPreviewDirty() {
+  previewDirty = true
+  lastChange = performance.now()
+}
+
+/** One frame of the progressive preview; returns false when the fast renderer should draw instead. */
+export function previewFrame(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): boolean {
+  const st = useStore.getState()
+  if (!st.model) return false
+  const p = tracer(gl)
+  const restore = prepareScene(scene, camera, false)
+  try {
+    if (previewDirty || scene.environment !== lastEnv) {
+      if (performance.now() - lastChange < 250) return false
+      applyQuality(p)
+      p.tiles.set(1, 1)
+      syncCamera(camera)
+      p.setScene(scene, physCam)
+      lastEnv = scene.environment
+      previewDirty = false
+      lastCam.copy(camera.matrixWorld)
+      lastProj.copy(camera.projectionMatrix)
+    } else if (!camera.matrixWorld.equals(lastCam) || !camera.projectionMatrix.equals(lastProj)) {
+      syncCamera(camera)
+      p.updateCamera()
+      lastCam.copy(camera.matrixWorld)
+      lastProj.copy(camera.projectionMatrix)
+    }
+    if (p.samples < st.final.samples) p.renderSample()
+    if (p.samples < 1) return false
+    present(gl, false)
+  } finally {
+    restore()
+  }
+  const now = performance.now()
+  if (now - lastStatus > 300) {
+    lastStatus = now
+    const samples = Math.floor(p.samples)
+    if (st.finalStatus?.samples !== samples) st.set({ finalStatus: { samples, target: st.final.samples } })
+  }
+  return true
+}

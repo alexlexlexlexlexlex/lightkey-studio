@@ -54,6 +54,10 @@ Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs
 
 **Output**
 - PNG up to 8K with framing guides (16:9, 4:3, 1:1, 4:5, 9:16, A4), transparent background option.
+- **Final-quality engine**: progressive GPU path tracing (accurate glass, reflections, soft shadows, indirect light, physical depth of field) with samples, bounces, caustics / smoothing, denoising, time limit and a studio sweep backdrop; **live final-quality preview** in the viewport.
+- **Region render**: draw a rectangle to render only a detail at full export resolution.
+- **Compositing passes** (.zip): beauty, alpha, shadows only, depth, normals, ambient occlusion, per-part and per-material ID masks.
+- **Render queue**: views × variants × environments in one go, file names from a template.
 - **Video**: turntable, explode / reassemble, section sweep — rendered frame by frame to **MP4 (H.264)**, **WebM** or a **PNG sequence**.
 - **A3 PDF presentation board**: overview, exploded view, section and a title block (parts list, finishes, overall dimensions).
 - **Stand-alone web viewer**: a single `.html` file your clients open in any browser (orbit, explode slider, annotations).

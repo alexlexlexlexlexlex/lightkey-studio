@@ -15,6 +15,9 @@ It depends on the following open-source components, which keep their own license
 | [Mediabunny](https://github.com/Vanilagy/mediabunny) | MPL-2.0 | MP4 / WebM muxing |
 | [fflate](https://github.com/101arrowz/fflate) | MIT | Zip for project files and PNG sequences |
 | [jsPDF](https://github.com/parallax/jsPDF) | MIT | A3 PDF boards |
+| [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) | MIT | Final-quality path-traced renders (loaded on demand) |
+| [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) | MIT | Ray-tracing acceleration structure used by the path tracer |
+| [xatlas-web](https://www.npmjs.com/package/xatlas-web) | MIT | Dependency of the path tracer (not used at runtime by Lightkey Studio) |
 
 ## OpenCascade / occt-import-js (LGPL-2.1)
 

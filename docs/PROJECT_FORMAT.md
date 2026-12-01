@@ -83,7 +83,10 @@ lighting (`envLights`: `{ id, name, shape: "rect"|"circle"|"ring", color, intens
 azimuth, elevation, on }`; `lights`: `{ id, name, type: "spot"|"point"|"area", color, intensity, azimuth,
 elevation, distance, size, angle, softness, shadow, on }`, distances in model radii), image
 (`imageStyle`, `stylePresets`, `dof: { enabled, focus, fStop }`, `lensShift: { x, y }`,
-`backplate: { asset, on }`, `groundReflect: { on, strength, blur }`), the project material library (`matLib`: `{ id, name, mat: <material state> }`) and assignment rules
+`backplate: { asset, on }`, `groundReflect: { on, strength, blur }`), final rendering
+(`renderEngine: "raster"|"final"`, `final: { samples, bounces, transmissive, glossyFilter, timeLimit,
+denoise, floor: "auto"|"sweep"|"none" }`, `region: { x, y, w, h } | null` as fractions of the frame,
+`queue: { views, variants, envs, engine, template }`), the project material library (`matLib`: `{ id, name, mat: <material state> }`) and assignment rules
 (`matRules`: `{ id, pattern, target: "preset:<id>" | "lib:<id>" }`).
 
 A `.lkmat` file (material library export) is JSON:

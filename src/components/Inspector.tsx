@@ -27,6 +27,7 @@ import { captureImage, cropRect, exportVideo, imageDims, togglePreview, videoDim
 import { ColorField, Section, Segmented, Slider, Toggle } from './ui'
 import { LabelsSection, MaterialEditor } from './MaterialPanels'
 import { DofSection, ImageStyleSection, LightingPanel, ShiftSection } from './LightPanels'
+import { EngineControls, PassesSection, QueueSection, RegionControls } from './RenderPanels'
 import { MODEL_EXT } from '../lib/model'
 import { t } from '../i18n'
 
@@ -656,8 +657,10 @@ function ExportPanel() {
   const [previewing, setPreviewing] = useState(false)
   useEffect(() => () => void (previewing && togglePreview()), []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const region = useStore((s) => s.region)
   const crop = cropRect(vp.w, vp.h, aspect)
-  const img = imageDims(crop, imageSize)
+  const full = imageDims(crop, imageSize)
+  const img = region ? { w: Math.round(full.w * region.w), h: Math.round(full.h * region.h) } : full
   const vid = videoDims(crop, video.quality)
   const frames = Math.round(video.duration * video.fps)
 
@@ -681,6 +684,7 @@ function ExportPanel() {
       </Section>
 
       <Section title={t("Image PNG")}>
+        <EngineControls />
         <div>
           <div className="mb-1.5 text-xs text-zinc-400">{t("Grand côté")}</div>
           <Segmented<number>
@@ -692,6 +696,7 @@ function ExportPanel() {
         <div className="text-[11px] text-zinc-500">
           {t("Sortie :")}{' '}<span className="tabular-nums text-zinc-300">{img.w} × {img.h} px</span>
         </div>
+        <RegionControls />
         <Toggle label={t("Fond transparent")} checked={transparent} onChange={(v) => set({ transparentCapture: v })} />
         <button onClick={captureImage} className="w-full rounded-md bg-accent-strong py-2 text-sm font-medium text-white shadow transition hover:bg-sky-400">
           {t("Exporter l'image")}
@@ -783,6 +788,8 @@ function ExportPanel() {
         </div>
         <Hint>{t("Rendu image par image : la vidéo est parfaitement fluide quelle que soit la puissance du PC.")}</Hint>
       </Section>
+      <PassesSection />
+      <QueueSection />
       <BoardSection />
       <ShareSection />
     </>

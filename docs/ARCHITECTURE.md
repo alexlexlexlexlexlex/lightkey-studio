@@ -135,6 +135,23 @@ camera's `updateProjectionMatrix` (shift read from `camera.userData.shift`), so 
 and the overlay share it. The reflective ground is a `Reflector` that renders the product only and
 fades it out around the model.
 
+## Final-quality rendering (`final.ts`, `passes.ts`, `queue.ts`)
+
+`final.ts` is loaded on demand (its own chunk). It wraps three-gpu-pathtracer's `WebGLPathTracer`:
+`prepareScene` hides everything but the product (`scenefilter.ts`), removes solid / photo backgrounds
+(composited later) and adds a camera-facing sweep backdrop; the camera is copied into a
+`PhysicalCamera` (view offset and lens shift included, aperture = focal / f-number in real
+millimetres). Samples are accumulated in tiles; the result is denoised (`DenoiseMaterial`), then a
+final shader applies tone mapping, the image style and the background exactly like `renderFrame`.
+The live preview runs the same path from `PostRenderer`, rebuilding the BVH (debounced) when anything
+it reads changes and resetting the accumulation when the camera moves. Note: three r187 dropped the
+`cube_uv_reflection_fragment` chunk the path tracer still includes, so an empty chunk is registered.
+
+`passes.ts` renders compositing passes with material overrides into non-multisampled targets
+(alpha, ID masks, depth), a colour-write-free product (shadow layer) and `GTAOPass` outputs (normals,
+ambient occlusion). `queue.ts` iterates views × variants × environments, waits for the environment
+map to regenerate, renders with the chosen engine and restores the scene afterwards.
+
 ## Display layer (`display.ts`)
 
 The material a user edits is the part's **real** material. When a render style (clay, line…) or

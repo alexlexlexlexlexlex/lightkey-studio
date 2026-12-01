@@ -51,7 +51,7 @@ function maxRenderSize(gl: THREE.WebGLRenderer) {
  * Switches the renderer to an off-screen sized output showing exactly the crop region,
  * hides UI helpers (selection outline…). Returns the restore function.
  */
-function beginOutput(w: number, h: number, crop: Rect, transparent: boolean) {
+export function beginOutput(w: number, h: number, crop: Rect, transparent: boolean) {
   const { gl, scene, camera } = viewportApi.ctx!
   const css = gl.getSize(new THREE.Vector2())
   const prevPR = gl.getPixelRatio()
@@ -90,7 +90,7 @@ function beginOutput(w: number, h: number, crop: Rect, transparent: boolean) {
 
 /** WebGL frame + 2D overlay (annotations, dimensions) composed at output resolution. */
 const comp = document.createElement('canvas')
-function composite(w: number, h: number, crop: Rect) {
+export function composite(w: number, h: number, crop: Rect) {
   const { gl, camera } = viewportApi.ctx!
   if (comp.width !== w || comp.height !== h) {
     comp.width = w
@@ -120,16 +120,31 @@ export function downloadBlob(blob: Blob, filename: string) {
 
 /* ---------------- Still image ---------------- */
 
+/**
+ * Region of the viewport an image export renders and its pixel size: the export frame at the chosen
+ * size, or only the selected region of it (same pixel density, fewer pixels).
+ */
+export function outputFrame() {
+  const st = useStore.getState()
+  const full = cropRect(st.viewportSize.w, st.viewportSize.h, st.aspect)
+  const dims = imageDims(full, st.imageSize)
+  const r = st.region
+  const crop = r ? { x: full.x + r.x * full.w, y: full.y + r.y * full.h, w: r.w * full.w, h: r.h * full.h } : full
+  let w = Math.max(2, Math.round(dims.w * (r ? r.w : 1)))
+  let h = Math.max(2, Math.round(dims.h * (r ? r.h : 1)))
+  const gl = viewportApi.ctx?.gl
+  const k = gl ? Math.min(1, maxRenderSize(gl) / Math.max(w, h)) : 1
+  w = Math.floor(w * k)
+  h = Math.floor(h * k)
+  return { crop, w, h, limited: k < 1 }
+}
+
 /** Renders the current view (with overlay) to a PNG blob at the export settings. */
 export async function renderImageBlob(): Promise<{ blob: Blob; w: number; h: number; limited: boolean } | null> {
   const st = useStore.getState()
   const ctx = viewportApi.ctx
   if (!ctx) return null
-  const crop = cropRect(st.viewportSize.w, st.viewportSize.h, st.aspect)
-  let { w, h } = imageDims(crop, st.imageSize)
-  const k = Math.min(1, maxRenderSize(ctx.gl) / Math.max(w, h))
-  w = Math.floor(w * k)
-  h = Math.floor(h * k)
+  const { crop, w, h, limited } = outputFrame()
 
   const restore = beginOutput(w, h, crop, st.transparentCapture)
   let canvas: HTMLCanvasElement | null = null
@@ -143,7 +158,16 @@ export async function renderImageBlob(): Promise<{ blob: Blob; w: number; h: num
   }
   if (!canvas) return null
   const blob = await new Promise<Blob | null>((r) => canvas!.toBlob(r, 'image/png'))
-  return blob ? { blob, w, h, limited: k < 1 } : null
+  return blob ? { blob, w, h, limited } : null
+}
+
+/** PNG of the current view with the selected engine (fast preview render or final path tracing). */
+export async function renderStill(): Promise<{ blob: Blob; w: number; h: number; limited: boolean } | null> {
+  if (useStore.getState().renderEngine === 'final') {
+    const { renderFinalBlob } = await import('./final')
+    return renderFinalBlob()
+  }
+  return renderImageBlob()
 }
 
 /** Crop rectangle for an arbitrary width/height ratio (PDF board slots). */
@@ -208,7 +232,8 @@ export function fitView(ratio: number, margin = 1.06) {
 
 export async function captureImage() {
   const st = useStore.getState()
-  const r = await renderImageBlob()
+  const r = await renderStill()
+  if (r === null && exportCancelled()) return
   if (!r) {
     st.notify('error', t('La capture a échoué (résolution trop élevée pour ce GPU ?).'))
     return
@@ -223,6 +248,8 @@ export { fileBase }
 
 let cancelRequested = false
 export const cancelExport = () => (cancelRequested = true)
+export const exportCancelled = () => cancelRequested
+export const resetCancel = () => (cancelRequested = false)
 
 const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))

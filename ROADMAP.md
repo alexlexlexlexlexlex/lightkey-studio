@@ -76,14 +76,16 @@ The biggest visual gain for product shots.
 - ⬜ Automatic perspective match to a photo (vanishing lines); today the match is manual
   (focal length, lens shift, camera height).
 
-## Batch D — v0.7 · Final-quality rendering
+## Batch D — v0.9 · Final-quality rendering
 
-- **Progressive path tracer** (WebGL / WebGPU) for final stills, with accurate glass, soft shadows
-  and global illumination, plus an AI **denoiser**.
-- **Render passes** for compositing: alpha, depth, normals, ambient occlusion, per-part / per-material
+- ✅ **Progressive path tracer** (WebGL) for final stills, with accurate glass, soft shadows,
+  global illumination and physical depth of field, plus a live final-quality preview.
+- ✅ **Render passes** for compositing: alpha, depth, normals, ambient occlusion, per-part / per-material
   ID masks, shadow layer.
-- **Region render** and quality settings (samples, bounces, caustics, time limit).
-- **Render queue**: queue any combination of views × variants × studios, with file-name templates.
+- ✅ **Region render** and quality settings (samples, bounces, caustics, denoising, time limit).
+- ✅ **Render queue**: views × variants × environments, with file-name templates.
+- ⬜ AI denoiser (the current denoiser is an edge-preserving filter), WebGPU path tracer, cross-sections
+  and line styles in final renders, path-traced videos.
 
 ## Batch E — v0.8 · Studios, configurations & interactive outputs
 

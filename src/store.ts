@@ -83,6 +83,25 @@ export interface DofSettings {
   focus: number // distance from the camera, world units
   fStop: number
 }
+/** Final-quality (path-traced) rendering. */
+export interface FinalSettings {
+  samples: number
+  bounces: number
+  transmissive: number // extra bounces through glass
+  glossyFilter: number // 0 = exact caustics (noisier) .. 1 = smooth
+  timeLimit: number // seconds, 0 = no limit
+  denoise: number // 0..1
+  floor: 'auto' | 'sweep' | 'none'
+}
+export const DEFAULT_FINAL: FinalSettings = { samples: 256, bounces: 6, transmissive: 8, glossyFilter: 0.3, timeLimit: 0, denoise: 0.5, floor: 'auto' }
+/** Render queue: every combination of views × variants × environments. */
+export interface QueueSettings {
+  views: string[] // saved view ids, 'current' = the current camera
+  variants: string[] // variant ids, 'current' = the current materials
+  envs: string[] // environment ids, 'current' = the current one
+  engine: 'raster' | 'final'
+  template: string
+}
 export const DEFAULT_STYLE: ImageStyle = { exposure: 0, contrast: 0, saturation: 0, temperature: 0, tint: 0, vignette: 0, bloom: 0, chromatic: 0 }
 
 export interface ExplodeSettings {
@@ -235,7 +254,7 @@ export interface MatRule {
   pattern: string
   target: string
 }
-export type Interaction = 'select' | 'annotate' | 'measure' | 'flow' | 'label' | 'highlight' | 'focus'
+export type Interaction = 'select' | 'annotate' | 'measure' | 'flow' | 'label' | 'highlight' | 'focus' | 'region'
 export type GizmoMode = 'none' | 'translate' | 'rotate'
 
 /** Workspace preferences (per browser, not saved in projects). */
@@ -272,6 +291,8 @@ export interface ExportProgress {
   label: string
   done: number
   total: number
+  /** what is counted ("Image" by default, "Échantillon" for the path tracer) */
+  unit?: string
 }
 
 export interface State {
@@ -352,6 +373,17 @@ export interface State {
   /** photo behind the product (asset id), used instead of the colour when `on` */
   backplate: { asset: string | null; on: boolean }
   groundReflect: { on: boolean; strength: number; blur: number }
+
+  final: FinalSettings
+  /** engine used by "Export image" */
+  renderEngine: 'raster' | 'final'
+  /** live path-traced preview in the viewport */
+  finalPreview: boolean
+  /** progress of the live preview (samples) */
+  finalStatus: { samples: number; target: number } | null
+  /** part of the export frame to render (fractions of the frame), null = all */
+  region: { x: number; y: number; w: number; h: number } | null
+  queue: QueueSettings
 
   focal: number // mm (35 mm equivalent)
   views: CameraView[]
@@ -468,6 +500,13 @@ export const useStore = create<State>((set) => ({
   lensShift: { x: 0, y: 0 },
   backplate: { asset: null, on: false },
   groundReflect: { on: false, strength: 0.35, blur: 0.3 },
+
+  final: DEFAULT_FINAL,
+  renderEngine: 'raster',
+  finalPreview: false,
+  finalStatus: null,
+  region: null,
+  queue: { views: ['current'], variants: ['current'], envs: ['current'], engine: 'raster', template: '{model}_{view}_{variant}_{env}' },
 
   focal: 50,
   views: [],

@@ -153,6 +153,24 @@ Onglet **Export** :
 Les annotations, cotes, flux et la silhouette apparaissent dans les images, vidéos et planches ; le
 contour de sélection et l'interface n'y apparaissent jamais.
 
+### Rendu qualité finale, passes et file de rendu
+
+- **Export → Image PNG → Moteur de rendu** : « Rapide » (instantané) ou « Qualité finale » (tracé de
+  chemins : verre, reflets, ombres douces et lumière indirecte exacts). Réglez les **échantillons**
+  (plus = moins de bruit), les **rebonds**, les **traversées du verre**, le compromis **caustiques ↔
+  lissage**, le **débruitage** et un **temps maximum**. Le **fond studio** (« Cyclo ») reçoit ombres et
+  reflets sur un fond uni.
+- **Aperçu qualité finale dans la vue** : l'image s'affine en continu ; elle repart de zéro à chaque
+  mouvement de caméra ou modification.
+- **Zone de rendu → Tracer…** : tracez un rectangle dans la vue ; seul ce détail est rendu, à la même
+  définition que l'image entière (idéal pour vérifier un reflet sans tout recalculer).
+- **Passes de compositing** : un .zip avec beauté, alpha, ombres seules, profondeur, normales,
+  occlusion ambiante et masques par pièce / par matériau (couleurs listées dans `id_colours.csv`).
+- **File de rendu** : cochez des vues, des variantes et des environnements ; toutes les combinaisons
+  sont rendues et nommées selon le modèle (`{model}_{view}_{variant}_{env}`), dans un .zip.
+- Limites : la coupe et le style trait ne sont pas pris en charge par le moteur final ; les vidéos
+  utilisent le moteur rapide.
+
 ## 8. Projets et sauvegarde
 
 - **Enregistrer** crée un fichier `.lightkey` (modèle, matériaux, vues, annotations, réglages).

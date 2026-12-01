@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-12-01
+
+### Added
+- Final-quality engine: progressive GPU path tracing (three-gpu-pathtracer) with accurate glass,
+  reflections, soft shadows, indirect light and physical depth of field; samples, light and glass
+  bounces, caustics ↔ smoothing, denoising and a time limit. Loaded on demand.
+- Studio sweep backdrop for final renders on solid backgrounds (catches shadows and reflections);
+  image styles, exact background colour or photo and transparent output work as with the fast engine.
+- Live final-quality preview in the viewport, refined progressively and restarted on any change.
+- Region render: draw a rectangle to render only a detail, at the export's pixel density.
+- Compositing passes (.zip): beauty, alpha, shadows only, depth, normals, ambient occlusion, part and
+  material ID masks without anti-aliasing, plus a CSV of the ID colours.
+- Render queue: any combination of saved views × variants × environments, fast or final engine,
+  file names from a template ({model} {view} {variant} {env} {engine} {n}), downloaded as one zip.
+
 ## [0.8.0] - 2026-12-01
 
 ### Added

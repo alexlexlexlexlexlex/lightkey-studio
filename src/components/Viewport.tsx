@@ -140,6 +140,7 @@ export default function Viewport() {
         className="pointer-events-none absolute inset-0 h-full w-full"
       />
       <CropOverlay />
+      <FinalBadge />
       <InteractionHint />
       <div
         ref={(d) => {
@@ -194,7 +195,9 @@ function InteractionHint() {
   const pending = useStore((s) => s.pendingMeasure)
   if (mode === 'select') return null
   const text =
-    mode === 'highlight'
+    mode === 'region'
+      ? t('Tracez le rectangle à rendre')
+      : mode === 'highlight'
       ? t('Cliquez sur la pièce là où le reflet de la lumière doit apparaître')
       : mode === 'focus'
       ? t('Cliquez sur le point à mettre au net')
@@ -217,10 +220,31 @@ function InteractionHint() {
 function CropOverlay() {
   const aspect = useStore((s) => s.aspect)
   const vp = useStore((s) => s.viewportSize)
-  if (aspect === 'view' || !vp.w) return null
+  const region = useStore((s) => s.region)
+  const interaction = useStore((s) => s.interaction)
+  if (!vp.w) return null
   const r = cropRect(vp.w, vp.h, aspect)
+  const regionBox = region && (
+    <div
+      className="pointer-events-none absolute border-2 border-dashed border-amber-400"
+      style={{ left: r.x + region.x * r.w, top: r.y + region.y * r.h, width: region.w * r.w, height: region.h * r.h }}
+    >
+      <span className="absolute -top-5 left-0 rounded bg-amber-400 px-1 text-[10px] font-medium text-zinc-900">{t('Zone de rendu')}</span>
+    </div>
+  )
+  const selector = interaction === 'region' && <RegionSelector frame={r} />
+  if (aspect === 'view')
+    return (
+      <>
+        {regionBox}
+        {selector}
+      </>
+    )
   const shade = 'absolute bg-black/55'
   return (
+    <>
+    {regionBox}
+    {selector}
     <div className="pointer-events-none absolute inset-0">
       <div className={shade} style={{ left: 0, top: 0, width: vp.w, height: r.y }} />
       <div className={shade} style={{ left: 0, top: r.y + r.h, width: vp.w, height: vp.h - r.y - r.h }} />
@@ -233,6 +257,70 @@ function CropOverlay() {
         <div className="absolute inset-x-0 top-1/3 border-t border-white/15" />
         <div className="absolute inset-x-0 top-2/3 border-t border-white/15" />
       </div>
+    </div>
+    </>
+  )
+}
+
+/** Drag a rectangle to render only that part of the export frame. */
+function RegionSelector({ frame }: { frame: { x: number; y: number; w: number; h: number } }) {
+  const [drag, setDrag] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
+  const rel = (e: React.PointerEvent) => {
+    const b = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    return { x: e.clientX - b.left, y: e.clientY - b.top }
+  }
+  const rect = drag && {
+    x: Math.min(drag.x0, drag.x1),
+    y: Math.min(drag.y0, drag.y1),
+    w: Math.abs(drag.x1 - drag.x0),
+    h: Math.abs(drag.y1 - drag.y0),
+  }
+  return (
+    <div
+      className="absolute inset-0 z-10 cursor-crosshair"
+      onPointerDown={(e) => {
+        const p = rel(e)
+        ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+        setDrag({ x0: p.x, y0: p.y, x1: p.x, y1: p.y })
+      }}
+      onPointerMove={(e) => drag && setDrag({ ...drag, x1: rel(e).x, y1: rel(e).y })}
+      onPointerUp={() => {
+        if (rect && rect.w > 8 && rect.h > 8) {
+          // clamp to the frame and store as fractions of it
+          const x0 = Math.max(frame.x, rect.x)
+          const y0 = Math.max(frame.y, rect.y)
+          const x1 = Math.min(frame.x + frame.w, rect.x + rect.w)
+          const y1 = Math.min(frame.y + frame.h, rect.y + rect.h)
+          if (x1 - x0 > 4 && y1 - y0 > 4)
+            useStore.getState().set({ region: { x: (x0 - frame.x) / frame.w, y: (y0 - frame.y) / frame.h, w: (x1 - x0) / frame.w, h: (y1 - y0) / frame.h } })
+        }
+        setDrag(null)
+        useStore.getState().set({ interaction: 'select' })
+      }}
+    >
+      {rect && <div className="absolute border-2 border-dashed border-amber-300 bg-amber-300/10" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }} />}
+    </div>
+  )
+}
+
+/** Progress of the live final-quality preview. */
+function FinalBadge() {
+  useStore((s) => s.ui.lang)
+  const on = useStore((s) => s.finalPreview)
+  const status = useStore((s) => s.finalStatus)
+  const set = useStore((s) => s.set)
+  if (!on) return null
+  const pct = status ? Math.min(100, Math.round((status.samples / status.target) * 100)) : 0
+  return (
+    <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-zinc-900/85 px-3 py-1 text-[11px] text-zinc-200 shadow-lg ring-1 ring-white/10">
+      <span className="h-2 w-2 rounded-full bg-amber-400" />
+      {status ? t('Qualité finale : {n} / {m} échantillons', { n: status.samples, m: status.target }) : t('Qualité finale : préparation…')}
+      <span className="h-1 w-16 overflow-hidden rounded-full bg-zinc-700">
+        <span className="block h-full bg-amber-400" style={{ width: `${pct}%` }} />
+      </span>
+      <button className="text-zinc-400 hover:text-zinc-50" onClick={() => set({ finalPreview: false })} title={t('Arrêter l’aperçu')}>
+        ×
+      </button>
     </div>
   )
 }
@@ -247,7 +335,7 @@ function ExportOverlay() {
       <div className="w-80 rounded-xl bg-zinc-900 p-5 shadow-2xl ring-1 ring-white/10">
         <div className="mb-1 text-sm font-medium text-zinc-100">{p.label}</div>
         <div className="mb-3 text-xs tabular-nums text-zinc-400">
-          Image {p.done} / {p.total} · {pct}%
+          {p.unit ?? t('Image')} {p.done} / {p.total} · {pct}%
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
           <div className="h-full bg-accent transition-[width]" style={{ width: `${pct}%` }} />
@@ -837,7 +925,7 @@ function ScaleFigure() {
 
   if (!fig.show || !model) return null
   return (
-    <mesh ref={ref} geometry={geo}>
+    <mesh ref={ref} geometry={geo} userData={{ keepInFinal: true }}>
       <meshBasicMaterial color="#9aa0a8" side={THREE.DoubleSide} />
     </mesh>
   )

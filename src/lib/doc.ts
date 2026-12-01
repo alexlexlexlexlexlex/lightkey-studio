@@ -73,6 +73,10 @@ export const SETTINGS_KEYS = [
   'lensShift',
   'backplate',
   'groundReflect',
+  'final',
+  'renderEngine',
+  'region',
+  'queue',
 ] as const satisfies readonly (keyof State)[]
 
 export type Settings = Pick<State, (typeof SETTINGS_KEYS)[number]>
