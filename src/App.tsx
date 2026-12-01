@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Viewport from './components/Viewport'
 import Library from './components/Library'
 import Inspector from './components/Inspector'
+import Timeline from './components/Timeline'
 import { useStore, viewportApi } from './store'
 import { importFiles, loadDemo } from './lib/actions'
 import { captureImage } from './lib/render'
@@ -79,6 +80,7 @@ export default function App() {
     document.documentElement.dataset.theme = ui.theme
   }, [ui.theme])
 
+  const timelineOpen = useStore((s) => s.timelineOpen)
   return (
     <div className="flex h-full flex-col bg-zinc-950 text-zinc-100 select-none">
       <TopBar key={'top' + ui.lang} />
@@ -91,7 +93,10 @@ export default function App() {
             <Splitter side="left" />
           </>
         )}
-        <Viewport />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Viewport />
+          {timelineOpen && <Timeline key={'tl' + ui.lang} />}
+        </div>
         {ui.rightOpen && (
           <>
             <Splitter side="right" />
@@ -198,6 +203,7 @@ function ToolBar() {
 }
 
 function TopBar() {
+  const timelineOn = useStore((s) => s.timelineOpen)
   const input = useRef<HTMLInputElement>(null)
   const modelName = useStore((s) => s.modelName)
   return (
@@ -238,6 +244,13 @@ function TopBar() {
           className="rounded-md px-3 py-1.5 text-xs text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-200"
         >
           {t("Recadrer")}
+        </button>
+        <button
+          onClick={() => useStore.getState().set({ timelineOpen: !useStore.getState().timelineOpen })}
+          className={`rounded-md px-3 py-1.5 text-xs transition hover:bg-zinc-800 hover:text-zinc-200 ${timelineOn ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-400'}`}
+          title={t('Timeline d’animation')}
+        >
+          {t("Animation")}
         </button>
         <button
           onClick={captureImage}

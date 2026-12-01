@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.12.0] - 2026-12-01
+
+### Added
+- Animation timeline ("Animation" in the top bar): clips for parts (move in mm along world axes,
+  rotate about their centre, fade), exploded view, section sweep, camera orbit and dolly, flights to
+  saved views or studios, focus pulls, light rotation and studio switches. Drag a clip to move it,
+  its right edge to change its length, click the ruler to scrub, Space to play.
+- Easing curves per clip: smooth, linear, ease in, ease out, bounce, instant.
+- Animation wizard: 360° spin, explode and back, drop assembly (parts fall one by one and bounce
+  into place), disassembly, approach, section reveal.
+- Gravity settle: selected parts drop onto the ground or the part below (bounding boxes, no tipping).
+- Video export from the timeline, with optional motion blur (4 or 8 sub-frames per frame).
+- Clips never change the edit state: closing the timeline or ⟲ restores the scene exactly;
+  animations are saved in projects.
+
 ## [0.11.1] - 2026-12-01
 
 ### Changed

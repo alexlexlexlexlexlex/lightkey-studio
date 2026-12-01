@@ -95,6 +95,31 @@ export interface Studio {
   choices: Record<string, string>
 }
 
+/** Animation clip on the timeline (applied on top of the edit state, never changing it). */
+export type Ease = 'linear' | 'ease' | 'in' | 'out' | 'bounce' | 'hold'
+export type ClipKind = 'move' | 'rotate' | 'fade' | 'explode' | 'section' | 'orbit' | 'dolly' | 'view' | 'focus' | 'light' | 'studio'
+export interface AnimClip {
+  id: string
+  kind: ClipKind
+  start: number // s
+  duration: number // s
+  ease: Ease
+  nodes?: number[] // move / rotate / fade
+  vec?: [number, number, number] // move: mm along world axes
+  reverse?: boolean // move: come from the offset back to the part's place (drops, assembly)
+  axis?: 'x' | 'y' | 'z' // rotate
+  angle?: number // rotate / orbit / light: degrees
+  from?: number // explode / section / dolly / focus / fade
+  to?: number
+  viewId?: string // view: saved view or studio id
+  studioId?: string // studio switch
+  label?: string
+}
+export interface AnimationSettings {
+  duration: number
+  clips: AnimClip[]
+}
+
 /** Post-processing "image style". */
 export interface ImageStyle {
   exposure: number // EV
@@ -160,6 +185,10 @@ export interface VideoSettings {
   lightFollowsCamera: boolean
   explode: 'none' | 'out' | 'outback'
   sectionSweep: boolean
+  /** 'turntable' = rotation / explode presets above, 'timeline' = the animation timeline */
+  source?: 'turntable' | 'timeline'
+  /** motion blur: sub-frames averaged per frame (0 = off) */
+  motionBlur?: number
 }
 
 export const ENVIRONMENTS: { id: Exclude<EnvId, 'custom'>; name: string; hint: string; preview: string }[] = [
@@ -431,6 +460,12 @@ export interface State {
   queue: QueueSettings
   options: OptionGroup[]
   studios: Studio[]
+  animation: AnimationSettings
+  /** timeline panel open (not saved) */
+  timelineOpen: boolean
+  animTime: number
+  animPlaying: boolean
+  animSelected: string | null
 
   focal: number // mm (35 mm equivalent)
   views: CameraView[]
@@ -556,6 +591,11 @@ export const useStore = create<State>((set) => ({
   region: null,
   options: [],
   studios: [],
+  animation: { duration: 8, clips: [] },
+  timelineOpen: false,
+  animTime: 0,
+  animPlaying: false,
+  animSelected: null,
   queue: { views: ['current'], variants: ['current'], envs: ['current'], engine: 'raster', template: '{model}_{view}_{variant}_{env}' },
 
   focal: 50,

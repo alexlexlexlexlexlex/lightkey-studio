@@ -665,7 +665,8 @@ function ExportPanel() {
   const full = imageDims(crop, imageSize)
   const img = region ? { w: Math.round(full.w * region.w), h: Math.round(full.h * region.h) } : full
   const vid = videoDims(crop, video.quality)
-  const frames = Math.round(video.duration * video.fps)
+  const anim = useStore((s) => s.animation)
+  const frames = Math.round((video.source === 'timeline' ? anim.duration : video.duration) * video.fps)
 
   return (
     <>
@@ -708,6 +709,36 @@ function ExportPanel() {
       </Section>
 
       <Section title={t("Vidéo / animation")}>
+        <Segmented<'turntable' | 'timeline'>
+          value={video.source ?? 'turntable'}
+          options={[
+            { value: 'turntable', label: t('Rotation / éclaté') },
+            { value: 'timeline', label: t('Timeline') },
+          ]}
+          onChange={(source) => setVideo({ source })}
+        />
+        {video.source === 'timeline' ? (
+          <>
+            <div className="text-[11px] text-zinc-500">
+              {anim.clips.length
+                ? t('{n} clip(s), {d} s — réglez-les dans la timeline (bouton « Animation » en haut).', { n: anim.clips.length, d: anim.duration })
+                : t('La timeline est vide : ouvrez « Animation » en haut et ajoutez des clips ou un modèle.')}
+            </div>
+            <div>
+              <div className="mb-1.5 text-xs text-zinc-400">{t('Flou de mouvement')}</div>
+              <Segmented<number>
+                value={video.motionBlur ?? 0}
+                options={[
+                  { value: 0, label: t('Aucun') },
+                  { value: 4, label: '×4' },
+                  { value: 8, label: '×8' },
+                ]}
+                onChange={(motionBlur) => setVideo({ motionBlur })}
+              />
+            </div>
+          </>
+        ) : (
+        <>
         <Toggle label={t("Rotation 3D (pivot)")} checked={video.rotate} onChange={(v) => setVideo({ rotate: v })} />
         {video.rotate && (
           <Segmented<number>
@@ -740,6 +771,8 @@ function ExportPanel() {
         />
         <Toggle label={t("Éclairage fixe par rapport au produit")} checked={!video.lightFollowsCamera} onChange={(v) => setVideo({ lightFollowsCamera: !v })} />
         <Slider label={t("Durée")} value={video.duration} min={2} max={30} step={1} format={(v) => `${v} s`} onChange={(v) => setVideo({ duration: v })} />
+        </>
+        )}
         <div className="grid grid-cols-2 gap-2">
           <div>
             <div className="mb-1.5 text-xs text-zinc-400">{t("Images/s")}</div>
@@ -773,6 +806,12 @@ function ExportPanel() {
         <div className="flex gap-2">
           <button
             onClick={() => {
+              if (video.source === 'timeline') {
+                // the timeline plays the animation itself
+                set({ timelineOpen: true })
+                void import('../lib/animation').then((m) => m.play())
+                return
+              }
               setPreviewing(true)
               togglePreview(() => setPreviewing(false))
             }}

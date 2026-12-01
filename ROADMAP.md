@@ -99,12 +99,14 @@ The biggest visual gain for product shots.
 - ⬜ Textures and labels in the web configurator; studios in the render queue; 360° spins with the
   final-quality engine.
 
-## Batch F — v0.9 · Animation
+## Batch F — v0.12 · Animation
 
-- **Keyframe timeline** with tracks for parts (move, rotate, fade), camera (orbit, dolly, path, focus),
-  materials, environment and studio switches.
-- Easing curves, **motion blur**, an **animation wizard** for common moves.
-- **Physics drop**: let parts settle naturally on the ground or on each other.
+- ✅ **Timeline** with clips for parts (move, rotate, fade), camera (orbit, dolly, views, focus),
+  exploded view, section, light and studio switches.
+- ✅ Easing curves, **motion blur**, an **animation wizard** for common moves.
+- ✅ **Gravity settle**: parts drop onto the ground or onto what is below (bounding boxes).
+- ⬜ Free camera paths (splines), per-key curve editor, rigid-body physics with tipping and collisions,
+  material animation (colour changes over time), timeline videos with the final-quality engine.
 
 ## Batch G — v1.0 · Geometry & automation
 

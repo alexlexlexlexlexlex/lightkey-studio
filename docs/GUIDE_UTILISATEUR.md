@@ -153,6 +153,19 @@ Onglet **Export** :
 Les annotations, cotes, flux et la silhouette apparaissent dans les images, vidéos et planches ; le
 contour de sélection et l'interface n'y apparaissent jamais.
 
+### Animation
+
+**Animation** (barre du haut) ouvre la timeline sous la vue. « + Clip » ajoute un mouvement : pour
+Déplacer, Tourner et Fondu, sélectionnez d'abord les pièces. Glissez une barre pour la décaler, son bord
+droit pour l'allonger ; cliquez la règle pour vous placer dans le temps, Espace pour lire. Un clic sur un
+clip ouvre ses réglages (début, durée, courbe — dont « Rebond » —, valeurs en mm ou en degrés).
+L'**Assistant** crée une animation complète en un clic : rotation 360°, éclaté aller-retour, assemblage par
+chute, démontage, approche, révélation en coupe. « Poser par gravité » fait descendre les pièces
+sélectionnées jusqu'au sol ou à la pièce en dessous (calcul par boîtes englobantes : une pièce ne
+s'emboîte pas dans une autre). Les clips ne modifient pas votre scène : fermer la timeline ou ⟲ la
+remet exactement comme avant. Pour la vidéo : **Export → Vidéo → Timeline**, avec un flou de mouvement
+optionnel.
+
 ### Options, studios et configurateur
 
 - **Scène → Options et configurations** : sélectionnez les pièces d'une option puis « + Option de

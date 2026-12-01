@@ -133,6 +133,8 @@ export function applyExplode(s: Pick<ExplodeSettings, 'amount' | 'strength' | 'm
 }
 
 export const getRestBox = () => restBox
+/** Is this object moved by the exploded view (its position is rewritten by applyExplode)? */
+export const isExplodeUnit = (o: THREE.Object3D) => units.some((u) => u.obj === o)
 
 /** Per-unit offset at amount = 1, in each unit's parent space (used by the web viewer export). */
 export function unitDeltas(s: Pick<ExplodeSettings, 'strength' | 'mode'>) {

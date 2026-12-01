@@ -9,7 +9,7 @@ from html import escape
 
 SITE = 'https://alexlexlexlexlexlex.github.io/lightkey-studio/'
 REPO = 'https://github.com/alexlexlexlexlexlex/lightkey-studio'
-VERSION = '0.11.1'
+VERSION = '0.12.0'
 
 CONTENT = {
     'en': {
@@ -49,6 +49,7 @@ CONTENT = {
             ('Web configurator & 360° spin', 'Send clients a single .html where they choose options and colourways, switch views and cut the product — or embed an interactive 360° spin on your website.'),
             ('One-click premium packshots', 'Pure white, deep black or soft grey: studio light, seamless backdrop, soft shadow or floor reflection, 85 mm lens, straight verticals and final-quality settings in a single click.'),
             ('Final-quality rendering', 'Progressive path tracing for accurate glass, reflections and soft shadows, live preview, region renders, compositing passes and a render queue for every view, variant and studio.'),
+            ('Animation timeline', 'Move, rotate and fade parts, explode, cut, fly the camera and switch studios on a timeline; one-click drop assembly, disassembly and reveal animations with motion blur.'),
             ('Video export', 'Turntable, explode / reassemble and section sweeps, rendered frame by frame to MP4, WebM or a PNG sequence.'),
             ('A3 PDF boards', 'One click builds a presentation board: overview, exploded view, section and a title block with parts list and finishes.'),
             ('Shareable 3D viewer', 'Export a single .html file your clients open in any browser to rotate the product, explode it and read the callouts.'),
@@ -125,6 +126,7 @@ CONTENT = {
             ('Configurateur web et tour 360°', 'Envoyez à vos clients un seul fichier .html où ils choisissent options et coloris, changent de vue et coupent le produit — ou intégrez un tour 360° interactif à votre site.'),
             ('Packshot premium en un clic', 'Blanc pur, noir profond ou gris doux : lumière de studio, fond sans raccord, ombre douce ou reflet au sol, objectif 85 mm, verticales droites et réglages qualité finale en un seul clic.'),
             ('Rendu qualité finale', 'Tracé de chemins progressif pour un verre, des reflets et des ombres douces exacts, aperçu en direct, rendu de zone, passes de compositing et file de rendu pour chaque vue, variante et studio.'),
+            ('Timeline d’animation', 'Déplacez, tournez et faites apparaître les pièces, éclatez, coupez, faites voler la caméra et changez de studio ; assemblages par chute, démontages et révélations en un clic, avec flou de mouvement.'),
             ('Export vidéo', 'Rotation, éclatement / réassemblage et balayage de coupe, rendus image par image en MP4, WebM ou séquence PNG.'),
             ('Planches A3 en PDF', 'Un clic génère une planche : vue d’ensemble, éclaté, coupe et cartouche avec nomenclature et finitions.'),
             ('Visionneuse 3D à partager', 'Un seul fichier .html que vos clients ouvrent dans n’importe quel navigateur pour tourner, éclater et lire les annotations.'),

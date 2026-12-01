@@ -197,6 +197,10 @@ function backplateTexture(id: string) {
   return { tex: backTex, aspect: a.aspect }
 }
 
+/** Depth-of-field values driven by the animation timeline (null = the store's). */
+let dofOverride: { enabled: boolean; focus: number } | null = null
+export const setDofOverride = (d: { enabled: boolean; focus: number } | null) => (dofOverride = d)
+
 export interface FrameOptions {
   /** framed region as a fraction of the output (viewport: the export crop; exports: the whole image) */
   crop?: { x: number; y: number; w: number; h: number }
@@ -209,7 +213,8 @@ export function renderFrame(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera:
   const style = st.imageStyle
   gl.toneMappingExposure = Math.pow(2, style.exposure)
   const photo = st.backplate.on && st.backplate.asset && !st.showEnvBackground && !opts.transparent ? backplateTexture(st.backplate.asset) : null
-  const needsChain = styled(style) || st.dof.enabled || !!photo
+  const dof = dofOverride ? { ...st.dof, ...dofOverride } : st.dof
+  const needsChain = styled(style) || dof.enabled || !!photo
   if (!needsChain) {
     gl.render(scene, camera)
     return
@@ -219,11 +224,11 @@ export function renderFrame(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera:
   const crop = opts.crop ?? { x: 0, y: 0, w: 1, h: 1 }
 
   // depth of field
-  c.bokeh.enabled = st.dof.enabled
-  if (st.dof.enabled) {
+  c.bokeh.enabled = dof.enabled
+  if (dof.enabled) {
     const u = c.bokeh.uniforms as Record<string, THREE.IUniform>
-    u.focus.value = st.dof.focus
-    u.aperture.value = 0.06 / Math.max(0.7, st.dof.fStop)
+    u.focus.value = dof.focus
+    u.aperture.value = 0.06 / Math.max(0.7, dof.fStop)
     u.maxblur.value = 0.02
     u.aspect.value = size.x / size.y
     u.nearClip.value = camera.near

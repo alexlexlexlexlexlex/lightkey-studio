@@ -104,6 +104,10 @@ export function handleShortcut(e: KeyboardEvent): boolean {
     return true
   }
   if (e.key === '?') return st.set({ showShortcuts: !st.showShortcuts }), true
+  if (e.key === ' ' && st.timelineOpen) {
+    void import('./animation').then((m) => (useStore.getState().animPlaying ? m.stopPlayback() : m.play()))
+    return true
+  }
   if (e.key === 'F3') return st.setUi({ hud: !st.ui.hud }), true
   if (e.key === 'Delete' || e.key === 'Backspace') return deleteSelection(), true
   if (digit && !e.altKey) {

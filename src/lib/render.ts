@@ -297,7 +297,10 @@ export async function exportVideo() {
     w = even(w * k)
     h = even(h * k)
   }
-  const total = Math.max(1, Math.round(v.duration * v.fps))
+  const useTimeline = v.source === 'timeline' && st.animation.clips.length > 0
+  const anim = useTimeline ? await import('./animation') : null
+  const total = Math.max(1, Math.round((useTimeline ? st.animation.duration : v.duration) * v.fps))
+  const subframes = useTimeline ? Math.max(1, v.motionBlur ?? 0) : 1
   const base = fileBase()
 
   // PNG sequence: ask for a folder first (needs the click gesture), else zip
@@ -393,12 +396,42 @@ export async function exportVideo() {
   await new Promise((r) => setTimeout(r, 50))
   const restore = beginOutput(w, h, crop, false)
   let failed: unknown = null
+  let blurCanvas: HTMLCanvasElement | null = null
   const flowT0 = flowClock.t
   flowClock.manual = true
   try {
     for (let i = 0; i < total; i++) {
       if (cancelRequested) break
       flowClock.t = flowT0 + i / v.fps
+      if (anim) {
+        // timeline: evaluate the clips; motion blur = sub-frames over half a frame, averaged
+        for (let k = 0; k < subframes; k++) {
+          anim.evaluate((i + (subframes > 1 ? (k / subframes) * 0.5 : 0)) / v.fps)
+          advance(performance.now())
+          composite(w, h, crop)
+          if (subframes > 1) {
+            if (!blurCanvas) {
+              blurCanvas = document.createElement('canvas')
+              blurCanvas.width = w
+              blurCanvas.height = h
+            }
+            const bg = blurCanvas.getContext('2d')!
+            bg.globalAlpha = 1 / (k + 1)
+            bg.drawImage(comp, 0, 0)
+          }
+        }
+        if (blurCanvas) {
+          const cg = comp.getContext('2d')!
+          cg.clearRect(0, 0, w, h)
+          cg.drawImage(blurCanvas, 0, 0)
+        }
+        await enc.add(i)
+        if (i % 3 === 0 || i === total - 1) {
+          useStore.getState().set({ exporting: { label: t('Rendu vidéo'), done: i + 1, total } })
+          await new Promise((r) => setTimeout(r, 0))
+        }
+        continue
+      }
       const p = total === 1 ? 0 : i / (v.explode === 'none' && v.rotate && !v.sectionSweep ? total : total - 1)
       const a = animationAt(p)
       // camera orbit around the target (vertical axis)
@@ -425,6 +458,7 @@ export async function exportVideo() {
   }
   restore()
   flowClock.manual = false
+  anim?.stopAnimation()
   // put the scene back exactly as the user left it
   camera.position.copy(startPos)
   camera.lookAt(target)
@@ -454,7 +488,7 @@ export async function exportVideo() {
         'info',
         v.format === 'png'
           ? t('{n} images exportées ({w}×{h})', { n: total, w, h }) + (dir ? ` ${t('dans le dossier choisi')}` : '')
-          : t('Vidéo exportée : {w}×{h}, {d}s à {fps} i/s', { w, h, d: v.duration, fps: v.fps }),
+          : t('Vidéo exportée : {w}×{h}, {d}s à {fps} i/s', { w, h, d: Math.round((total / v.fps) * 10) / 10, fps: v.fps }),
       )
     }
   } catch (err) {

@@ -88,7 +88,8 @@ elevation, distance, size, angle, softness, shadow, on }`, distances in model ra
 denoise, floor: "auto"|"sweep"|"none" }`, `region: { x, y, w, h } | null` as fractions of the frame,
 `queue: { views, variants, envs, engine, template }`), configurations (`options`: `{ id, name,
 kind: "parts"|"material", targets: [node], choices: [{ id, name, nodes?: [node], mat?: <material state> }],
-current }`) and studios (`studios`: `{ id, name, camera: { position, target, fov }, look: { …settings },
+current }`) the animation (`animation`: `{ duration, clips: [{ id, kind, start, duration, ease, nodes?, vec?,
+reverse?, axis?, angle?, from?, to?, viewId?, studioId? }] }`) and studios (`studios`: `{ id, name, camera: { position, target, fov }, look: { …settings },
 choices: { groupId: choiceId } }`), the project material library (`matLib`: `{ id, name, mat: <material state> }`) and assignment rules
 (`matRules`: `{ id, pattern, target: "preset:<id>" | "lib:<id>" }`).
 

@@ -147,6 +147,15 @@ export function captureStudio(name: string): Studio | null {
   return studio
 }
 
+/** Applies a studio's look and configuration, without moving the camera (animation). */
+export function applyStudioLook(id: string) {
+  const st = useStore.getState()
+  const s = st.studios.find((x) => x.id === id)
+  if (!s) return
+  st.set(s.look as never)
+  for (const [g, c] of Object.entries(s.choices)) applyChoice(g, c)
+}
+
 export async function applyStudio(id: string, instant = false) {
   const st = useStore.getState()
   const s = st.studios.find((x) => x.id === id)

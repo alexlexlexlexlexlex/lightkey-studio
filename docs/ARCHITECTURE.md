@@ -152,6 +152,22 @@ it reads changes and resetting the accumulation when the camera moves. Note: thr
 ambient occlusion). `queue.ts` iterates views × variants × environments, waits for the environment
 map to regenerate, renders with the chosen engine and restores the scene afterwards.
 
+## Animation (`animation.ts`, `components/Timeline.tsx`)
+
+The timeline is a list of clips evaluated at time t on top of the edit state: `evaluate(t)` resets
+the rest pose, applies the animated exploded amount, then part moves (world millimetres converted to
+parent space), rotations about the part's rest centre and fades (material opacity, original values
+cached), the section plane, environment rotation, a depth-of-field override, studio looks (discrete)
+and finally the camera (start camera → views, orbits, dolly). A session caches everything it touches;
+`stopAnimation` restores it, so animation never edits the document. Video export calls `evaluate`
+per frame, averaging sub-frames for motion blur.
+
+## Rendering on demand
+
+The canvas uses `frameloop="demand"`: any store change, camera move, gizmo drag, tween, flow
+animation or unconverged final preview asks for a frame (`viewportApi.invalidate`); an idle app
+renders nothing. Final renders wait on a GPU fence after each tile and adapt the tile size.
+
 ## Display layer (`display.ts`)
 
 The material a user edits is the part's **real** material. When a render style (clay, line…) or

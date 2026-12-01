@@ -59,6 +59,7 @@ Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs
 - **Region render**: draw a rectangle to render only a detail at full export resolution.
 - **Compositing passes** (.zip): beauty, alpha, shadows only, depth, normals, ambient occlusion, per-part and per-material ID masks.
 - **Render queue**: views × variants × environments in one go, file names from a template.
+- **Animation timeline**: clips to move, rotate or fade parts, explode, sweep the section, orbit / dolly the camera, fly to saved views, pull focus, turn the light and switch studios — with easing curves (including bounce), an animation wizard (360° spin, explode and back, drop assembly, disassembly, approach, section reveal), gravity settle and motion blur in video exports.
 - **Video**: turntable, explode / reassemble, section sweep — rendered frame by frame to **MP4 (H.264)**, **WebM** or a **PNG sequence**.
 - **A3 PDF presentation board**: overview, exploded view, section and a title block (parts list, finishes, overall dimensions).
 - **Web viewer and configurator**: a single `.html` file your clients open in any browser — orbit, explode slider, annotations, **options and colourways to choose**, variants, studio views and an interactive section.
