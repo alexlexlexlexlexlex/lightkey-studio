@@ -140,7 +140,30 @@ export interface BoardSettings {
   section: boolean
   mainView: string // '' = current view, else a saved view id
 }
-export type Interaction = 'select' | 'annotate' | 'measure' | 'flow'
+/** A logo / label projected onto a part (decal). */
+export interface Label {
+  id: string
+  name: string
+  asset: string // image asset id
+  anchor: Anchor | null // null until placed
+  size: number // width in mm
+  rotation: number // degrees
+  opacity: number
+  roughness: number
+}
+/** A material saved in the project library (reusable on many parts). */
+export interface LibMaterial {
+  id: string
+  name: string
+  mat: MaterialJSON
+}
+/** Automatic assignment: parts whose name matches `pattern` get `target` ('preset:<id>' or 'lib:<id>'). */
+export interface MatRule {
+  id: string
+  pattern: string
+  target: string
+}
+export type Interaction = 'select' | 'annotate' | 'measure' | 'flow' | 'label'
 export type GizmoMode = 'none' | 'translate' | 'rotate'
 
 /** Workspace preferences (per browser, not saved in projects). */
@@ -239,6 +262,12 @@ export interface State {
   flowEditId: string | null
   flowCentered: boolean
   board: BoardSettings
+  labels: Label[]
+  labelEditId: string | null
+  matLib: LibMaterial[]
+  matRules: MatRule[]
+  /** bumped when an image asset finishes loading */
+  assetVersion: number
 
   focal: number // mm (35 mm equivalent)
   views: CameraView[]
@@ -340,6 +369,11 @@ export const useStore = create<State>((set) => ({
   flowEditId: null,
   flowCentered: true,
   board: { title: '', subtitle: '', author: '', exploded: true, section: true, mainView: '' },
+  labels: [],
+  labelEditId: null,
+  matLib: [],
+  matRules: [],
+  assetVersion: 0,
 
   focal: 50,
   views: [],

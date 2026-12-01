@@ -58,10 +58,36 @@ Vous pouvez aussi déposer une HDRI (`.hdr`, `.exr`) ou un projet `.lightkey`.
 - Cliquez une pièce dans la vue (ou dans la liste **Scène → Pièces**), puis un matériau de la
   bibliothèque. Vous pouvez aussi **glisser** un matériau directement sur une pièce.
 - Le bouton **Tout** (au survol d'un matériau) l'applique à toutes les pièces.
-- Dans **Scène → Matériau** : couleur, rugosité, métallique, et en « Avancé » transmission, indice de
-  réfraction et vernis. Le champ **RAL** accepte un code (ex. `7016`) et applique la teinte.
+- Dans **Scène → Matériau** : couleur, rugosité, métallique et le champ **RAL** (ex. `7016`). Les groupes
+  repliables donnent accès au reste : **Vernis et reflets** (vernis, anisotropie et sens du brossage,
+  velours, irisation), **Paillettes** (peinture métallisée, taille en mm), **Transparence** (opacité,
+  transmission, indice, épaisseur, teinte dans la masse) et **Émission** (pièces lumineuses, LED).
+- **Textures** : choisissez une image (PNG, JPG, WebP, SVG) pour la couleur, la rugosité, le métallique,
+  le relief (normales ou bosselage) ou un masque d'opacité. Le **placement** projette l'image à sa taille
+  réelle (boîte, plan, cylindre, sphère — taille du motif en mm) ou suit les UV du fichier ; rotation et
+  décalage se règlent en dessous.
+- **Matériaux du projet** : « + Enregistrer dans les matériaux du projet » garde le matériau réglé ; il
+  apparaît en haut de la bibliothèque (clic ou glisser pour l'appliquer, double-clic pour le renommer).
+  Les pièces restent liées : « Mettre à jour » propage une retouche à toutes. **Exporter / Importer**
+  (`.lkmat`) les réutilise dans un autre projet.
+- **Règles d'attribution** (bas de la bibliothèque) : un nom ou motif (`vis*`, `joint`) → un matériau.
+  « Appliquer » habille tout le modèle d'un coup ; les règles servent aussi aux nouvelles pièces d'une révision.
 - **Réinitialiser** revient au matériau d'origine du fichier.
 - La pastille ● devant chaque pièce la masque ou l'affiche.
+
+### Étiquettes et logos
+
+**Scène → Étiquettes et logos → + Ajouter un logo**, puis cliquez sur la pièce à l'endroit voulu. Le logo
+épouse la surface (cylindres compris) et suit la vue éclatée et la coupe. Réglez largeur (mm), rotation,
+opacité et brillance ; « Déplacer » le repositionne d'un clic. Plusieurs étiquettes peuvent se superposer
+(↑ / ↓ pour l'ordre des calques). Un SVG reste net dans les rendus 4K.
+
+### Nouvelle révision du fichier
+
+**Scène → Modèle → Importer une nouvelle révision…** remplace la géométrie par la nouvelle version
+exportée de la CAO, en conservant matériaux, positions, copies, annotations, cotes, étiquettes, flux,
+variantes et vues. Les pièces sont retrouvées par leur nom et leur place dans l'assemblage ; un message
+indique combien ont été retrouvées, ajoutées (habillées par les règles) ou ont disparu.
 
 ## 3. Lumière et caméra
 

@@ -88,6 +88,37 @@ re-renders them, and data strings (material, environment, RAL names) are transla
 rather than when modules load. Exports (PDF board, parts list, HTML viewer, file names) use the
 language active when they are produced. Numbers go through `fmtNumber()`.
 
+## Materials (`materials.ts`, `nodes.ts`, `surface.ts`, `assets.ts`)
+
+Every part owns a `MeshPhysicalMaterial` (imported standard materials are upgraded). Presets build
+fresh materials; the saved *material state* (`materialState` / `applyMaterialState` in `nodes.ts`)
+lists every physical parameter plus user choices kept in `userData`: texture maps (`maps`, asset ids),
+`mapping`, `flakes`, custom name and project-library link. `finishMaterials` (`surface.ts`) turns those
+choices into textures and UVs after any change:
+
+- projections (box, planar, cylindrical, spherical) write a `uv` attribute computed in millimetres from
+  the part's *import* pose, on a per-part copy of the geometry (original UVs are kept to restore them);
+- textures are per material (shared preset textures are cloned when they need their own transform);
+- metallic flakes are injected in the shader (`onBeforeCompile`) from the object-space position, so their
+  size is real and independent of UVs, and they fade out below a pixel.
+
+Images live in `assets.ts` (id → blob + decoded canvas), outside the store, so undo snapshots carry ids
+only; projects store them under `assets/` and the auto-save in IndexedDB.
+
+## Labels (`labels.ts`)
+
+Labels are rebuilt from their anchor with `DecalGeometry`, converted into the part's local space and
+added as a child of the part (`userData.labelHelper`), so they follow explode, gizmo moves and section
+clipping. Back-facing triangles are dropped so thin parts are not printed on both sides.
+
+## Project library, rules and revisions (`library.ts`, `project.ts`)
+
+Library materials are material states; parts linked to one carry its id (`userData.lib`) and are
+updated together. Rules match a part's name or any group above it. `importRevision` keys every
+imported node by its name path (`/Group#0/Part#1`), loads the new file, maps old indices to new ones
+(path, then unique name), remaps the document, copies and every anchor in the settings, then applies
+the rules to parts that did not exist before.
+
 ## Display layer (`display.ts`)
 
 The material a user edits is the part's **real** material. When a render style (clay, line…) or

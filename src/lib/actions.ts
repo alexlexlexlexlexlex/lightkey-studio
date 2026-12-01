@@ -15,6 +15,7 @@ import {
 import { isProjectFile, openProjectFile, setHdrSource, setModelSource } from './project'
 import { selectedMeshes } from './selection'
 import { restoreOriginalValues } from './nodes'
+import { importLibrary } from './library'
 import { t } from '../i18n'
 
 function disposeObject(root: THREE.Object3D) {
@@ -42,7 +43,7 @@ export function setModelObject(object: THREE.Object3D, name: string) {
 export function loadDemo() {
   setModelSource({ kind: 'demo' })
   useStore.getState().setExplode({ amount: 0, level: 0 })
-  useStore.getState().set({ fileUnit: 'm', upAxis: 'y', annotations: [], measures: [], variants: [], flows: [], flowEditId: null })
+  useStore.getState().set({ fileUnit: 'm', upAxis: 'y', annotations: [], measures: [], variants: [], flows: [], flowEditId: null, labels: [], labelEditId: null })
   setModelObject(createDemoModel(), t('Gourde isotherme (démo)'))
 }
 
@@ -50,6 +51,8 @@ export async function importFiles(files: File[]) {
   const st = useStore.getState()
   const project = files.find(isProjectFile)
   if (project) return openProjectFile(project)
+  const library = files.find((f) => ext(f.name) === 'lkmat')
+  if (library) return importLibrary(library)
 
   const hdr = files.find((f) => HDR_EXT.includes(ext(f.name)))
   const hasModel = files.some((f) => MODEL_EXT.includes(ext(f.name)))
@@ -70,7 +73,7 @@ export async function importFiles(files: File[]) {
     if (hasModel) {
       const { object, name, unit } = await loadModelFiles(files)
       useStore.getState().setExplode({ amount: 0, level: 0 })
-      useStore.getState().set({ fileUnit: unit, upAxis: 'y', annotations: [], measures: [], variants: [], flows: [], flowEditId: null, pendingMeasure: null })
+      useStore.getState().set({ fileUnit: unit, upAxis: 'y', annotations: [], measures: [], variants: [], flows: [], flowEditId: null, pendingMeasure: null, labels: [], labelEditId: null })
       setModelObject(object, name)
       setModelSource({ kind: 'files', files })
       useStore.getState().notify('info', t('{name} importé — {n} pièce(s)', { name, n: useStore.getState().parts.length }))

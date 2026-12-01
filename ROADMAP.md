@@ -47,20 +47,21 @@ Make day-to-day work faster and less error-prone.
 - ✅ **Collapsible / resizable panels**, light theme (layout remembered per browser).
 - ✅ **English UI** and an i18n layer (follows the browser language, FR / EN switch).
 
-## Batch B — v0.5 · Materials like a pro
+## Batch B — v0.7 · Materials like a pro
 
 The biggest visual gain for product shots.
 
-- **Dedicated material types**: metallic paint (base, flakes, clear coat), translucent / subsurface,
-  emissive, anisotropic metal, toon, X-ray, plastic with transparency.
-- **Texture maps** on any material (colour, roughness, metalness, bump, normal, opacity) with
-  **mapping modes** (planar, box, cylindrical, spherical, UV, triplanar) and an interactive placement tool.
-- **Labels / decals**: drop a PNG or SVG logo on a part, move / scale / rotate it on the surface, several layers.
-- **In-project material library** (reuse a tuned material on many parts) and material import / export.
-- **Material templates**: automatic assignment by part-name rules — essential when re-importing a new
-  STEP revision.
-- **Revision manager**: re-import an updated model and keep materials, annotations and views.
-- More colour systems (NCS, Pantone-like palettes) alongside RAL.
+- ✅ **Dedicated material types**: metallic paint (base, flakes, clear coat), pearl, translucent plastic,
+  emissive, anisotropic metal, carbon fibre, fabric, plastic with transparency (X-ray and toon-like
+  looks are render styles).
+- ✅ **Texture maps** on any material (colour, roughness, metalness, bump, normal, opacity) with
+  **mapping modes** (planar, box, cylindrical, spherical, UV) in real millimetres.
+- ✅ **Labels / decals**: PNG, SVG or JPG logo on a part, size / rotation / opacity, several layers.
+- ✅ **In-project material library** (reuse a tuned material on many parts) and import / export (`.lkmat`).
+- ✅ **Material templates**: automatic assignment by part-name rules.
+- ✅ **Revision manager**: re-import an updated model and keep materials, annotations, labels and views.
+- ⬜ True triplanar blending and on-surface dragging of textures and labels (sliders for now).
+- ⬜ More colour systems (NCS, other palettes) alongside RAL.
 
 ## Batch C — v0.6 · Light & image
 

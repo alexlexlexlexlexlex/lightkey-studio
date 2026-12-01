@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ASPECTS,
   ENVIRONMENTS,
@@ -13,13 +13,11 @@ import {
   type ToneMap,
   type VideoFormat,
 } from '../store'
-import { PRESET_BY_ID, RAL, type PresetId } from '../lib/materials'
-import { resetPart } from '../lib/actions'
 import { realMaterials, type RenderStyle } from '../lib/display'
 import { contentOf, isHelper, meshesUnder, nodeChildren } from '../lib/nodes'
 import { hideSelection, nodeLabel, selectedMeshes, showAll, toggleGhostSelection, toggleIsolate } from '../lib/selection'
 import { formatLength, realScale, visibleBox } from '../lib/overlay'
-import { applyVariant, captureVariant, reloadModel } from '../lib/project'
+import { applyVariant, captureVariant, importRevision, reloadModel } from '../lib/project'
 import { exportVariants } from '../lib/variants'
 import { exportBoard } from '../lib/board'
 import { exportGLB, exportViewer } from '../lib/exporters'
@@ -28,6 +26,8 @@ import { getRestBox, levelOptions, unitData, unitOfPart } from '../lib/explode'
 import { partSectionMode, type PartSectionMode } from '../lib/section'
 import { captureImage, cropRect, exportVideo, imageDims, togglePreview, videoDims } from '../lib/render'
 import { ColorField, Section, Segmented, Slider, Toggle } from './ui'
+import { LabelsSection, MaterialEditor } from './MaterialPanels'
+import { MODEL_EXT } from '../lib/model'
 import { t } from '../i18n'
 
 export default function Inspector() {
@@ -62,6 +62,7 @@ export default function Inspector() {
             <ModelSection />
             <SceneTree />
             <MaterialEditor />
+            <LabelsSection />
             <VariantsSection />
           </>
         )}
@@ -267,105 +268,6 @@ function SceneTree() {
         })}
       </ul>
       <Hint>{t("Ctrl/Maj+clic : sélection multiple · double-clic sur un nom : renommer · clic droit dans la vue : plus d'actions.")}</Hint>
-    </Section>
-  )
-}
-
-function MaterialEditor() {
-  useStore((s) => s.selection)
-  useStore((s) => s.matVersion)
-  const bump = useStore((s) => s.bump)
-  const meshes = selectedMeshes()
-  const part = meshes[0] ? { id: meshes[0].uuid, mesh: meshes[0], name: nodeLabel(meshes[0]) } : null
-
-  if (!part) {
-    return (
-      <Section title={t("Matériau")}>
-        <Hint>{t("Cliquez une pièce dans la vue ou dans la liste pour modifier son matériau.")}</Hint>
-      </Section>
-    )
-  }
-
-  const mats = realMaterials(part.mesh) as THREE.MeshPhysicalMaterial[]
-  const mat = mats[0]
-  const presetId = mat.userData.presetId as PresetId | undefined
-  // edits apply to every selected part
-  const edit = (fn: (m: THREE.MeshPhysicalMaterial) => void) => {
-    for (const mesh of meshes) {
-      ;(realMaterials(mesh) as THREE.MeshPhysicalMaterial[]).forEach((m) => m.isMeshStandardMaterial && fn(m))
-      mesh.userData.edited = true
-    }
-    bump()
-  }
-  const isOriginal = meshes.every((m) => realMaterials(m)[0] === [m.userData.originalMaterial].flat()[0] && !m.userData.edited)
-
-  if (!mat.isMeshStandardMaterial) {
-    return (
-      <Section title={t("Matériau")}>
-        <Hint>{t("Ce matériau n'est pas éditable. Appliquez un matériau de la bibliothèque.")}</Hint>
-      </Section>
-    )
-  }
-
-  return (
-    <Section
-      title={t("Matériau")}
-      right={
-        !isOriginal && (
-          <button onClick={() => meshes.forEach((m) => resetPart(m.uuid))} className="text-[11px] text-zinc-400 hover:text-zinc-50">
-            {t("Réinitialiser")}
-          </button>
-        )
-      }
-    >
-      <div className="flex items-center gap-3">
-        <div
-          className="h-10 w-10 shrink-0 rounded-full ring-1 ring-white/15"
-          style={{ background: swatchFor(mat.color) }}
-        />
-        <div className="min-w-0">
-          <div className="truncate text-sm text-zinc-100">{meshes.length > 1 ? t('{n} pièces sélectionnées', { n: meshes.length }) : part.name}</div>
-          <div className="truncate text-[11px] text-zinc-500">
-            {presetId ? t(PRESET_BY_ID[presetId].name) : mat.name || t('Matériau d’origine')}
-            {mats.length > 1 && ` · ${t('{n} sous-matériaux', { n: mats.length })}`}
-          </div>
-        </div>
-      </div>
-
-      <ColorField
-        label={t("Couleur")}
-        value={`#${mat.color.getHexString()}`}
-        onChange={(v) =>
-          edit((m) => {
-            m.color.set(v)
-            delete m.userData.ral
-          })
-        }
-      />
-      <RalField
-        value={(mat.userData.ral as string | undefined) ?? ''}
-        onPick={(code) =>
-          edit((m) => {
-            m.color.set(RAL[code].hex)
-            m.userData.ral = code
-          })
-        }
-      />
-      <Slider label={t("Rugosité")} value={mat.roughness} min={0} max={1} onChange={(v) => edit((m) => (m.roughness = v))} />
-      <Slider label={t("Métallique")} value={mat.metalness} min={0} max={1} onChange={(v) => edit((m) => (m.metalness = v))} />
-
-      {mat.isMeshPhysicalMaterial && (
-        <details className="group" open={mat.transmission > 0 || mat.clearcoat > 0}>
-          <summary className="cursor-pointer select-none text-[11px] text-zinc-500 hover:text-zinc-300">{t("Avancé")}</summary>
-          <div className="mt-3 space-y-3.5">
-            <Slider label={t("Transmission (verre)")} value={mat.transmission} min={0} max={1} onChange={(v) => edit((m) => (m.transmission = v))} />
-            {mat.transmission > 0 && (
-              <Slider label={t("Indice de réfraction")} value={mat.ior} min={1} max={2.33} onChange={(v) => edit((m) => (m.ior = v))} />
-            )}
-            <Slider label={t("Vernis (clearcoat)")} value={mat.clearcoat} min={0} max={1} onChange={(v) => edit((m) => (m.clearcoat = v))} />
-          </div>
-        </details>
-      )}
     </Section>
   )
 }
@@ -938,6 +840,7 @@ function ModelSection() {
   const upAxis = useStore((s) => s.upAxis)
   const set = useStore((s) => s.set)
   useStore((s) => s.matVersion)
+  const revision = useRef<HTMLInputElement>(null)
   if (!model) return null
   // assembled (rest) size, whatever the exploded state
   const box = getRestBox().isEmpty() ? visibleBox() : getRestBox()
@@ -977,40 +880,25 @@ function ModelSection() {
         <br />
         {t("(L × H × P) — si ça ne correspond pas à la réalité, corrigez l'unité.")}
       </div>
+      <button
+        onClick={() => revision.current?.click()}
+        title={t('Remplace la géométrie par la nouvelle version du fichier en gardant matériaux, positions, annotations, étiquettes, variantes et vues')}
+        className="w-full rounded-md border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 transition hover:border-zinc-500 hover:text-zinc-50"
+      >
+        {t('Importer une nouvelle révision…')}
+      </button>
+      <input
+        ref={revision}
+        type="file"
+        multiple
+        accept={MODEL_EXT.map((e) => '.' + e).join(',') + ',.bin,.mtl,.png,.jpg,.jpeg'}
+        hidden
+        onChange={(e) => {
+          if (e.target.files?.length) void importRevision(Array.from(e.target.files))
+          e.target.value = ''
+        }}
+      />
     </Section>
-  )
-}
-
-function RalField({ value, onPick }: { value: string; onPick: (code: string) => void }) {
-  const [q, setQ] = useState(value)
-  useEffect(() => setQ(value), [value])
-  const code = q.replace(/\D/g, '')
-  const hit = RAL[code]
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-xs text-zinc-400">{t("RAL")}</span>
-      <div className="flex items-center gap-2">
-        {hit && <span className="max-w-32 truncate text-[11px] text-zinc-500">{t(hit.name)}</span>}
-        <input
-          list="ral-codes"
-          value={q}
-          placeholder={t("ex. 7016")}
-          onChange={(e) => {
-            setQ(e.target.value)
-            const c = e.target.value.replace(/\D/g, '')
-            if (RAL[c]) onPick(c)
-          }}
-          className="w-20 rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-zinc-100 placeholder:text-zinc-600"
-        />
-        <datalist id="ral-codes">
-          {Object.entries(RAL).map(([c, r]) => (
-            <option key={c} value={c}>
-              {t(r.name)}
-            </option>
-          ))}
-        </datalist>
-      </div>
-    </div>
   )
 }
 

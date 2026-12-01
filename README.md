@@ -29,8 +29,12 @@ Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs
 - **glTF / GLB**, **OBJ** (+ MTL and textures). Real-world units are detected (or set manually) so dimensions are true.
 
 **Materials & lighting**
-- PBR library: galvanised steel (procedural spangle), fibreglass, aluminium, powder coat, brushed metal, chrome, gold, anodised aluminium, plastics, rubber, glass, smoked glass, wood, ceramic.
-- Per-part editing (colour, roughness, metalness, transmission, IOR, clearcoat) and a **RAL Classic** colour picker.
+- PBR library: galvanised steel (procedural spangle), fibreglass, aluminium, powder coat, brushed metal and stainless steel, chrome, gold, copper, brass, anodised aluminium, **metallic paint with flakes**, pearl paint, gloss lacquer, plastics, translucent plastic, clear polycarbonate, rubber, glass, smoked and frosted glass, wood, ceramic, **carbon fibre**, fabric, **glowing / LED**.
+- Per-part editing: colour, roughness, metalness, clear coat, specular, anisotropy and brushing direction, sheen, iridescence, flakes, opacity, transmission, IOR, thickness, body tint, emission — plus a **RAL Classic** colour picker.
+- **Texture maps** (colour, roughness, metalness, normal, bump, opacity mask) with **real-size projections** (box, plane, cylinder, sphere, in millimetres) or the file's UVs; scale, rotation and offset.
+- **Labels and logos** (PNG, SVG, JPG) projected onto parts, on several layers; they follow the exploded view and the section.
+- **Project material library**: save a tuned material, reuse it on many parts, update them all at once; import / export as `.lkmat`.
+- **Assignment rules** by part name (`screw*`, `seal`…) and **revision import**: re-import a new version of the CAD file and keep materials, positions, annotations, labels, variants and views.
 - Click a part then a material, or drag a material onto a part.
 - Studio light / studio dark (procedural light-formers) and outdoor HDRI, plus your own `.hdr` / `.exr`. Intensity, rotation, background blur, solid backgrounds, contact shadows, AgX / ACES / neutral tone mapping.
 

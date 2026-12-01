@@ -7,6 +7,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { createPresetMaterial, ensureUVs, PRESET_NEEDS_UV, toPBR, type PresetId } from './materials'
+import { disposeOwnedTextures, finishMaterials } from './surface'
 import { realMaterial, setRealMaterial } from './display'
 import { rememberOriginalTransforms, rememberOriginalValues } from './nodes'
 import { t } from '../i18n'
@@ -229,16 +230,24 @@ export function applyPreset(mesh: THREE.Mesh, id: PresetId) {
   const originals = mesh.userData.originalMaterial
   for (const m of olds) {
     const isOriginal = Array.isArray(originals) ? originals.includes(m) : originals === m
-    if (!isOriginal) m.dispose()
+    if (!isOriginal) {
+      disposeOwnedTextures(m)
+      m.dispose()
+    }
   }
+  finishMaterials(mesh)
 }
 
 export function resetMaterial(mesh: THREE.Mesh) {
   const current = realMaterial(mesh)
   const original = mesh.userData.originalMaterial
   if (!original || current === original) return
-  ;(Array.isArray(current) ? current : [current]).forEach((m) => m.dispose())
+  ;(Array.isArray(current) ? current : [current]).forEach((m) => {
+    disposeOwnedTextures(m)
+    m.dispose()
+  })
   setRealMaterial(mesh, original)
+  finishMaterials(mesh)
 }
 
 /* ---------- Demo model: a double-walled insulated bottle ---------- */

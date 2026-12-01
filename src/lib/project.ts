@@ -3,10 +3,13 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { useStore, viewportApi } from '../store'
 import { setModelObject } from './actions'
 import { createDemoModel, ext, loadHdrFile, loadModelFiles } from './model'
-import { applyMaterialState, materialState, stableNodes } from './nodes'
-import { applyDoc, captureDoc, currentSettings, SETTINGS_KEYS, type DupJSON, type NodeJSON, type Settings } from './doc'
+import { applyMaterialState, contentOf, materialState, stableNodes } from './nodes'
+import { applyDoc, captureDoc, currentSettings, SETTINGS_KEYS, type DocJSON, type DupJSON, type NodeJSON, type Settings } from './doc'
 import { downloadBlob } from './render'
 import { t } from '../i18n'
+import { extFor, getAsset, listAssets, onAssetsChange, referencedAssets, registerAsset } from './assets'
+import { applyRules } from './library'
+import type { Anchor } from '../store'
 
 /* ---------------- Sources (what is needed to rebuild the scene) ---------------- */
 
@@ -37,6 +40,8 @@ export interface ProjectJSON {
   dups?: DupJSON[]
   settings: Settings
   camera: { position: number[]; target: number[]; fov: number } | null
+  /** images used by materials and labels (stored in the zip under assets/) */
+  assets?: { id: string; name: string; type: string; file: string }[]
 }
 
 export function serializeProject(): ProjectJSON {
@@ -53,6 +58,10 @@ export function serializeProject(): ProjectJSON {
     nodes: doc.nodes,
     dups: doc.dups,
     settings,
+    assets: [...referencedAssets({ nodes: doc.nodes, settings })].map((id) => {
+      const a = getAsset(id)!
+      return { id, name: a.name, type: a.type, file: `assets/${id}${extFor(a)}` }
+    }),
     camera: ctx
       ? {
           position: ctx.camera.position.toArray(),
@@ -115,6 +124,7 @@ export async function saveProjectFile() {
     for (const f of modelSource.files) entries[`model/${f.name}`] = new Uint8Array(await f.arrayBuffer())
   }
   if (hdrFile) entries[`hdri/${hdrFile.name}`] = new Uint8Array(await hdrFile.arrayBuffer())
+  for (const a of json.assets ?? []) entries[a.file] = new Uint8Array(await getAsset(a.id)!.blob.arrayBuffer())
   const zipped = zipSync(entries, { level: 6 })
   const base = (st.modelName || 'projet').replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N}-]+/gu, '_').replace(/^_+|_+$/g, '')
   downloadBlob(new Blob([zipped as BlobPart], { type: 'application/zip' }), `${base || 'projet'}.lightkey`)
@@ -135,6 +145,10 @@ export async function openProjectFile(file: File) {
       const name = path.split('/').pop()!
       if (path.startsWith('model/')) files.push(new File([bytes as BlobPart], name))
       if (path.startsWith('hdri/')) hdr = new File([bytes as BlobPart], name)
+    }
+    for (const a of json.assets ?? []) {
+      const bytes = data[a.file]
+      if (bytes) registerAsset(a.id, a.name, a.type, new Blob([bytes as BlobPart], { type: a.type }))
     }
     await applyProject(json, files, hdr)
     if (!hdr) setHdrSource(null)
@@ -200,6 +214,7 @@ export function scheduleAutosave() {
 
 export function initAutosave() {
   persist = true
+  onAssetsChange(() => void idbSet('assets', listAssets().map((a) => ({ id: a.id, name: a.name, type: a.type, blob: a.blob }))))
   return useStore.subscribe((s, prev) => {
     if (s.matVersion !== prev.matVersion || s.model !== prev.model || SETTINGS_KEYS.some((k) => s[k] !== prev[k])) {
       scheduleAutosave()
@@ -212,6 +227,9 @@ export async function restoreAutosave(): Promise<boolean> {
   const state = await idbGet<ProjectJSON>('state')
   if (!state || !isOurApp(state.app)) return false
   const sources = await idbGet<{ model: ModelSource; hdr: File | null }>('sources')
+  for (const a of (await idbGet<{ id: string; name: string; type: string; blob: Blob }[]>('assets')) ?? []) {
+    registerAsset(a.id, a.name, a.type, a.blob)
+  }
   if (state.model.kind === 'files' && sources?.model.kind !== 'files') return false
   restoring = true
   try {
@@ -259,4 +277,140 @@ export function applyVariant(id: string) {
     mesh.userData.hidden = !!n.hidden
   }
   st.bump()
+}
+
+/* ---------------- Revisions: re-import an updated model, keep the work done on it ---------------- */
+
+/** Stable key of every imported node: names along the hierarchy (+ rank among same-named siblings). */
+function nodeKeys(root: THREE.Object3D): { keys: string[]; names: string[]; imported: number } {
+  const nodes = stableNodes(root)
+  const keyOf = new Map<THREE.Object3D, string>()
+  const top = contentOf(root)
+  keyOf.set(top, '')
+  const keys: string[] = []
+  const names: string[] = []
+  let imported = 0
+  for (const o of nodes) {
+    if (o.userData.dupId) break
+    if (o !== top) {
+      const parentKey = keyOf.get(o.parent!) ?? ''
+      const same = o.parent!.children.filter((c) => c.name === o.name && !c.userData.dupId)
+      keyOf.set(o, `${parentKey}/${o.name}#${same.indexOf(o)}`)
+    }
+    keys.push(keyOf.get(o)!)
+    names.push(o.name)
+    imported++
+  }
+  return { keys, names, imported }
+}
+
+/** Number of nodes in a subtree as counted by stableNodes. */
+function subtreeSize(o: THREE.Object3D): number {
+  let n = 0
+  o.traverse((c) => {
+    if (!c.userData.labelHelper && !c.userData.sectionHelper && !c.userData.displayHelper && !c.userData.captureHidden && !c.userData.annotationMarker) n++
+  })
+  return n
+}
+
+export async function importRevision(files: File[]) {
+  const st = useStore.getState()
+  if (!st.model) return
+  st.set({ loading: true })
+  try {
+    const oldRoot = st.model
+    const old = nodeKeys(oldRoot)
+    const doc = captureDoc(true)
+    const oldDupSizes = ((oldRoot.userData.dups as THREE.Object3D[] | undefined) ?? []).map(subtreeSize)
+
+    const { object, name } = await loadModelFiles(files)
+    setModelObject(object, name)
+    setModelSource({ kind: 'files', files })
+    const root = useStore.getState().model!
+    const now = nodeKeys(root)
+
+    // old index → new index: same path first, then same (unique) name
+    const byKey = new Map(now.keys.map((k, i) => [k, i]))
+    const count = (list: string[]) => list.reduce((m, n) => m.set(n, (m.get(n) ?? 0) + 1), new Map<string, number>())
+    const oldNameCount = count(old.names)
+    const newNameCount = count(now.names)
+    const byName = new Map(now.names.map((n, i) => [n, i]))
+    const map = new Map<number, number>()
+    old.keys.forEach((k, i) => {
+      const j = byKey.get(k)
+      if (j !== undefined) map.set(i, j)
+      else if (old.names[i] && oldNameCount.get(old.names[i]) === 1 && newNameCount.get(old.names[i]) === 1) map.set(i, byName.get(old.names[i])!)
+    })
+
+    // copies: keep those whose source still exists, remap their subtree when it has the same shape
+    const dups: DupJSON[] = []
+    let oldStart = old.imported
+    let newStart = now.imported
+    doc.dups.forEach((d, k) => {
+      const size = oldDupSizes[k] ?? 0
+      const src = map.get(d.src)
+      if (src !== undefined) {
+        dups.push({ src, t: d.t })
+        const srcNode = stableNodes(root)[src]
+        const newSize = srcNode ? subtreeSize(srcNode) : -1
+        if (newSize === size) for (let i = 0; i < size; i++) map.set(oldStart + i, newStart + i)
+        newStart += Math.max(0, newSize)
+      }
+      oldStart += size
+    })
+
+    const remapAnchor = (a: Anchor | null): Anchor | null => {
+      if (!a) return null
+      const node = map.get(a.node)
+      return node === undefined ? null : { ...a, node }
+    }
+    const settings = { ...doc.settings! }
+    settings.annotations = settings.annotations.flatMap((x) => {
+      const anchor = remapAnchor(x.anchor)
+      return anchor ? [{ ...x, anchor }] : []
+    })
+    settings.measures = settings.measures.flatMap((x) => {
+      const a = remapAnchor(x.a)
+      const b = remapAnchor(x.b)
+      return a && b ? [{ ...x, a, b }] : []
+    })
+    settings.flows = settings.flows.map((f) => ({ ...f, points: f.points.flatMap((p) => remapAnchor(p) ?? []) }))
+    settings.labels = settings.labels.flatMap((l) => {
+      if (!l.anchor) return [l]
+      const anchor = remapAnchor(l.anchor)
+      return anchor ? [{ ...l, anchor }] : []
+    })
+    settings.variants = settings.variants.map((v) => ({
+      ...v,
+      nodes: v.nodes.flatMap((n) => (map.has(n.i) ? [{ ...n, i: map.get(n.i)! }] : [])),
+    }))
+    const next: DocJSON = {
+      nodes: doc.nodes.flatMap((n) => (map.has(n.i) ? [{ ...n, i: map.get(n.i)! }] : [])),
+      dups,
+      settings,
+    }
+    applyDoc(next, { settings: true })
+
+    // new parts: material rules
+    const matched = new Set(map.values())
+    const nodes = stableNodes(root)
+    const partIds = new Set(useStore.getState().parts.map((p) => p.id))
+    const fresh = nodes.filter((o, i) => i < now.imported && !matched.has(i) && partIds.has(o.uuid)) as THREE.Mesh[]
+    const ruled = fresh.length ? applyRules(fresh) : 0
+    const kept = [...map.keys()].filter((i) => i < old.imported).length
+    useStore.getState().notify(
+      'info',
+      t('Révision importée : {kept} élément(s) retrouvé(s), {fresh} nouvelle(s) pièce(s) ({ruled} par règle), {lost} élément(s) disparu(s).', {
+        kept,
+        fresh: fresh.length,
+        ruled,
+        lost: old.imported - kept,
+      }),
+    )
+  } catch (err) {
+    console.error(err)
+    st.notify('error', t("Échec de l'import : {e}", { e: err instanceof Error ? err.message : String(err) }))
+  } finally {
+    useStore.getState().set({ loading: false })
+  }
 }

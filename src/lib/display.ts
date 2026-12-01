@@ -194,5 +194,6 @@ export function applyDisplay(parts: Part[], s: DisplaySettings) {
 export function clippableMaterials(mesh: THREE.Mesh): THREE.Material[] {
   const shown = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
   const helpers = ((mesh.userData.displayHelpers as THREE.Mesh[] | undefined) ?? []).map((h) => h.material as THREE.Material)
-  return [...shown, ...helpers]
+  const labels = mesh.children.filter((c) => c.userData.labelHelper).map((c) => (c as THREE.Mesh).material as THREE.Material)
+  return [...shown, ...helpers, ...labels]
 }

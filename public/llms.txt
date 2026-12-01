@@ -9,7 +9,7 @@ Key facts:
 - Platform: any modern browser (Chrome, Edge, Firefox, Safari); installable as a desktop app; works offline after first launch.
 - Import: STEP/STP, IGES/IGS (OpenCascade compiled to WebAssembly; keeps assembly tree, names and colours), glTF/GLB, OBJ+MTL, HDR/EXR environments, .lightkey projects.
 - Export: PNG up to 8K, MP4/WebM/PNG-sequence video, A3 PDF board, stand-alone HTML viewer, GLB in metres, .lightkey project.
-- Materials: PBR presets (galvanised steel, fibreglass, aluminium, powder coat with RAL Classic colours, brushed metal, chrome, plastics, rubber, glass, wood, ceramic), per-part editing.
+- Materials: PBR presets (galvanised steel, fibreglass, aluminium, powder coat with RAL Classic colours, brushed metal and stainless steel, chrome, copper, brass, metallic paint with flakes, pearl paint, plastics, translucent plastic, polycarbonate, rubber, clear / smoked / frosted glass, wood, ceramic, carbon fibre, fabric, LED), per-part editing of every physical parameter, texture maps with real-size projections, labels / logos (decals), project material library with name-based assignment rules, revision import that keeps the work done on the previous version.
 - Technical communication: exploded views per part or sub-assembly, cross-sections with filled or hatched caps, render styles (realistic, clay, illustration, line drawing), X-ray parts, numbered callouts with parts list, overall and point-to-point dimensions, human scale figure, animated fluid flows, variants with batch export.
 - Interface languages: English and French (follows the browser language, switchable at any time).
 

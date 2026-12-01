@@ -25,6 +25,11 @@ Construit avec [three.js](https://threejs.org), [React Three Fiber](https://r3f.
 **Matériaux et éclairage**
 - Bibliothèque PBR : acier galvanisé (fleurage procédural), fibre de verre, aluminium, thermolaqué, métal brossé, chrome, or, aluminium anodisé, plastiques, caoutchouc, verre, verre fumé, bois, céramique.
 - Réglages par pièce (couleur, rugosité, métallique, transmission, indice de réfraction, vernis) et saisie d'une teinte **RAL Classic**.
+- Nouveaux types : peinture métallisée à paillettes, peinture nacrée, laque, plastique translucide, polycarbonate, verre dépoli, inox brossé, cuivre, laiton, fibre de carbone, tissu, lumineux (LED) ; réglages avancés (vernis, anisotropie, velours, irisation, transmission, teinte dans la masse, émission).
+- **Textures** (couleur, rugosité, métallique, normales, bosselage, masque d'opacité) projetées **à taille réelle** en millimètres (boîte, plan, cylindre, sphère) ou selon les UV du fichier.
+- **Étiquettes et logos** (PNG, SVG, JPG) projetés sur les pièces, sur plusieurs calques ; ils suivent la vue éclatée et la coupe.
+- **Matériaux du projet** réutilisables et mis à jour d'un clic sur toutes les pièces liées, export / import `.lkmat`.
+- **Règles d'attribution** par nom de pièce et **import de révision** : réimportez la nouvelle version du fichier CAO en gardant matériaux, positions, annotations, étiquettes, variantes et vues.
 - Cliquez une pièce puis un matériau, ou glissez le matériau sur la pièce.
 - Studio clair / studio sombre et HDRI extérieure, ou votre propre `.hdr` / `.exr` ; intensité, rotation, flou du fond, fond uni, ombre au sol, tone mapping AgX / ACES / neutre.
 

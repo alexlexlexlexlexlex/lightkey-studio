@@ -4,6 +4,32 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-01
+
+### Added
+- New material types: metallic paint with real-size flakes (computed in the shader, independent of UVs),
+  pearl paint (iridescence), gloss lacquer, translucent plastic, clear polycarbonate, frosted glass,
+  brushed stainless steel, copper, brass, carbon fibre (real-size twill), fabric (sheen) and glowing / LED.
+- Advanced material parameters: clear-coat roughness, specular, anisotropy and brushing direction,
+  sheen, iridescence, flakes, opacity, thickness, body tint and distance, emission.
+- Texture maps (colour, roughness, metalness, normal, bump, opacity) from PNG / JPG / WebP / SVG images,
+  with box, planar, cylindrical and spherical projections in real millimetres, or the file's UVs;
+  scale, rotation and offset.
+- Labels and logos projected onto parts (decals), on several layers, following the exploded view,
+  part moves and the section; size in millimetres, rotation, opacity, gloss.
+- Project material library: save a tuned material, apply it to many parts, update every linked part,
+  rename, import / export with its rules and images as `.lkmat`.
+- Assignment rules by part or group name (substring or `*` / `?` wildcards).
+- Revision import: replace the model by a new version of the file and keep materials, positions,
+  copies, annotations, dimensions, labels, flows, variants and views; new parts get the rules.
+- Images are stored in `.lightkey` projects (`assets/`) and in the auto-save.
+
+### Changed
+- Imported glTF materials are upgraded to physical materials so every parameter is editable.
+
+### Fixed
+- React key warning on selection outlines.
+
 ## [0.6.0] - 2026-11-30
 
 ### Added

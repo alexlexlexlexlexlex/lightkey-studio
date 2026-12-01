@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Component, Fragment, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Canvas, createPortal, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer, OrbitControls, Outlines, TransformControls } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
@@ -19,6 +19,8 @@ import ContextMenu, { PatternDialog } from './ContextMenu'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Anchor, Flow } from '../store'
 import { centreInPart, flowClock, flowGeometry, flowMaterial, flowPoints } from '../lib/flows'
+import { defaultLabelSize, syncLabels } from '../lib/labels'
+import { applyLibMaterial } from '../lib/library'
 import { fmtNumber, t } from '../i18n'
 
 export const MATERIAL_MIME = 'application/x-lightkey-material'
@@ -59,9 +61,13 @@ export default function Viewport() {
       const part = viewportApi.pickAt?.(e.clientX, e.clientY)
       set({ dropTargetId: null })
       if (part) {
-        applyPresetToPart(part.id, presetId)
+        // project-library materials are dragged as "lib:<id>"
+        const lib = presetId.startsWith('lib:') ? useStore.getState().matLib.find((x) => `lib:${x.id}` === presetId) : null
+        if (lib) applyLibMaterial(lib.id, [part.mesh])
+        else if (PRESET_BY_ID[presetId]) applyPresetToPart(part.id, presetId)
+        else return
         useStore.getState().select([part.id])
-        useStore.getState().notify('info', `${PRESET_BY_ID[presetId].name} → ${part.name}`)
+        useStore.getState().notify('info', `${lib ? lib.name : t(PRESET_BY_ID[presetId].name)} → ${part.name}`)
       }
       return
     }
@@ -106,6 +112,7 @@ export default function Viewport() {
       >
         <SceneBridge />
         <TechSync />
+        <LabelsSync />
         <Background />
         <EnvironmentLayer />
         <ModelLayer />
@@ -179,7 +186,9 @@ function InteractionHint() {
   const pending = useStore((s) => s.pendingMeasure)
   if (mode === 'select') return null
   const text =
-    mode === 'flow'
+    mode === 'label'
+      ? t("Cliquez sur une pièce pour placer l'étiquette")
+      : mode === 'flow'
       ? t("Cliquez les points du parcours de l'eau, dans l'ordre (entrée → sortie)")
       : mode === 'annotate'
       ? t('Cliquez sur une pièce pour placer une annotation')
@@ -415,6 +424,24 @@ function SceneBridge() {
 }
 
 /** Keeps the exploded view and the cross-section in sync with the store. */
+/** Rebuilds the labels (decals) when they, the parts or the display change. */
+function LabelsSync() {
+  const model = useStore((s) => s.model)
+  const parts = useStore((s) => s.parts)
+  const labels = useStore((s) => s.labels)
+  const matVersion = useStore((s) => s.matVersion)
+  const assetVersion = useStore((s) => s.assetVersion)
+  const renderStyle = useStore((s) => s.renderStyle)
+  const xrayOpacity = useStore((s) => s.xrayOpacity)
+  const fileUnit = useStore((s) => s.fileUnit)
+  const invalidate = useThree((s) => s.invalidate)
+  useEffect(() => {
+    syncLabels()
+    invalidate()
+  }, [model, parts, labels, matVersion, assetVersion, renderStyle, xrayOpacity, fileUnit, invalidate])
+  return null
+}
+
 function TechSync() {
   const model = useStore((s) => s.model)
   const parts = useStore((s) => s.parts)
@@ -600,6 +627,19 @@ function ModelLayer() {
           if (e.delta > 4) return
           e.stopPropagation()
           const st = useStore.getState()
+          if (st.interaction === 'label') {
+            const a = anchorFrom(e)
+            const hit = pickHit(e)
+            if (!a || !hit || !st.labelEditId) return
+            set({
+              labels: st.labels.map((l) =>
+                l.id === st.labelEditId ? { ...l, anchor: a.anchor, size: l.size > 0 ? l.size : defaultLabelSize(hit.part.mesh) } : l,
+              ),
+              interaction: 'select',
+              labelEditId: null,
+            })
+            return
+          }
           if (st.interaction === 'annotate') {
             const a = anchorFrom(e)
             if (a) set({ annotations: [...st.annotations, { id: crypto.randomUUID(), anchor: a.anchor, text: a.name }] })
@@ -653,10 +693,12 @@ function ModelLayer() {
           document.body.style.cursor = ''
         }}
       />
-      {selectedList.map((m) => createPortal(<SelectionOutline key={'s' + m.uuid} color="#38bdf8" clip={clipFor(m)} />, m))}
+      {selectedList.map((m) => (
+        <Fragment key={'s' + m.uuid}>{createPortal(<SelectionOutline color="#38bdf8" clip={clipFor(m)} />, m)}</Fragment>
+      ))}
       {dropMesh &&
         !selectedSet.has(dropMesh) &&
-        createPortal(<SelectionOutline key={'d' + dropMesh.uuid} color="#fbbf24" clip={clipFor(dropMesh)} />, dropMesh)}
+        createPortal(<SelectionOutline color="#fbbf24" clip={clipFor(dropMesh)} />, dropMesh)}
     </>
   )
 }

@@ -9,7 +9,7 @@ from html import escape
 
 SITE = 'https://alexlexlexlexlexlex.github.io/lightkey-studio/'
 REPO = 'https://github.com/alexlexlexlexlexlex/lightkey-studio'
-VERSION = '0.6.0'
+VERSION = '0.7.0'
 
 CONTENT = {
     'en': {
@@ -37,7 +37,9 @@ CONTENT = {
         'features_sub': 'Everything a product designer needs to present a product, from the first STEP export to the client deck.',
         'features': [
             ('STEP & CAD import', 'Drop STEP/IGES files from Fusion 360, SolidWorks, Onshape or FreeCAD. The assembly tree, part names and colours are kept. glTF/GLB and OBJ are supported too.'),
-            ('PBR material library', 'Galvanised steel, fibreglass, aluminium, powder coat, brushed metal, chrome, plastics, rubber, glass, wood… with a RAL Classic colour picker.'),
+            ('PBR material library', 'Galvanised steel, aluminium, powder coat, metallic paint with flakes, pearl, carbon fibre, translucent plastics, frosted glass, LED… with a RAL Classic colour picker and every physical parameter.'),
+            ('Textures, labels & logos', 'Texture maps projected at their real size in millimetres, and PNG/SVG logos placed on parts that follow the exploded view and the section.'),
+            ('Material library & revisions', 'Save tuned materials, assign them by part name, and re-import a new CAD revision without losing materials, annotations or views.'),
             ('Studio & HDRI lighting', 'Light and dark studio set-ups, outdoor HDRI or your own .hdr/.exr, with intensity, rotation, background blur and contact shadows.'),
             ('Exploded views', 'Vertical, radial or per-axis explosions, per part or per sub-assembly, with manual offsets and fixed parts.'),
             ('Cross-sections', 'Cut through the product along any axis; cut faces are filled with the part colour, hatching or a solid colour.'),
@@ -108,7 +110,9 @@ CONTENT = {
         'features_sub': "Tout ce qu'il faut pour présenter un produit, de l'export STEP à la présentation client.",
         'features': [
             ('Import STEP et CAO', 'Glissez vos STEP/IGES depuis Fusion 360, SolidWorks, Onshape ou FreeCAD : arborescence, noms des pièces et couleurs conservés. glTF/GLB et OBJ aussi.'),
-            ('Bibliothèque de matériaux PBR', 'Acier galvanisé, fibre de verre, aluminium, thermolaqué, métal brossé, chrome, plastiques, caoutchouc, verre, bois… et nuancier RAL Classic.'),
+            ('Bibliothèque de matériaux PBR', 'Acier galvanisé, aluminium, thermolaqué, peinture métallisée à paillettes, nacre, carbone, plastiques translucides, verre dépoli, LED… nuancier RAL Classic et tous les paramètres physiques.'),
+            ('Textures, étiquettes et logos', 'Textures projetées à leur taille réelle en millimètres, logos PNG/SVG posés sur les pièces qui suivent l’éclaté et la coupe.'),
+            ('Matériaux du projet et révisions', 'Matériaux réglés réutilisables, attribution par nom de pièce, et réimport d’une nouvelle révision CAO sans perdre matériaux, annotations ni vues.'),
             ('Éclairage studio et HDRI', 'Studios clair et sombre, HDRI extérieure ou la vôtre (.hdr/.exr) ; intensité, rotation, flou du fond, ombre au sol.'),
             ('Vues éclatées', 'Éclatement vertical, radial ou par axe, par pièce ou par sous-ensemble, avec décalages manuels et pièces fixes.'),
             ('Coupes', 'Coupez le produit selon n’importe quel axe ; la tranche est remplie (couleur de la pièce, hachures ou couleur unie).'),
