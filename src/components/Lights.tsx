@@ -158,11 +158,13 @@ function OneLight({ light: l, radius, anchor }: { light: SceneLight; radius: num
 
 /** Receives the lights' shadows on the ground and nothing else (works on any background). */
 function ShadowCatcher({ show, radius, y }: { show: boolean; radius: number; y: number }) {
+  const photo = useStore((s) => s.backplate.on && !!s.backplate.asset && !s.showEnvBackground)
+  const pm = useStore((s) => s.photoMatch)
   if (!show) return null
   return (
-    <mesh rotation-x={-Math.PI / 2} position-y={y + 0.0003} receiveShadow raycast={() => null}>
+    <mesh rotation-x={-Math.PI / 2} position-y={y + 0.0003} receiveShadow raycast={() => null} userData={{ groundLayer: true }}>
       <planeGeometry args={[radius * 30, radius * 30]} />
-      <shadowMaterial opacity={0.35} transparent depthWrite={false} />
+      <shadowMaterial opacity={photo ? pm.shadowOpacity : 0.35} color={photo ? pm.shadowColor : '#000000'} transparent depthWrite={false} />
     </mesh>
   )
 }
@@ -217,6 +219,9 @@ const FloorShader = {
     }`,
 }
 
+/** Called around the mirror render (PSD export: product hidden in the main view, kept in the mirror). */
+export const reflectionHooks: { before?: () => void; after?: () => void } = {}
+
 /** Mirror floor that shows only the product's reflection, fading out around it. */
 export function GroundReflection() {
   const settings = useStore((s) => s.groundReflect)
@@ -235,6 +240,8 @@ export function GroundReflection() {
     mat.depthWrite = false
     r.rotation.x = -Math.PI / 2
     r.raycast = () => {}
+    r.userData.groundLayer = true
+    r.userData.reflector = true
     r.renderOrder = -1
     // reflect the product only: no background in the mirror image
     const original = r.onBeforeRender.bind(r)
@@ -244,9 +251,11 @@ export function GroundReflection() {
       const ca = renderer.getClearAlpha()
       scene.background = null
       renderer.setClearColor(0x000000, 0)
+      reflectionHooks.before?.()
       try {
         original(renderer, scene, camera, geometry, material, group)
       } finally {
+        reflectionHooks.after?.()
         scene.background = bg
         renderer.setClearColor(cc, ca)
       }

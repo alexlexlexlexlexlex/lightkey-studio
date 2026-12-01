@@ -29,6 +29,7 @@ import { LabelsSection, MaterialEditor } from './MaterialPanels'
 import { DofSection, ImageStyleSection, LightingPanel, ShiftSection } from './LightPanels'
 import { EngineControls, PackshotSection, PassesSection, QueueSection, RegionControls } from './RenderPanels'
 import { OptionsSection, StudiosSection, TurntableSection } from './ConfigPanels'
+import { PhotoSection } from './PhotoPanel'
 import { MODEL_EXT } from '../lib/model'
 import { t } from '../i18n'
 
@@ -523,6 +524,7 @@ function CameraPanel() {
 
   return (
     <>
+      <PhotoSection />
       <Section title={t("Vues prédéfinies")}>
         <div className="grid grid-cols-4 gap-1.5">
           {VIEW_PRESETS.map((v) => (
@@ -672,7 +674,7 @@ function ExportPanel() {
     <>
       <PackshotSection />
       <Section title={t("Cadrage")}>
-        <div className="grid grid-cols-7 gap-1">
+        <div className="grid grid-cols-8 gap-1">
           {ASPECTS.map((a) => (
             <button
               key={a.id}

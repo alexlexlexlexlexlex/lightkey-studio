@@ -217,6 +217,23 @@ exploded view. Callouts facing away from the camera or removed by the section ar
   materials, hiding helpers and replacing `userData` with clean extras (explode offsets, annotation
   markers). The viewer is a single HTML file embedding the GLB in base64 and loading three.js from a CDN.
 
+## Photo integration (`photo.ts`, `psd.ts`, `components/PhotoOverlay.tsx`)
+
+- **Camera match** (two-point perspective, as in fSpy): the two red and two blue lines give the
+  vanishing points V1, V2 of two perpendicular ground directions, in image units where the frame's
+  half height is 1. The focal length is `f² = −V1·V2`; the world axes seen from the camera are
+  `X = (V1, −f)`, `Z = (V2, −f)` (orthogonalised) and `Y = Z × X`. The camera field of view is
+  converted from the frame to the viewport (`tan(cam/2) = tan(frame/2) · viewport h / frame h`) and
+  the camera is placed on the ray through the green point at `photoMatch.distance` from the product's
+  foot. EXIF: tag 0xA405 (35 mm equivalent) applied to the photo's long side.
+- **Light**: two points of a traced shadow are cast onto the ground plane; the sun's azimuth is the
+  opposite direction. The photo, blurred and mirrored into an equirectangular map, can serve as the
+  environment.
+- **PSD**: each layer is rendered at export size with temporary changes — shadows with the product's
+  materials writing depth/shadows but no colour (on white, multiply), the reflection with the product
+  hidden in the main view but restored inside the mirror pass (`reflectionHooks`), the product with
+  ground layers hidden (raster or final engine) — and written with ag-psd, with a flattened composite.
+
 ## Installable app (PWA)
 
 `vite.config.ts` contains a small plugin that injects the manifest / icon tags into `index.html` and,

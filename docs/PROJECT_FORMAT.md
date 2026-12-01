@@ -89,7 +89,10 @@ denoise, floor: "auto"|"sweep"|"none" }`, `region: { x, y, w, h } | null` as fra
 `queue: { views, variants, envs, engine, template }`), configurations (`options`: `{ id, name,
 kind: "parts"|"material", targets: [node], choices: [{ id, name, nodes?: [node], mat?: <material state> }],
 current }`) the animation (`animation`: `{ duration, clips: [{ id, kind, start, duration, ease, nodes?, vec?,
-reverse?, axis?, angle?, from?, to?, viewId?, studioId? }] }`) and studios (`studios`: `{ id, name, camera: { position, target, fov }, look: { …settings },
+reverse?, axis?, angle?, from?, to?, viewId?, studioId? }] }`) the photo integration (`photoMatch`: `{ lines: { x: [[p, p], [p, p]], z: [[p, p], [p, p]] }, origin: p,
+distance, rotation, exifFocal, shadowOpacity, shadowColor, shadowSoftness, envFromPhoto }`, points `p`
+as `[x, y]` fractions of the frame; the photo itself is the backplate asset and `aspect` is `"photo"`)
+and studios (`studios`: `{ id, name, camera: { position, target, fov }, look: { …settings },
 choices: { groupId: choiceId } }`), the project material library (`matLib`: `{ id, name, mat: <material state> }`) and assignment rules
 (`matRules`: `{ id, pattern, target: "preset:<id>" | "lib:<id>" }`).
 

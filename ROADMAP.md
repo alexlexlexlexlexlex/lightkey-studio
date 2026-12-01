@@ -108,6 +108,18 @@ The biggest visual gain for product shots.
 - ⬜ Free camera paths (splines), per-key curve editor, rigid-body physics with tipping and collisions,
   material animation (colour changes over time), timeline videos with the final-quality engine.
 
+## Photo integration — v0.13
+
+- ✅ **Perspective match** from vanishing lines on the photo's ground, or from the EXIF focal length.
+- ✅ **Placement** on the photo's ground (point, size, rotation).
+- ✅ **Light from the photo**: sun aimed from a traced shadow, colour picked in the photo, the photo
+  as the environment for reflections.
+- ✅ **Shadows and reflection on the photo** with tint and softness.
+- ✅ **Layered PSD export** (photo, shadows, reflection, product, mask) for retouching in Photoshop,
+  Affinity Photo or Photopea.
+- ⬜ Automatic light estimation from the photo, ground planes other than the floor (tables, walls),
+  occluders (photo objects in front of the product), in-app retouching brushes.
+
 ## Batch G — v1.0 · Geometry & automation
 
 - **Mesh tools**: simplification (LOD), normal smoothing / flip, close holes, split objects, UV unwrap.

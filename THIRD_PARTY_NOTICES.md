@@ -19,6 +19,7 @@ It depends on the following open-source components, which keep their own license
 | [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) | MIT | Ray-tracing acceleration structure used by the path tracer |
 | [oidn-web](https://github.com/pissang/oidn-web) | MIT | AI denoiser for final renders (WebGPU, loaded on demand) |
 | [Open Image Denoise weights](https://github.com/RenderKit/oidn-weights) (Intel) | Apache-2.0 | `public/oidn/rt_hdr.tza`, licence in `public/oidn/LICENSE.txt` |
+| [ag-psd](https://github.com/Agamnentzar/ag-psd) | MIT | Layered Photoshop (.psd) export (loaded on demand) |
 | [xatlas-web](https://www.npmjs.com/package/xatlas-web) | MIT | Dependency of the path tracer (not used at runtime by Lightkey Studio) |
 
 ## OpenCascade / occt-import-js (LGPL-2.1)

@@ -25,6 +25,8 @@ import { fmtNumber, t } from '../i18n'
 import { dirFrom, ENV_RADIUS, placeHighlight, RIGS } from '../lib/lighting'
 import { focusDistance, installLensShift, setLensShift } from '../lib/post'
 import { GroundReflection, PostRenderer, SceneLights } from './Lights'
+import PhotoOverlay from './PhotoOverlay'
+import { photoEnvironment } from '../lib/photo'
 
 export const MATERIAL_MIME = 'application/x-lightkey-material'
 
@@ -131,6 +133,7 @@ export default function Viewport() {
         <EnvironmentLayer />
         <ModelLayer />
         <GroundShadow />
+        <PhotoSync />
         <GroundReflection />
         <SceneLights />
         <PostRenderer />
@@ -149,6 +152,7 @@ export default function Viewport() {
         className="pointer-events-none absolute inset-0 h-full w-full"
       />
       <CropOverlay />
+      <PhotoOverlay />
       <FinalBadge />
       <InteractionHint />
       <div
@@ -204,7 +208,13 @@ function InteractionHint() {
   const pending = useStore((s) => s.pendingMeasure)
   if (mode === 'select') return null
   const text =
-    mode === 'region'
+    mode === 'vanish'
+      ? t('Alignez les lignes rouges sur une direction du sol, les bleues sur la direction perpendiculaire, le point vert au pied du produit')
+      : mode === 'shadowdir'
+      ? t('Tracez une ombre de la photo, du pied de l’objet vers le bout de l’ombre')
+      : mode === 'pickcolor'
+      ? t('Cliquez dans la photo sur une zone éclairée pour prendre la couleur de la lumière')
+      : mode === 'region'
       ? t('Tracez le rectangle à rendre')
       : mode === 'highlight'
       ? t('Cliquez sur la pièce là où le reflet de la lumière doit apparaître')
@@ -553,6 +563,20 @@ function SceneBridge() {
 }
 
 /** Keeps the exploded view and the cross-section in sync with the store. */
+/** Photo integration: the product's rotation on the photo's ground. */
+function PhotoSync() {
+  const model = useStore((s) => s.model)
+  const rotation = useStore((s) => s.photoMatch.rotation)
+  const invalidate = useThree((s) => s.invalidate)
+  useEffect(() => {
+    if (!model) return
+    model.rotation.y = THREE.MathUtils.degToRad(rotation)
+    model.updateMatrixWorld(true)
+    invalidate()
+  }, [model, rotation, invalidate])
+  return null
+}
+
 /** Rebuilds the labels (decals) when they, the parts or the display change. */
 function LabelsSync() {
   const model = useStore((s) => s.model)
@@ -644,6 +668,9 @@ function EnvironmentLayer() {
   const blur = useStore((s) => s.bgBlur)
   const envLights = useStore((s) => s.envLights)
   const gpuEpoch = useStore((s) => s.gpuEpoch)
+  const backplate = useStore((s) => s.backplate)
+  const envFromPhoto = useStore((s) => s.photoMatch.envFromPhoto)
+  useStore((s) => s.assetVersion)
 
   const rot = useMemo(() => [0, THREE.MathUtils.degToRad(rotation), 0] as [number, number, number], [rotation])
   const common = {
@@ -670,6 +697,14 @@ function EnvironmentLayer() {
     ))
   const withExtra = extra.length > 0
 
+  // integration: the photo lights the product and shows in its reflections
+  const photoEnv = envFromPhoto && backplate.on && backplate.asset ? photoEnvironment(backplate.asset) : null
+  if (photoEnv)
+    return (
+      <Environment key={`photo-${gpuEpoch}`} map={photoEnv} resolution={512} {...common}>
+        {extra}
+      </Environment>
+    )
   if (envId === 'custom' && customHdr)
     return withExtra ? (
       <Environment key={gpuEpoch} map={customHdr} resolution={512} {...common}>
@@ -721,8 +756,23 @@ class EnvErrorBoundary extends Component<{ children: ReactNode }, { failed: bool
 
 function GroundShadow() {
   const show = useStore((s) => s.groundShadow)
+  const photo = useStore((s) => s.backplate.on && !!s.backplate.asset && !s.showEnvBackground)
+  const pm = useStore((s) => s.photoMatch)
   if (!show) return null
-  return <ContactShadows position={[0, 0.0005, 0]} scale={10} blur={2.2} opacity={0.65} far={3} resolution={1024} color="#000000" />
+  return photo ? (
+    <ContactShadows
+      position={[0, 0.0005, 0]}
+      scale={10}
+      blur={1 + pm.shadowSoftness * 3}
+      opacity={pm.shadowOpacity}
+      far={3}
+      resolution={1024}
+      color={pm.shadowColor}
+      userData={{ groundLayer: true }}
+    />
+  ) : (
+    <ContactShadows position={[0, 0.0005, 0]} scale={10} blur={2.2} opacity={0.65} far={3} resolution={1024} color="#000000" userData={{ groundLayer: true }} />
+  )
 }
 
 function ModelLayer() {

@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.13.0] - 2026-12-01
+
+### Added
+- Product in a photo (Camera tab → "Place in a photo"): the photo frames the export at its own
+  proportions and size.
+- Perspective match from two pairs of vanishing lines on the photo's ground (focal length, tilt and
+  heading solved exactly), or from the 35 mm equivalent focal length stored in the photo's EXIF data.
+  A dashed horizon shows the result while the lines are moved.
+- Placement: a green point marks where the product stands; size in the image and product rotation.
+- Light from the photo: trace one of the photo's shadows to aim a sun light, pick its colour in the
+  photo, set its height and strength; the photo can light the product and appear in its reflections.
+- Shadows on the photo: opacity, softness and tint (a shadow is never pure black).
+- Layered Photoshop export (.psd): photo, shadows (multiply), floor reflection, cut-out product (current
+  engine, including the final-quality one) and a hidden product mask, plus the flattened image —
+  ready for Photoshop, Affinity Photo or Photopea.
+
 ## [0.12.1] - 2026-12-01
 
 ### Added

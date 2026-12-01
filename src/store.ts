@@ -11,11 +11,12 @@ export type RightTab = 'scene' | 'tech' | 'annotate' | 'camera' | 'light' | 'exp
 export type ExplodeMode = 'y' | 'radial' | 'x' | 'z'
 export type SectionAxis = 'x' | 'y' | 'z'
 export type SectionFill = 'part' | 'hatch' | 'solid'
-export type Aspect = 'view' | '16:9' | '4:3' | '1:1' | '4:5' | '9:16' | 'a4'
+export type Aspect = 'view' | 'photo' | '16:9' | '4:3' | '1:1' | '4:5' | '9:16' | 'a4'
 export type VideoFormat = 'mp4' | 'webm' | 'png'
 
 export const ASPECTS: { id: Aspect; label: string; ratio: number | null }[] = [
   { id: 'view', label: 'Vue', ratio: null },
+  { id: 'photo', label: 'Photo', ratio: null },
   { id: '16:9', label: '16:9', ratio: 16 / 9 },
   { id: '4:3', label: '4:3', ratio: 4 / 3 },
   { id: '1:1', label: '1:1', ratio: 1 },
@@ -118,6 +119,46 @@ export interface AnimClip {
 export interface AnimationSettings {
   duration: number
   clips: AnimClip[]
+}
+
+/** Integration of the product into a photo (perspective match, placement, light, shadows). */
+export type Pt = [number, number]
+export interface PhotoMatch {
+  /** two segments along each of two horizontal, perpendicular directions of the photo (frame fractions) */
+  lines: { x: [Pt, Pt][]; z: [Pt, Pt][] }
+  /** where the product stands in the photo (frame fractions) */
+  origin: Pt
+  /** camera distance to that point, world units (= apparent size) */
+  distance: number
+  /** product rotation around the vertical, degrees */
+  rotation: number
+  /** focal length read from the photo (35 mm equivalent), if any */
+  exifFocal: number | null
+  shadowOpacity: number
+  shadowColor: string
+  shadowSoftness: number
+  /** the photo also lights the product and shows in its reflections */
+  envFromPhoto: boolean
+}
+export const DEFAULT_PHOTO_MATCH: PhotoMatch = {
+  lines: {
+    x: [
+      [[0.15, 0.7], [0.45, 0.62]],
+      [[0.15, 0.9], [0.45, 0.78]],
+    ],
+    z: [
+      [[0.85, 0.7], [0.55, 0.62]],
+      [[0.85, 0.9], [0.55, 0.78]],
+    ],
+  },
+  origin: [0.5, 0.75],
+  distance: 0,
+  rotation: 0,
+  exifFocal: null,
+  shadowOpacity: 0.55,
+  shadowColor: '#1a1410',
+  shadowSoftness: 0.5,
+  envFromPhoto: true,
 }
 
 /** Post-processing "image style". */
@@ -328,7 +369,7 @@ export interface MatRule {
   pattern: string
   target: string
 }
-export type Interaction = 'select' | 'annotate' | 'measure' | 'flow' | 'label' | 'highlight' | 'focus' | 'region'
+export type Interaction = 'select' | 'annotate' | 'measure' | 'flow' | 'label' | 'highlight' | 'focus' | 'region' | 'vanish' | 'shadowdir' | 'pickcolor'
 export type GizmoMode = 'none' | 'translate' | 'rotate'
 
 /** Workspace preferences (per browser, not saved in projects). */
@@ -462,6 +503,7 @@ export interface State {
   queue: QueueSettings
   options: OptionGroup[]
   studios: Studio[]
+  photoMatch: PhotoMatch
   animation: AnimationSettings
   /** timeline panel open (not saved) */
   timelineOpen: boolean
@@ -593,6 +635,7 @@ export const useStore = create<State>((set) => ({
   region: null,
   options: [],
   studios: [],
+  photoMatch: DEFAULT_PHOTO_MATCH,
   animation: { duration: 8, clips: [] },
   timelineOpen: false,
   animTime: 0,

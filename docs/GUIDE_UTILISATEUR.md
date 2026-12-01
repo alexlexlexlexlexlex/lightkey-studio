@@ -179,6 +179,30 @@ optionnel.
 - **Export → Tour 360° interactif** : 24, 36 ou 72 images dans une page .html qui tourne à la souris ou
   au doigt ; le code `<iframe>` pour votre site est copié dans le presse-papiers.
 
+### Intégration dans une photo
+
+Onglet **Caméra → Intégration dans une photo → + Importer une photo** (JPEG, PNG ou WebP). La photo
+devient le fond et fixe le format de l'export (ses proportions, sa taille).
+
+1. **Perspective** : alignez les 2 lignes rouges sur deux arêtes parallèles du sol de la photo (bord de
+   table, joints de carrelage, plinthe…) et les 2 bleues sur la direction perpendiculaire ; une
+   ligne d'horizon jaune en pointillés se met à jour. Placez le point vert là où le produit doit être
+   posé, puis **Caler la caméra**. Sans arêtes exploitables, **Focale de la photo** applique la focale
+   lue dans les métadonnées EXIF en gardant la vue actuelle.
+2. **Placement** : « Taille dans l'image » rapproche ou éloigne le produit, « Rotation du produit » le
+   tourne sur le sol. Pour le déplacer, bougez le point vert puis recalez la caméra.
+3. **Lumière** : **Tracer une ombre de la photo** — glissez du pied d'un objet vers le bout de son
+   ombre ; un soleil est créé et orienté pareil. **Prendre la couleur** : cliquez une zone éclairée de
+   la photo. Réglez hauteur et force du soleil. « La photo éclaire le produit » utilise la photo pour
+   les reflets et la lumière ambiante.
+4. **Ombres sur la photo** : opacité, douceur et teinte — prenez une teinte proche des ombres de la
+   photo plutôt que du noir.
+5. **Exporter pour Photoshop (.psd)** : un fichier en calques (photo, ombres en mode Produit / multiplication, reflet,
+   produit détouré, masque du produit masqué) à retoucher dans Photoshop, Affinity Photo ou Photopea.
+   En moteur « Qualité finale », le calque produit est rendu par tracé de chemins.
+
+Le × à côté de la photo quitte l'intégration (la photo reste dans le projet).
+
 ### Packshot premium en un clic
 
 **Export → Packshot premium** : choisissez **Blanc pur**, **Noir profond** ou **Gris doux**. L'application

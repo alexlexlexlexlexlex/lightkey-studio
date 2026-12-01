@@ -8,6 +8,7 @@ import { setLineResolution } from './display'
 import { drawOverlay, visibleBox } from './overlay'
 import { flowClock } from './flows'
 import { t } from '../i18n'
+import { getAsset } from './assets'
 
 export interface Rect {
   x: number
@@ -18,7 +19,8 @@ export interface Rect {
 
 /** The part of the viewport (CSS px) that will be exported for a given aspect ratio. */
 export function cropRect(W: number, H: number, aspect: Aspect): Rect {
-  const ratio = ASPECTS.find((a) => a.id === aspect)?.ratio
+  // 'photo': the frame takes the proportions of the background photo
+  const ratio = aspect === 'photo' ? photoRatio() : ASPECTS.find((a) => a.id === aspect)?.ratio
   if (!ratio || !W || !H) return { x: 0, y: 0, w: W, h: H }
   let w = W
   let h = W / ratio
@@ -27,6 +29,12 @@ export function cropRect(W: number, H: number, aspect: Aspect): Rect {
     w = H * ratio
   }
   return { x: (W - w) / 2, y: (H - h) / 2, w, h }
+}
+
+function photoRatio() {
+  const b = useStore.getState().backplate
+  const a = b.asset ? getAsset(b.asset) : undefined
+  return a?.canvas ? a.aspect : null
 }
 
 const even = (n: number) => Math.max(2, Math.round(n / 2) * 2)
