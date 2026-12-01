@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { ENVIRONMENTS, useStore, type FinalSettings, type QueueSettings } from '../store'
 import { jobName, queueJobs, runQueue } from '../lib/queue'
+import { aiDenoiserSupported } from '../lib/denoise'
 import { applyPackshot, PACKSHOT_LOOKS } from '../lib/packshot'
 import { captureImage } from '../lib/render'
 import { Section, Segmented, Slider, Toggle } from './ui'
@@ -54,7 +55,12 @@ export function EngineControls() {
             format={(v) => (v < 0.05 ? t('exactes') : `${Math.round(v * 100)} %`)}
             onChange={(glossyFilter) => patch({ glossyFilter })}
           />
-          <Slider label={t('Débruitage')} value={f.denoise} min={0} max={1} format={(v) => (v === 0 ? t('aucun') : `${Math.round(v * 100)} %`)} onChange={(denoise) => patch({ denoise })} />
+          {aiDenoiserSupported() && (
+            <Toggle label={t('Débruitage IA (Open Image Denoise)')} checked={f.aiDenoise !== false} onChange={(aiDenoise) => patch({ aiDenoise })} />
+          )}
+          {(f.aiDenoise === false || !aiDenoiserSupported()) && (
+            <Slider label={t('Débruitage')} value={f.denoise} min={0} max={1} format={(v) => (v === 0 ? t('aucun') : `${Math.round(v * 100)} %`)} onChange={(denoise) => patch({ denoise })} />
+          )}
           <Slider
             label={t('Temps maximum')}
             value={f.timeLimit}

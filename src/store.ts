@@ -147,8 +147,10 @@ export interface FinalSettings {
   floor: 'auto' | 'sweep' | 'none'
   /** expose so the backdrop reads pure white (high-key packshots) */
   autoWhite?: boolean
+  /** AI denoiser (Open Image Denoise on WebGPU); undefined = on */
+  aiDenoise?: boolean
 }
-export const DEFAULT_FINAL: FinalSettings = { samples: 256, bounces: 6, transmissive: 8, glossyFilter: 0.3, timeLimit: 0, denoise: 0.5, floor: 'auto' }
+export const DEFAULT_FINAL: FinalSettings = { aiDenoise: true, samples: 64, bounces: 6, transmissive: 8, glossyFilter: 0.3, timeLimit: 0, denoise: 0.5, floor: 'auto' }
 /** Render queue: every combination of views × variants × environments. */
 export interface QueueSettings {
   views: string[] // saved view ids, 'current' = the current camera

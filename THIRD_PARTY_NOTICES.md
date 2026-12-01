@@ -17,6 +17,8 @@ It depends on the following open-source components, which keep their own license
 | [jsPDF](https://github.com/parallax/jsPDF) | MIT | A3 PDF boards |
 | [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) | MIT | Final-quality path-traced renders (loaded on demand) |
 | [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) | MIT | Ray-tracing acceleration structure used by the path tracer |
+| [oidn-web](https://github.com/pissang/oidn-web) | MIT | AI denoiser for final renders (WebGPU, loaded on demand) |
+| [Open Image Denoise weights](https://github.com/RenderKit/oidn-weights) (Intel) | Apache-2.0 | `public/oidn/rt_hdr.tza`, licence in `public/oidn/LICENSE.txt` |
 | [xatlas-web](https://www.npmjs.com/package/xatlas-web) | MIT | Dependency of the path tracer (not used at runtime by Lightkey Studio) |
 
 ## OpenCascade / occt-import-js (LGPL-2.1)

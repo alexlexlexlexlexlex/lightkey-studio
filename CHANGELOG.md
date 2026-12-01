@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.12.1] - 2026-12-01
+
+### Added
+- AI denoiser for final renders: Intel Open Image Denoise running on WebGPU (oidn-web). 64 samples
+  now give a clean image; also used by the live final preview once it has converged. Falls back to
+  the previous filter when WebGPU is unavailable.
+
+### Changed
+- Final renders are 3–4× faster on the same GPU: tiles are submitted in adaptive batches with one
+  GPU wait per batch and zero-delay yields (the previous per-tile wait was capped at 4 ms by the
+  browser and left the GPU idle). The computer stays responsive.
+- Default final quality: 64 samples with AI denoising; premium packshots 64 samples and 5 bounces.
+
 ## [0.12.0] - 2026-12-01
 
 ### Added

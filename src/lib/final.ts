@@ -9,6 +9,7 @@ import { realScale } from './overlay'
 import { lightFrame } from './lighting'
 import { getAsset } from './assets'
 import { hideNonProduct } from './scenefilter'
+import { aiDenoiserSupported, denoiseHDR, loadDenoiser } from './denoise'
 
 /**
  * Final-quality rendering with a progressive GPU path tracer (three-gpu-pathtracer): exact glass and
@@ -255,12 +256,12 @@ let denoiseTarget: THREE.WebGLRenderTarget | null = null
 let backTex: THREE.Texture | null = null
 
 /** Draws the traced image to the canvas (current viewport / output size). */
-function present(gl: THREE.WebGLRenderer, transparent: boolean) {
+function present(gl: THREE.WebGLRenderer, transparent: boolean, denoised?: THREE.Texture) {
   const st = useStore.getState()
   const p = pt!
-  let tex: THREE.Texture = p.target.texture
+  let tex: THREE.Texture = denoised ?? p.target.texture
   const size = gl.getDrawingBufferSize(new THREE.Vector2())
-  if (st.final.denoise > 0) {
+  if (!denoised && st.final.denoise > 0) {
     if (!denoiseTarget) denoiseTarget = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType })
     denoiseTarget.setSize(p.target.width, p.target.height)
     denoiseMat.map = tex
@@ -346,6 +347,16 @@ function applyQuality(p: WebGLPathTracer) {
 /* ---------------- final still ---------------- */
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const channel = typeof MessageChannel !== 'undefined' ? new MessageChannel() : null
+const waiting: (() => void)[] = []
+if (channel) channel.port1.onmessage = () => waiting.shift()?.()
+/** Yields to the browser without the 4 ms timer clamp. */
+const yieldNow = () =>
+  new Promise<void>((r) => {
+    if (!channel) return void setTimeout(r, 0)
+    waiting.push(r)
+    channel.port2.postMessage(0)
+  })
 
 /**
  * Waits until the GPU has finished what was submitted, yielding to the browser meanwhile. Without it,
@@ -358,10 +369,12 @@ async function gpuDone(gl: THREE.WebGLRenderer) {
   if (!sync) return sleep(0)
   ctx.flush()
   try {
+    const t0 = performance.now()
     for (;;) {
       const r = ctx.clientWaitSync(sync, 0, 0)
       if (r === ctx.ALREADY_SIGNALED || r === ctx.CONDITION_SATISFIED || r === ctx.WAIT_FAILED) break
-      await sleep(1)
+      // short waits: yield instantly; long ones: sleep so the CPU is not spinning
+      await (performance.now() - t0 < 4 ? yieldNow() : sleep(2))
     }
   } finally {
     ctx.deleteSync(sync)
@@ -392,11 +405,13 @@ export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ 
   const restoreScene = prepareScene(scene, camera, st.transparentCapture)
   let canvas: HTMLCanvasElement | null = null
   try {
+    if (st.final.aiDenoise !== false) void loadDenoiser()
     const p = tracer(gl)
     applyQuality(p)
     // small tiles: each GPU draw stays short (long draws trip the OS GPU watchdog → context loss)
     // tile size adapts so each GPU draw stays short (~25 ms): the computer stays usable
     let tile = TILE
+    let batch = 1
     const setTiles = () => p.tiles.set(Math.ceil(w / tile), Math.ceil(h / tile))
     setTiles()
     syncCamera(camera)
@@ -407,17 +422,17 @@ export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ 
     while (p.samples < target) {
       if (exportCancelled()) return null
       if (gl.getContext().isContextLost()) throw new Error(t('le processeur graphique a été réinitialisé (rendu trop lourd) — réduisez la taille, les rebonds ou les échantillons'))
+      // submit a batch of tiles, then wait once for the GPU: the GPU stays busy, the queue stays short
       const d0 = performance.now()
-      p.renderSample()
+      for (let k = 0; k < batch && p.samples < target; k++) p.renderSample()
       await gpuDone(gl)
       const draw = performance.now() - d0
-      // adapt the tile size at sample boundaries (changing it mid-sample would skip tiles)
-      if (Math.abs(p.samples - Math.round(p.samples)) < 1e-6) {
-        if (draw > 40 && tile > 128) {
-          tile = Math.max(128, Math.round(tile * 0.7))
-          setTiles()
-        } else if (draw < 10 && tile < 1024) {
-          tile = Math.min(1024, Math.round(tile * 1.3))
+      if (draw < 25 && batch < 64) batch *= 2
+      else if (draw > 60) {
+        if (batch > 1) batch = Math.max(1, batch >> 1)
+        else if (tile > 192 && Math.abs(p.samples - Math.round(p.samples)) < 1e-6) {
+          // a single tile is already too long: smaller tiles (only between samples)
+          tile = Math.max(192, Math.round(tile * 0.7))
           setTiles()
         }
       }
@@ -435,7 +450,23 @@ export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ 
           })
       }
     }
-    present(gl, st.transparentCapture)
+    let denoised: THREE.DataTexture | null = null
+    if (st.final.aiDenoise !== false && aiDenoiserSupported()) {
+      if (ownsProgress) useStore.getState().set({ exporting: { label: t('Débruitage IA…'), done: 0, total: 100, unit: '%' } })
+      const W = p.target.width
+      const H = p.target.height
+      const raw = new Float32Array(W * H * 4)
+      gl.readRenderTargetPixels(p.target, 0, 0, W, H, raw)
+      const out = await denoiseHDR(raw, W, H, (k) => {
+        if (ownsProgress) useStore.getState().set({ exporting: { label: t('Débruitage IA…'), done: Math.round(k * 100), total: 100, unit: '%' } })
+      })
+      if (out) {
+        denoised = new THREE.DataTexture(out, W, H, THREE.RGBAFormat, THREE.FloatType)
+        denoised.needsUpdate = true
+      }
+    }
+    present(gl, st.transparentCapture, denoised ?? undefined)
+    denoised?.dispose()
     canvas = composite(w, h, crop)
   } catch (err) {
     console.error(err)
@@ -458,6 +489,13 @@ export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ 
 /* ---------------- live preview in the viewport ---------------- */
 
 let previewDirty = true
+/** AI-denoised preview, valid until the accumulation restarts */
+const previewAi: { tex: THREE.DataTexture | null; busy: boolean; epoch: number } = { tex: null, busy: false, epoch: 0 }
+function resetPreviewAi() {
+  previewAi.epoch++
+  previewAi.tex?.dispose()
+  previewAi.tex = null
+}
 let lastChange = 0
 const lastCam = new THREE.Matrix4()
 const lastProj = new THREE.Matrix4()
@@ -487,15 +525,34 @@ export function previewFrame(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera
       previewDirty = false
       lastCam.copy(camera.matrixWorld)
       lastProj.copy(camera.projectionMatrix)
+      resetPreviewAi()
     } else if (!camera.matrixWorld.equals(lastCam) || !camera.projectionMatrix.equals(lastProj)) {
       syncCamera(camera)
       p.updateCamera()
       lastCam.copy(camera.matrixWorld)
       lastProj.copy(camera.projectionMatrix)
+      resetPreviewAi()
     }
     if (p.samples < st.final.samples) p.renderSample()
     if (p.samples < 1) return false
-    present(gl, false)
+    // converged: denoise once with the AI network, then show the clean image
+    if (p.samples >= st.final.samples && st.final.aiDenoise !== false && aiDenoiserSupported() && !previewAi.busy && !previewAi.tex) {
+      previewAi.busy = true
+      const epoch = previewAi.epoch
+      const W = p.target.width
+      const H = p.target.height
+      const raw = new Float32Array(W * H * 4)
+      gl.readRenderTargetPixels(p.target, 0, 0, W, H, raw)
+      void denoiseHDR(raw, W, H).then((out) => {
+        previewAi.busy = false
+        if (!out || epoch !== previewAi.epoch) return
+        const tex = new THREE.DataTexture(out, W, H, THREE.RGBAFormat, THREE.FloatType)
+        tex.needsUpdate = true
+        previewAi.tex = tex
+        viewportApi.invalidate?.()
+      })
+    }
+    present(gl, false, previewAi.tex ?? undefined)
   } finally {
     restore()
   }

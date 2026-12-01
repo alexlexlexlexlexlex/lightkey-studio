@@ -828,4 +828,6 @@ export const EN: Record<string, string> = {
   "La coupe avance et dévoile l’intérieur": "The section moves in and reveals the inside",
   "Sélectionnez les pièces à poser.": "Select the parts to settle.",
   "Fait descendre les pièces sélectionnées jusqu’au sol ou à la pièce en dessous": "Drops the selected parts onto the ground or the part below",
+  "Débruitage IA…": "AI denoising…",
+  "Débruitage IA (Open Image Denoise)": "AI denoising (Open Image Denoise)",
 }
