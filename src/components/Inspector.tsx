@@ -28,6 +28,7 @@ import { ColorField, Section, Segmented, Slider, Toggle } from './ui'
 import { LabelsSection, MaterialEditor } from './MaterialPanels'
 import { DofSection, ImageStyleSection, LightingPanel, ShiftSection } from './LightPanels'
 import { EngineControls, PackshotSection, PassesSection, QueueSection, RegionControls } from './RenderPanels'
+import { OptionsSection, StudiosSection, TurntableSection } from './ConfigPanels'
 import { MODEL_EXT } from '../lib/model'
 import { t } from '../i18n'
 
@@ -65,6 +66,7 @@ export default function Inspector() {
             <MaterialEditor />
             <LabelsSection />
             <VariantsSection />
+            <OptionsSection />
           </>
         )}
         {tab === 'tech' && <TechPanel />}
@@ -567,6 +569,7 @@ function CameraPanel() {
       <DofSection />
       <ShiftSection />
       <ImageStyleSection />
+      <StudiosSection />
 
       <Section
         title={t("Vues enregistrées")}
@@ -789,6 +792,7 @@ function ExportPanel() {
         </div>
         <Hint>{t("Rendu image par image : la vidéo est parfaitement fluide quelle que soit la puissance du PC.")}</Hint>
       </Section>
+      <TurntableSection />
       <PassesSection />
       <QueueSection />
       <BoardSection />
@@ -1337,7 +1341,7 @@ function ShareSection() {
   }
   return (
     <>
-      <Section title={t("Visionneuse web à partager")}>
+      <Section title={t("Visionneuse et configurateur web")}>
         <button
           disabled={!!busy}
           onClick={() => run('viewer', exportViewer)}
@@ -1346,7 +1350,7 @@ function ShareSection() {
           {busy === 'viewer' ? t('Export…') : t('Exporter la visionneuse (.html)')}
         </button>
         <Hint>
-          {t("Un seul fichier à envoyer par mail ou à mettre en ligne : votre client fait tourner le produit, ouvre la vue éclatée et lit les annotations, sans rien installer (connexion internet requise pour charger le moteur 3D).")}
+          {t("Un seul fichier à envoyer par mail ou à mettre en ligne : votre client fait tourner le produit, ouvre la vue éclatée, lit les annotations, choisit les options et coloris, passe d’une variante ou d’un studio à l’autre et fait une coupe, sans rien installer (connexion internet requise pour charger le moteur 3D).")}
         </Hint>
       </Section>
       <Section title={t("Vers Twinmotion (GLB)")}>
@@ -1359,7 +1363,7 @@ function ShareSection() {
           {busy === 'glb' ? t('Export…') : t("Exporter l'état actuel (.glb)")}
         </button>
         <Hint>
-          {t("Exporte le modèle tel qu'affiché (éclatement, pièces masquées, variante et matériaux) à l'échelle réelle en mètres. Dans Twinmotion : Importer → fichier .glb, puis mise en situation, végétation et rendu.")}
+          {t("Exporte le modèle tel qu'affiché (éclatement, pièces masquées, variante et matériaux) à l'échelle réelle en mètres. Dans Twinmotion : Importer → fichier .glb, puis mise en situation et rendu.")}
         </Hint>
       </Section>
     </>

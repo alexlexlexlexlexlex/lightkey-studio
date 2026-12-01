@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.11.0] - 2026-12-01
+
+### Added
+- Options and configurations (Scene tab): parts options (interchangeable parts: lengths, accessories,
+  versions — choosing one shows its parts and hides the others) and colourways (several finishes for
+  the same parts), created from the selection with a step-by-step assistant; kept across revisions.
+- Studios (Camera tab): named shots remembering camera, lighting, background, ground, image style,
+  depth of field, lens shift, frame and configuration; applied in one click, rendered all at once (zip).
+- Web configurator: the exported viewer now lets clients choose options and colourways, switch
+  variants, jump to studio and saved views (animated) and cut the product with a section slider.
+  Hidden configurable parts are exported so every choice works offline in the file.
+- Interactive 360° spin: 24 / 36 / 72 frames in one self-contained .html (drag, swipe, arrow keys,
+  auto-play) with an iframe embed snippet copied to the clipboard.
+
+### Changed
+- Wording of the Twinmotion hint.
+
 ## [0.10.0] - 2026-12-01
 
 ### Added

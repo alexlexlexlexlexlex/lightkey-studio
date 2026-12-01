@@ -86,7 +86,10 @@ elevation, distance, size, angle, softness, shadow, on }`, distances in model ra
 `backplate: { asset, on }`, `groundReflect: { on, strength, blur }`), final rendering
 (`renderEngine: "raster"|"final"`, `final: { samples, bounces, transmissive, glossyFilter, timeLimit,
 denoise, floor: "auto"|"sweep"|"none" }`, `region: { x, y, w, h } | null` as fractions of the frame,
-`queue: { views, variants, envs, engine, template }`), the project material library (`matLib`: `{ id, name, mat: <material state> }`) and assignment rules
+`queue: { views, variants, envs, engine, template }`), configurations (`options`: `{ id, name,
+kind: "parts"|"material", targets: [node], choices: [{ id, name, nodes?: [node], mat?: <material state> }],
+current }`) and studios (`studios`: `{ id, name, camera: { position, target, fov }, look: { …settings },
+choices: { groupId: choiceId } }`), the project material library (`matLib`: `{ id, name, mat: <material state> }`) and assignment rules
 (`matRules`: `{ id, pattern, target: "preset:<id>" | "lib:<id>" }`).
 
 A `.lkmat` file (material library export) is JSON:

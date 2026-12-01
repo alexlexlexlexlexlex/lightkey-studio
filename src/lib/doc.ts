@@ -77,6 +77,8 @@ export const SETTINGS_KEYS = [
   'renderEngine',
   'region',
   'queue',
+  'options',
+  'studios',
 ] as const satisfies readonly (keyof State)[]
 
 export type Settings = Pick<State, (typeof SETTINGS_KEYS)[number]>

@@ -87,15 +87,17 @@ The biggest visual gain for product shots.
 - ⬜ AI denoiser (the current denoiser is an edge-preserving filter), WebGPU path tracer, cross-sections
   and line styles in final renders, path-traced videos.
 
-## Batch E — v0.8 · Studios, configurations & interactive outputs
+## Batch E — v0.11 · Studios, configurations & interactive outputs
 
-- **Studios**: named combinations of camera + environment + image style + variant + model set;
+- ✅ **Studios**: named combinations of camera + environment + image style + configuration;
   switch in one click and render all.
-- **Model sets**: alternative geometries / options (lengths, accessories) inside one project.
-- **Multi-materials** per part (colourways) and a **configurator wizard**.
-- **Web configurator** export: a shareable page where clients pick colours and options.
-- **Interactive turntable** (image-sequence 360° spin) export and embed snippets for websites.
-- Viewer upgrades: variants, sections and studios in the exported HTML viewer.
+- ✅ **Model sets** as parts options: alternative geometries / options (lengths, accessories) in one project.
+- ✅ **Multi-materials** per part (colourways) and a **configurator assistant**.
+- ✅ **Web configurator** export: a shareable page where clients pick colours and options.
+- ✅ **Interactive turntable** (image-sequence 360° spin) export and embed snippet for websites.
+- ✅ Viewer upgrades: options, variants, sections and studio views in the exported HTML viewer.
+- ⬜ Textures and labels in the web configurator; studios in the render queue; 360° spins with the
+  final-quality engine.
 
 ## Batch F — v0.9 · Animation
 

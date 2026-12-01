@@ -67,6 +67,34 @@ export interface SceneLight {
   shadow: boolean
   on: boolean
 }
+/**
+ * Configuration option: a group of mutually exclusive choices.
+ * - 'parts': each choice shows its nodes and hides the nodes of the other choices (lengths, accessories…)
+ * - 'material': each choice is a finish applied to the group's target nodes (colourways)
+ */
+export interface OptionChoice {
+  id: string
+  name: string
+  nodes?: number[]
+  mat?: MaterialJSON
+}
+export interface OptionGroup {
+  id: string
+  name: string
+  kind: 'parts' | 'material'
+  targets: number[]
+  choices: OptionChoice[]
+  current: string | null
+}
+/** Studio: a named shot — camera, light, background, image style and configuration. */
+export interface Studio {
+  id: string
+  name: string
+  camera: { position: [number, number, number]; target: [number, number, number]; fov: number }
+  look: Record<string, unknown>
+  choices: Record<string, string>
+}
+
 /** Post-processing "image style". */
 export interface ImageStyle {
   exposure: number // EV
@@ -401,6 +429,8 @@ export interface State {
   /** part of the export frame to render (fractions of the frame), null = all */
   region: { x: number; y: number; w: number; h: number } | null
   queue: QueueSettings
+  options: OptionGroup[]
+  studios: Studio[]
 
   focal: number // mm (35 mm equivalent)
   views: CameraView[]
@@ -524,6 +554,8 @@ export const useStore = create<State>((set) => ({
   finalPreview: false,
   finalStatus: null,
   region: null,
+  options: [],
+  studios: [],
   queue: { views: ['current'], variants: ['current'], envs: ['current'], engine: 'raster', template: '{model}_{view}_{variant}_{env}' },
 
   focal: 50,

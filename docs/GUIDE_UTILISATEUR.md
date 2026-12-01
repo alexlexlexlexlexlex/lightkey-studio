@@ -153,6 +153,19 @@ Onglet **Export** :
 Les annotations, cotes, flux et la silhouette apparaissent dans les images, vidéos et planches ; le
 contour de sélection et l'interface n'y apparaissent jamais.
 
+### Options, studios et configurateur
+
+- **Scène → Options et configurations** : sélectionnez les pièces d'une option puis « + Option de
+  pièces » ; sélectionnez l'alternative puis « + Choix » (choisir l'une masque les autres). Pour des
+  coloris : sélectionnez les pièces, « + Coloris », changez leur matériau, « + Choix ». Clic sur un choix
+  pour l'appliquer, double-clic pour le renommer.
+- **Caméra → Studios** : « + Enregistrer le studio » mémorise caméra, lumière, fond, style d'image et
+  options choisies. ▶ rappelle un studio ; « Rendre les studios » produit un .zip.
+- **Export → Visionneuse et configurateur web** : le fichier .html contient les options, coloris,
+  variantes, vues des studios et une coupe réglable ; votre client choisit lui-même.
+- **Export → Tour 360° interactif** : 24, 36 ou 72 images dans une page .html qui tourne à la souris ou
+  au doigt ; le code `<iframe>` pour votre site est copié dans le presse-papiers.
+
 ### Packshot premium en un clic
 
 **Export → Packshot premium** : choisissez **Blanc pur**, **Noir profond** ou **Gris doux**. L'application

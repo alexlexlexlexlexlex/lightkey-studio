@@ -380,6 +380,12 @@ export async function importRevision(files: File[]) {
       const anchor = remapAnchor(l.anchor)
       return anchor ? [{ ...l, anchor }] : []
     })
+    const remapList = (list: number[]) => list.flatMap((i) => (map.has(i) ? [map.get(i)!] : []))
+    settings.options = settings.options.map((g) => ({
+      ...g,
+      targets: remapList(g.targets),
+      choices: g.choices.map((c) => (c.nodes ? { ...c, nodes: remapList(c.nodes) } : c)),
+    }))
     settings.variants = settings.variants.map((v) => ({
       ...v,
       nodes: v.nodes.flatMap((n) => (map.has(n.i) ? [{ ...n, i: map.get(n.i)! }] : [])),

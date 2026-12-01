@@ -3,7 +3,7 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
 import { useStore, viewportApi } from '../store'
 import { applyExplode, unitDeltas } from './explode'
 import { MM_PER_UNIT } from './model'
-import { nodeAt } from './nodes'
+import { nodeAt, type MaterialJSON } from './nodes'
 import { downloadBlob, fileBase } from './render'
 import { getLang, t } from '../i18n'
 
@@ -123,6 +123,34 @@ export async function exportViewer() {
       mesh.add(m)
       markers.push(m)
     })
+    // configurable nodes: exported even when hidden (the viewer shows / hides them)
+    const configNodes = new Set<number>()
+    for (const g of st.options) {
+      g.targets.forEach((i) => configNodes.add(i))
+      for (const c of g.choices) (c.nodes ?? []).forEach((i) => configNodes.add(i))
+    }
+    for (const v of st.variants) for (const n of v.nodes) configNodes.add(n.i)
+    const indexOf = new Map<THREE.Object3D, number>()
+    const shownForExport: THREE.Object3D[] = []
+    const initialHidden: number[] = []
+    for (const i of configNodes) {
+      const o = nodeAt(st.model, i)
+      if (!o) continue
+      indexOf.set(o, i)
+      if (o.userData.hidden) initialHidden.push(i)
+      for (let n: THREE.Object3D | null = o; n && n !== st.model; n = n.parent)
+        if (!n.visible) {
+          n.visible = true
+          shownForExport.push(n)
+        }
+      // isolated / hidden meshes under the node too
+      o.traverse((c) => {
+        if (!c.visible && !c.userData.captureHidden && !c.userData.sectionHelper && !c.userData.displayHelper) {
+          c.visible = true
+          shownForExport.push(c)
+        }
+      })
+    }
     let glb: ArrayBuffer
     try {
       glb = await withExportableModel(
@@ -131,13 +159,16 @@ export async function exportViewer() {
           const d = deltas.get(o)
           if (d) out.lightkeyExplode = d
           if (o.userData.lightkeyAnnotation) out.lightkeyAnnotation = o.userData.lightkeyAnnotation
+          if (indexOf.has(o)) out.lightkeyNode = indexOf.get(o)
           return Object.keys(out).length ? out : null
         },
         async (model) => (await new GLTFExporter().parseAsync(model, { binary: true, onlyVisible: true })) as ArrayBuffer,
       )
     } finally {
       markers.forEach((m) => m.parent?.remove(m))
+      shownForExport.forEach((n) => (n.visible = false))
       applyExplode(useStore.getState().explode)
+      useStore.getState().bump()
     }
 
     const data = {
@@ -155,13 +186,53 @@ export async function exportViewer() {
       },
       annotations: st.annotations.map((a, i) => ({ n: i + 1, text: a.text })),
       explode: deltas.size > 0,
+      hidden: initialHidden,
+      options: st.options.map((g) => ({
+        name: g.name,
+        kind: g.kind,
+        targets: g.targets,
+        current: Math.max(0, g.choices.findIndex((c) => c.id === g.current)),
+        choices: g.choices.map((c) => ({ name: c.name, nodes: c.nodes ?? [], mat: c.mat ? simpleMaterial(c.mat) : null })),
+      })),
+      variants: st.variants.map((v) => ({
+        name: v.name,
+        nodes: v.nodes.map((n) => ({ i: n.i, hidden: !!n.hidden, mat: n.material && (n.material.preset || n.material.edited) ? simpleMaterial(n.material) : null })),
+      })),
+      views: [
+        ...st.studios.map((s) => ({ name: s.name, ...s.camera })),
+        ...st.views.map((v) => ({ name: v.name, position: v.position, target: v.target, fov: v.fov })),
+      ],
     }
     const html = viewerHtml(data, toBase64(glb))
-    downloadBlob(new Blob([html], { type: 'text/html' }), `${fileBase()}_${t("visionneuse")}.html`)
+    downloadBlob(new Blob([html], { type: 'text/html' }), `${fileBase()}_${st.options.length ? t('configurateur') : t('visionneuse')}.html`)
     st.notify('info', t('Visionneuse exportée ({n} Mo) — un seul fichier .html à envoyer ou héberger.', { n: (html.length / 1e6).toFixed(1) }))
   } catch (err) {
     console.error(err)
     st.notify('error', t('Export de la visionneuse impossible : {e}', { e: err instanceof Error ? err.message : String(err) }))
+  }
+}
+
+/** Material parameters the stand-alone viewer rebuilds (no textures). */
+function simpleMaterial(m: MaterialJSON) {
+  const p = m.p ?? {}
+  const c = m.c ?? {}
+  return {
+    color: m.color,
+    roughness: m.roughness,
+    metalness: m.metalness,
+    transmission: m.transmission ?? 0,
+    ior: m.ior ?? 1.5,
+    clearcoat: m.clearcoat ?? 0,
+    clearcoatRoughness: p.clearcoatRoughness ?? 0,
+    sheen: p.sheen ?? 0,
+    sheenColor: c.sheenColor ?? '#000000',
+    iridescence: p.iridescence ?? 0,
+    opacity: p.opacity ?? 1,
+    thickness: p.thickness ?? 0,
+    attenuationColor: c.attenuationColor ?? '#ffffff',
+    attenuationDistance: p.attenuationDistance ?? null,
+    emissive: c.emissive ?? '#000000',
+    emissiveIntensity: p.emissiveIntensity ?? 1,
   }
 }
 
@@ -187,8 +258,20 @@ function viewerHtml(data: Record<string, unknown> & { title: string }, glbBase64
   .lbl { position:fixed; left:0; top:0; display:flex; align-items:center; gap:6px; pointer-events:none; white-space:nowrap; font-size:13px; transform:translate(-11px,-11px); }
   .lbl b { display:inline-flex; width:22px; height:22px; border-radius:50%; background:#111; color:#fff; align-items:center; justify-content:center; font-size:12px; box-shadow:0 0 0 2px rgba(255,255,255,.85); }
   .lbl span { background:rgba(255,255,255,.88); color:#111; padding:2px 7px; border-radius:6px; }
-  .hint { position:fixed; right:16px; top:16px; color:var(--muted); font-size:12px; text-align:right; }
+  .hint { position:fixed; left:16px; top:42px; color:var(--muted); font-size:12px; }
   #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:var(--muted); }
+  .side { position:fixed; right:16px; top:50px; width:220px; max-height:calc(100vh - 130px); overflow:auto; background:var(--panel); backdrop-filter:blur(10px); border-radius:12px; padding:10px 12px; box-sizing:border-box; }
+  .side:empty { display:none; }
+  .side h2 { margin:10px 0 6px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .side h2:first-child { margin-top:0; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chips button { background:none; border:1px solid rgba(255,255,255,.15); color:var(--ink); border-radius:999px; padding:4px 10px; font:inherit; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px; }
+  .chips button.on { border-color:var(--accent); background:rgba(56,189,248,.15); }
+  .chips i { width:14px; height:14px; border-radius:50%; box-shadow:0 0 0 1px rgba(255,255,255,.3); }
+  .sec { display:flex; gap:6px; align-items:center; margin-top:6px; }
+  .sec select { background:#222; color:var(--ink); border:1px solid rgba(255,255,255,.15); border-radius:6px; font:inherit; font-size:12px; }
+  .sec input { flex:1; accent-color:var(--accent); }
+  @media (max-width:700px) { .side { top:auto; bottom:70px; right:8px; left:8px; width:auto; max-height:35vh; } }
   @media (max-width:600px) { .hint { display:none } .bar input[type=range] { width:110px } }
 </style>
 <script type="importmap">{ "imports": { "three": "${THREE_CDN}/build/three.module.js", "three/addons/": "${THREE_CDN}/examples/jsm/" } }</script>
@@ -197,6 +280,7 @@ function viewerHtml(data: Record<string, unknown> & { title: string }, glbBase64
 <div id="loading">${esc(t('Chargement du modèle…'))}</div>
 <div class="top"><h1>${esc(data.title)}</h1></div>
 <div class="hint">${esc(t('Glisser : tourner · Molette / pincer : zoom · Clic droit : déplacer'))}</div>
+<div class="side" id="side"></div>
 <div class="bar" id="bar">
   ${data.explode ? `<label>${esc(t('Vue éclatée'))} <input id="explode" type="range" min="0" max="1" step="0.005" value="0" /></label>` : ''}
   ${(data.annotations as unknown[]).length ? `<button id="ann" class="on">${esc(t('Annotations'))}</button>` : ''}
@@ -210,10 +294,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 const DATA = ${JSON.stringify(data)}
+const TXT = ${JSON.stringify({ variants: t('Variantes'), views: t('Vues'), section: t('Coupe'), on: t('Activer') })}
 
 const renderer = new THREE.WebGLRenderer({ antialias: true })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 renderer.setSize(innerWidth, innerHeight)
+renderer.localClippingEnabled = true
 renderer.toneMapping = { agx: THREE.AgXToneMapping, aces: THREE.ACESFilmicToneMapping, neutral: THREE.NeutralToneMapping }[DATA.tone] ?? THREE.AgXToneMapping
 document.body.prepend(renderer.domElement)
 const scene = new THREE.Scene()
@@ -278,10 +364,82 @@ new GLTFLoader().parse(bin.buffer, '', (gltf) => {
       document.body.appendChild(el); labels.push({ o, el })
     }
   })
+  root.traverse((o) => { if (o.userData.lightkeyNode !== undefined) nodes.set(o.userData.lightkeyNode, o) })
+  for (const i of DATA.hidden) { const n = nodes.get(i); if (n) n.visible = false }
+  root.traverse((o) => { if (o.isMesh) meshes.push(o) })
+  buildSide()
   const box = new THREE.Box3().setFromObject(root); const size = box.getSize(new THREE.Vector3())
+  modelBox.copy(box)
   shadow.scale.set(size.x * 1.8 + 0.2, size.z * 1.8 + 0.2, 1); shadow.position.x = (box.min.x + box.max.x) / 2; shadow.position.z = (box.min.z + box.max.z) / 2
   document.getElementById('loading').remove()
 }, (e) => { document.getElementById('loading').textContent = ${JSON.stringify(t('Impossible de lire le modèle : '))} + e })
+
+// --- configuration (options, variants), views and section
+const nodes = new Map(), meshes = [], modelBox = new THREE.Box3()
+function makeMat(m, old) {
+  const p = new THREE.MeshPhysicalMaterial({
+    color: m.color, roughness: m.roughness, metalness: m.metalness, transmission: m.transmission, ior: m.ior,
+    clearcoat: m.clearcoat, clearcoatRoughness: m.clearcoatRoughness, sheen: m.sheen, sheenColor: m.sheenColor,
+    iridescence: m.iridescence, opacity: m.opacity, transparent: m.opacity < 1, thickness: m.thickness,
+    attenuationColor: m.attenuationColor, attenuationDistance: m.attenuationDistance === null ? Infinity : m.attenuationDistance,
+    emissive: m.emissive, emissiveIntensity: m.emissiveIntensity,
+  })
+  p.side = old.side; p.clippingPlanes = old.clippingPlanes
+  return p
+}
+function setMat(i, m) {
+  const n = nodes.get(i); if (!n || !m) return
+  n.traverse((x) => { if (x.isMesh) x.material = Array.isArray(x.material) ? x.material.map((o) => makeMat(m, o)) : makeMat(m, x.material) })
+}
+function chooseOption(g, ci) {
+  const c = g.choices[ci]; g.current = ci
+  if (g.kind === 'parts') {
+    const shown = new Set(c.nodes)
+    for (const o of g.choices) for (const i of o.nodes) { const n = nodes.get(i); if (n) n.visible = shown.has(i) }
+  } else for (const i of g.targets) setMat(i, c.mat)
+}
+function applyVariant(v) { for (const n of v.nodes) { const o = nodes.get(n.i); if (!o) continue; o.visible = !n.hidden; if (n.mat) setMat(n.i, n.mat) } }
+let fly = null
+function goTo(v) { fly = { p0: camera.position.clone(), p1: new THREE.Vector3().fromArray(v.position), t0: controls.target.clone(), t1: new THREE.Vector3().fromArray(v.target), f0: camera.fov, f1: v.fov, k: 0 } }
+const plane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)
+let sectionOn = false, axis = 'z', cut = 0.5
+function updateSection() {
+  const n = { x: [-1, 0, 0], y: [0, -1, 0], z: [0, 0, -1] }[axis]
+  plane.normal.set(...n)
+  const min = modelBox.min[axis], max = modelBox.max[axis]
+  plane.constant = min + (max - min) * cut
+  for (const m of meshes) for (const mat of [m.material].flat()) { mat.clippingPlanes = sectionOn ? [plane] : null; mat.side = sectionOn ? THREE.DoubleSide : THREE.FrontSide; mat.needsUpdate = true }
+  shadow.visible = !sectionOn || axis !== 'y'
+}
+function chips(title, items, onPick, current) {
+  const side = document.getElementById('side')
+  const h = document.createElement('h2'); h.textContent = title; side.appendChild(h)
+  const box = document.createElement('div'); box.className = 'chips'; side.appendChild(box)
+  items.forEach((it, i) => {
+    const b = document.createElement('button')
+    if (it.swatch) { const s = document.createElement('i'); s.style.background = it.swatch; b.appendChild(s) }
+    b.appendChild(document.createTextNode(it.name))
+    if (i === current) b.classList.add('on')
+    b.onclick = () => { onPick(i); if (current !== undefined) [...box.children].forEach((x, k) => x.classList.toggle('on', k === i)) }
+    box.appendChild(b)
+  })
+}
+function buildSide() {
+  for (const g of DATA.options) {
+    chooseOption(g, g.current)
+    chips(g.name, g.choices.map((c) => ({ name: c.name, swatch: c.mat ? c.mat.color : null })), (i) => chooseOption(g, i), g.current)
+  }
+  if (DATA.variants.length) chips(TXT.variants, DATA.variants, (i) => applyVariant(DATA.variants[i]), -1)
+  if (DATA.views.length) chips(TXT.views, DATA.views, (i) => goTo(DATA.views[i]))
+  const side = document.getElementById('side')
+  const h = document.createElement('h2'); h.textContent = TXT.section; side.appendChild(h)
+  const row = document.createElement('div'); row.className = 'sec'
+  row.innerHTML = '<input type="checkbox" id="secOn" title="' + TXT.on + '"><select id="secAxis"><option value="x">X</option><option value="y">Y</option><option value="z" selected>Z</option></select><input type="range" id="secPos" min="0" max="1" step="0.005" value="0.5">'
+  side.appendChild(row)
+  document.getElementById('secOn').onchange = (e) => { sectionOn = e.target.checked; updateSection() }
+  document.getElementById('secAxis').onchange = (e) => { axis = e.target.value; updateSection() }
+  document.getElementById('secPos').oninput = (e) => { cut = +e.target.value; if (!sectionOn) { sectionOn = true; document.getElementById('secOn').checked = true } updateSection() }
+}
 
 // --- UI
 let spin = false, showAnn = true
@@ -295,6 +453,12 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 
 const v = new THREE.Vector3()
 renderer.setAnimationLoop(() => {
+  if (fly) {
+    fly.k = Math.min(1, fly.k + 0.03); const e = 1 - Math.pow(1 - fly.k, 3)
+    camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e)
+    camera.fov = fly.f0 + (fly.f1 - fly.f0) * e; camera.updateProjectionMatrix()
+    if (fly.k >= 1) fly = null
+  }
   controls.update()
   renderer.render(scene, camera)
   for (const { o, el } of labels) {

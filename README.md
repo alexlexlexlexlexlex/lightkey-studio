@@ -61,7 +61,10 @@ Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs
 - **Render queue**: views × variants × environments in one go, file names from a template.
 - **Video**: turntable, explode / reassemble, section sweep — rendered frame by frame to **MP4 (H.264)**, **WebM** or a **PNG sequence**.
 - **A3 PDF presentation board**: overview, exploded view, section and a title block (parts list, finishes, overall dimensions).
-- **Stand-alone web viewer**: a single `.html` file your clients open in any browser (orbit, explode slider, annotations).
+- **Web viewer and configurator**: a single `.html` file your clients open in any browser — orbit, explode slider, annotations, **options and colourways to choose**, variants, studio views and an interactive section.
+- **Interactive 360° spin**: a self-contained `.html` image sequence (drag / swipe, auto-play) with the embed code copied for your website.
+- **Studios**: named shots (camera, light, background, image style, configuration) switched in one click and rendered all at once.
+- **Options and configurations**: interchangeable parts (lengths, accessories, versions) and colourways per part, built from the selection with a step-by-step assistant.
 - **GLB export** of the current state in real metres, e.g. for Twinmotion / Unreal / Blender.
 - **Projects**: `.lightkey` files bundle the model, materials, views and settings; the session is also auto-saved in the browser.
 
