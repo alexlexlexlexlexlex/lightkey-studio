@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.10.0] - 2026-12-01
+
+### Added
+- One-click premium packshots (Export tab): pure white, deep black and soft grey looks. Each sets a
+  dedicated studio turned with the camera, a seamless background, an 85 mm lens, a slightly elevated
+  3/4 view with straight verticals, neutral tone mapping, a light image style, a frame ratio chosen
+  from the product's proportions and final-quality settings.
+- Packshot and dark packshot lighting presets (large soft boxes, side strips, back lights).
+- Final renders: automatic white point so a white (or grey) backdrop comes out exactly at the chosen
+  colour; dark backgrounds get a glossy floor that fades out around the product (no wall reflecting
+  the studio).
+
+### Fixed
+- Final renders on large images could exceed the GPU watchdog and reset the graphics context
+  (black product afterwards): tracing now runs in 512 px tiles, and after any GPU reset the
+  environments and the path tracer are rebuilt automatically.
+- Solid background colours composited by the image style and final renders were treated as linear
+  values: light greys and colours came out too dark. They are now exact.
+
 ## [0.9.0] - 2026-12-01
 
 ### Added

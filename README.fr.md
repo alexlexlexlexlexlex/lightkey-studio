@@ -34,6 +34,7 @@ Construit avec [three.js](https://threejs.org), [React Three Fiber](https://r3f.
 - **Fonds** : environnement flouté, couleur unie ou **photo** ; ombre au sol, ombres des lumières et **sol réfléchissant**, aussi sur fond transparent.
 - **Styles d'image** (exposition, contraste, saturation, balance des blancs, vignettage, halo, aberration chromatique) avec préréglages ; chaque vue enregistrée garde le sien.
 - **Caméra** : profondeur de champ avec choix du point net, **décentrement** et redressement des verticales en un clic.
+- **Packshot premium en un clic** : blanc pur, noir profond ou gris doux — studio doux dédié, fond sans raccord avec ombre douce (ou sol brillant), objectif 85 mm, vue 3/4 aux verticales droites, couleurs fidèles et réglages qualité finale ; le fond blanc est exposé automatiquement en blanc pur.
 - **Rendu qualité finale** par tracé de chemins (verre, reflets, ombres douces, lumière indirecte, profondeur de champ physique), avec **aperçu progressif dans la vue**, **rendu d'une zone**, **passes de compositing** (alpha, ombres, profondeur, normales, occlusion, masques) et **file de rendu** vues × variantes × environnements.
 - Cliquez une pièce puis un matériau, ou glissez le matériau sur la pièce.
 - Studio clair / studio sombre et HDRI extérieure, ou votre propre `.hdr` / `.exr` ; intensité, rotation, flou du fond, fond uni, ombre au sol, tone mapping AgX / ACES / neutre.

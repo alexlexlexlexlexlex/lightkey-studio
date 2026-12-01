@@ -9,7 +9,7 @@ from html import escape
 
 SITE = 'https://alexlexlexlexlexlex.github.io/lightkey-studio/'
 REPO = 'https://github.com/alexlexlexlexlexlex/lightkey-studio'
-VERSION = '0.9.0'
+VERSION = '0.10.0'
 
 CONTENT = {
     'en': {
@@ -46,6 +46,7 @@ CONTENT = {
             ('Annotations & dimensions', 'Numbered callouts with a bill of materials, overall and point-to-point dimensions in real units, human scale figure.'),
             ('Technical styles', 'Realistic, clay, illustration (colours + outlines) and line-drawing styles, plus X-ray parts to show what is inside.'),
             ('Animated fluid flows', 'Draw a flow through pipes and ducts; it is animated in videos and stays readable on still images.'),
+            ('One-click premium packshots', 'Pure white, deep black or soft grey: studio light, seamless backdrop, soft shadow or floor reflection, 85 mm lens, straight verticals and final-quality settings in a single click.'),
             ('Final-quality rendering', 'Progressive path tracing for accurate glass, reflections and soft shadows, live preview, region renders, compositing passes and a render queue for every view, variant and studio.'),
             ('Video export', 'Turntable, explode / reassemble and section sweeps, rendered frame by frame to MP4, WebM or a PNG sequence.'),
             ('A3 PDF boards', 'One click builds a presentation board: overview, exploded view, section and a title block with parts list and finishes.'),
@@ -120,6 +121,7 @@ CONTENT = {
             ('Annotations et cotes', 'Bulles numérotées et nomenclature, cotes d’encombrement et cotes libres en unités réelles, silhouette humaine à l’échelle.'),
             ('Styles techniques', 'Réaliste, argile, illustration (couleurs + contours) et trait, plus des pièces en rayons X pour montrer l’intérieur.'),
             ('Flux de fluide animés', 'Tracez un flux dans les conduits : il est animé dans les vidéos et reste lisible sur une image fixe.'),
+            ('Packshot premium en un clic', 'Blanc pur, noir profond ou gris doux : lumière de studio, fond sans raccord, ombre douce ou reflet au sol, objectif 85 mm, verticales droites et réglages qualité finale en un seul clic.'),
             ('Rendu qualité finale', 'Tracé de chemins progressif pour un verre, des reflets et des ombres douces exacts, aperçu en direct, rendu de zone, passes de compositing et file de rendu pour chaque vue, variante et studio.'),
             ('Export vidéo', 'Rotation, éclatement / réassemblage et balayage de coupe, rendus image par image en MP4, WebM ou séquence PNG.'),
             ('Planches A3 en PDF', 'Un clic génère une planche : vue d’ensemble, éclaté, coupe et cartouche avec nomenclature et finitions.'),

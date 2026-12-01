@@ -153,6 +153,19 @@ Onglet **Export** :
 Les annotations, cotes, flux et la silhouette apparaissent dans les images, vidéos et planches ; le
 contour de sélection et l'interface n'y apparaissent jamais.
 
+### Packshot premium en un clic
+
+**Export → Packshot premium** : choisissez **Blanc pur**, **Noir profond** ou **Gris doux**. L'application
+règle d'un coup le studio (grandes boîtes douces, bandeaux latéraux, contre-jours, tourné avec la
+caméra), le fond sans raccord, l'ombre ou le reflet au sol, l'objectif 85 mm, une vue 3/4 légèrement
+plongeante aux verticales droites, le format (4:5, 1:1 ou 4:3 selon les proportions du produit), des
+couleurs fidèles et les réglages du rendu qualité finale. Vérifiez le cadrage, puis **Rendre le
+packshot**. En rendu final, le fond blanc est exposé automatiquement pour sortir en blanc pur. Tout reste
+modifiable, et Ctrl+Z revient à l'état précédent.
+
+Le résultat dépend aussi du modèle : des congés et chanfreins réels (les arêtes parfaitement vives ne
+captent pas la lumière), des pièces séparées et des matériaux justes font l'essentiel de la qualité.
+
 ### Rendu qualité finale, passes et file de rendu
 
 - **Export → Image PNG → Moteur de rendu** : « Rapide » (instantané) ou « Qualité finale » (tracé de

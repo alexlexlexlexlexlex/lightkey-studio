@@ -5,7 +5,7 @@ import type { RenderStyle } from './lib/display'
 import type { MaterialJSON } from './lib/nodes'
 import { detectLang, setLangValue, type Lang } from './i18n'
 
-export type EnvId = 'studio-light' | 'studio-dark' | 'studio-soft' | 'studio-jewel' | 'window' | 'outdoor' | 'custom'
+export type EnvId = 'studio-light' | 'studio-dark' | 'studio-soft' | 'studio-packshot' | 'studio-packshot-dark' | 'studio-jewel' | 'window' | 'outdoor' | 'custom'
 export type ToneMap = 'aces' | 'agx' | 'neutral'
 export type RightTab = 'scene' | 'tech' | 'annotate' | 'camera' | 'light' | 'export'
 export type ExplodeMode = 'y' | 'radial' | 'x' | 'z'
@@ -92,6 +92,8 @@ export interface FinalSettings {
   timeLimit: number // seconds, 0 = no limit
   denoise: number // 0..1
   floor: 'auto' | 'sweep' | 'none'
+  /** expose so the backdrop reads pure white (high-key packshots) */
+  autoWhite?: boolean
 }
 export const DEFAULT_FINAL: FinalSettings = { samples: 256, bounces: 6, transmissive: 8, glossyFilter: 0.3, timeLimit: 0, denoise: 0.5, floor: 'auto' }
 /** Render queue: every combination of views × variants × environments. */
@@ -151,6 +153,19 @@ export const ENVIRONMENTS: { id: Exclude<EnvId, 'custom'>; name: string; hint: s
     name: 'Studio doux',
     hint: 'Très diffus : plastiques, objets blancs',
     preview: 'radial-gradient(ellipse at 50% 10%, #ffffff 0 35%, #e4e4e7 65%, #c4c4c8 100%)',
+  },
+  {
+    id: 'studio-packshot',
+    name: 'Packshot',
+    hint: 'Grandes boîtes douces et contre-jours : reflets en dégradé, contours nets',
+    preview:
+      'linear-gradient(90deg, #9a9aa0 0 8%, #fff 10% 16%, #c9c9cf 22% 78%, #fff 84% 90%, #9a9aa0 92%), radial-gradient(ellipse at 50% 0%, #fff 0 30%, transparent 60%)',
+  },
+  {
+    id: 'studio-packshot-dark',
+    name: 'Packshot sombre',
+    hint: 'Pièce noire, contre-jours marqués : silhouettes dessinées par la lumière',
+    preview: 'linear-gradient(90deg, #000 0 8%, #e5e5e5 10% 13%, #0a0a0a 18% 82%, #e5e5e5 87% 90%, #000 92%), radial-gradient(ellipse at 50% 0%, #6b6b70 0 25%, #000 60%)',
   },
   {
     id: 'studio-jewel',
@@ -361,6 +376,8 @@ export interface State {
   matRules: MatRule[]
   /** bumped when an image asset finishes loading */
   assetVersion: number
+  /** bumped after a GPU reset so the environment maps are rebuilt */
+  gpuEpoch: number
 
   envLights: EnvLight[]
   lights: SceneLight[]
@@ -490,6 +507,7 @@ export const useStore = create<State>((set) => ({
   matLib: [],
   matRules: [],
   assetVersion: 0,
+  gpuEpoch: 0,
 
   envLights: [],
   lights: [],

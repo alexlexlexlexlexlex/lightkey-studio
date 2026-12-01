@@ -239,8 +239,9 @@ export function renderFrame(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera:
   const g = c.grade.uniforms
   const colourBg = !st.showEnvBackground && !opts.transparent
   g.bgMode.value = photo ? 2 : colourBg ? 1 : 0
-  const bg = new THREE.Color(st.bgColor)
-  g.bgColor.value.set(bg.r, bg.g, bg.b) // CSS hex = display values
+  // the grading pass works on display values: use the CSS colour as sRGB, not linear
+  const bg = new THREE.Color(st.bgColor).getRGB(new THREE.Color(), THREE.SRGBColorSpace)
+  g.bgColor.value.set(bg.r, bg.g, bg.b)
   if (photo) {
     g.tBack.value = photo.tex
     // "cover" fit of the photo in the framed region

@@ -27,7 +27,7 @@ import { captureImage, cropRect, exportVideo, imageDims, togglePreview, videoDim
 import { ColorField, Section, Segmented, Slider, Toggle } from './ui'
 import { LabelsSection, MaterialEditor } from './MaterialPanels'
 import { DofSection, ImageStyleSection, LightingPanel, ShiftSection } from './LightPanels'
-import { EngineControls, PassesSection, QueueSection, RegionControls } from './RenderPanels'
+import { EngineControls, PackshotSection, PassesSection, QueueSection, RegionControls } from './RenderPanels'
 import { MODEL_EXT } from '../lib/model'
 import { t } from '../i18n'
 
@@ -666,6 +666,7 @@ function ExportPanel() {
 
   return (
     <>
+      <PackshotSection />
       <Section title={t("Cadrage")}>
         <div className="grid grid-cols-7 gap-1">
           {ASPECTS.map((a) => (

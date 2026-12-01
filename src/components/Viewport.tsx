@@ -110,6 +110,14 @@ export default function Viewport() {
           gl.localClippingEnabled = true
           gl.shadowMap.enabled = true
           gl.shadowMap.type = THREE.PCFSoftShadowMap
+          // after a GPU reset (driver timeout, sleep…) rebuild what lived only on the GPU
+          gl.domElement.addEventListener('webglcontextrestored', () => {
+            const st = useStore.getState()
+            st.set({ gpuEpoch: st.gpuEpoch + 1 })
+            st.bump()
+            void import('../lib/final').then((m) => m.resetTracer())
+            st.notify('info', t('Le processeur graphique a été réinitialisé : l’éclairage a été reconstruit.'))
+          })
         }}
         onPointerMissed={(e) => {
           if (e.type === 'click' && !(e.ctrlKey || e.shiftKey || e.metaKey)) useStore.getState().select([])
@@ -620,6 +628,7 @@ function EnvironmentLayer() {
   const showBg = useStore((s) => s.showEnvBackground)
   const blur = useStore((s) => s.bgBlur)
   const envLights = useStore((s) => s.envLights)
+  const gpuEpoch = useStore((s) => s.gpuEpoch)
 
   const rot = useMemo(() => [0, THREE.MathUtils.degToRad(rotation), 0] as [number, number, number], [rotation])
   const common = {
@@ -648,29 +657,29 @@ function EnvironmentLayer() {
 
   if (envId === 'custom' && customHdr)
     return withExtra ? (
-      <Environment map={customHdr} resolution={512} {...common}>
+      <Environment key={gpuEpoch} map={customHdr} resolution={512} {...common}>
         {extra}
       </Environment>
     ) : (
-      <Environment map={customHdr} {...common} />
+      <Environment key={gpuEpoch} map={customHdr} {...common} />
     )
   if (envId === 'outdoor')
     return (
       <EnvErrorBoundary>
         <Suspense fallback={null}>
           {withExtra ? (
-            <Environment preset="park" resolution={512} {...common}>
+            <Environment key={gpuEpoch} preset="park" resolution={512} {...common}>
               {extra}
             </Environment>
           ) : (
-            <Environment preset="park" {...common} />
+            <Environment key={gpuEpoch} preset="park" {...common} />
           )}
         </Suspense>
       </EnvErrorBoundary>
     )
   const rig = RIGS[envId] ?? RIGS['studio-light']
   return (
-    <Environment key={envId} resolution={512} {...common}>
+    <Environment key={`${envId}-${gpuEpoch}`} resolution={512} {...common}>
       <color attach="background" args={[rig.bg]} />
       {rig.formers.map((f, i) => (
         <Lightformer key={i} form={f.shape} intensity={f.intensity} position={f.position} scale={[f.scale[0], f.scale[1], 1]} color={f.color} />

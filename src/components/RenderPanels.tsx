@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { ENVIRONMENTS, useStore, type FinalSettings, type QueueSettings } from '../store'
 import { jobName, queueJobs, runQueue } from '../lib/queue'
+import { applyPackshot, PACKSHOT_LOOKS } from '../lib/packshot'
+import { captureImage } from '../lib/render'
 import { Section, Segmented, Slider, Toggle } from './ui'
 import { fmtNumber, t } from '../i18n'
 
@@ -238,6 +240,52 @@ export function QueueSection() {
       >
         {t('Lancer la file ({n} image(s))', { n: jobs.length })}
       </button>
+    </Section>
+  )
+}
+
+/* ---------------- one-click premium packshot ---------------- */
+
+export function PackshotSection() {
+  const model = useStore((s) => s.model)
+  const engine = useStore((s) => s.renderEngine)
+  const envId = useStore((s) => s.envId)
+  const bg = useStore((s) => s.bgColor)
+  const [busy, setBusy] = useState(false)
+  const active = envId.startsWith('studio-packshot') ? PACKSHOT_LOOKS.find((l) => ({ white: '#ffffff', black: '#000000', grey: '#f5f5f7' })[l.id] === bg)?.id : undefined
+  return (
+    <Section title={t('Packshot premium')}>
+      <Hint>{t('Un clic règle tout pour un packshot haut de gamme : studio doux dédié, fond sans raccord, objectif 85 mm, vue 3/4 aux verticales droites, couleurs fidèles et rendu qualité finale. Tout reste modifiable.')}</Hint>
+      <div className="grid grid-cols-3 gap-1.5">
+        {PACKSHOT_LOOKS.map((l) => (
+          <button
+            key={l.id}
+            disabled={!model || busy}
+            title={t(l.hint)}
+            onClick={async () => {
+              setBusy(true)
+              try {
+                await applyPackshot(l.id)
+              } finally {
+                setBusy(false)
+              }
+            }}
+            className={`overflow-hidden rounded-md border text-left transition disabled:opacity-40 ${active === l.id ? 'border-accent' : 'border-zinc-800 hover:border-zinc-600'}`}
+          >
+            <div className="h-9 ring-1 ring-inset ring-black/10" style={{ background: l.swatch }} />
+            <div className="truncate bg-zinc-800/60 px-1.5 py-1 text-[10px] text-zinc-300">{t(l.name)}</div>
+          </button>
+        ))}
+      </div>
+      {active && (
+        <button
+          onClick={captureImage}
+          className="w-full rounded-md bg-accent-strong py-2 text-sm font-medium text-white shadow transition hover:bg-sky-400"
+        >
+          {engine === 'final' ? t('Rendre le packshot (qualité finale)') : t("Exporter l'image")}
+        </button>
+      )}
+      <Hint>{t('La qualité dépend aussi du modèle : congés et chanfreins réels (pas d’arêtes vives), pièces bien séparées et matériaux justes.')}</Hint>
     </Section>
   )
 }

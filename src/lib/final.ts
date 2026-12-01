@@ -25,6 +25,17 @@ const chunks = THREE.ShaderChunk as unknown as Record<string, string>
 chunks.cube_uv_reflection_fragment ??= ''
 
 let pt: WebGLPathTracer | null = null
+/** max tile side in pixels for one path-tracing draw */
+const TILE = 512
+
+/** The WebGL context was lost and restored: every GPU resource of the tracer is gone. */
+export function resetTracer() {
+  pt = null
+  denoiseTarget = null
+  backTex = null
+  previewDirty = true
+  lastEnv = null
+}
 const physCam = new PhysicalCamera()
 installLensShift(physCam)
 
@@ -60,23 +71,28 @@ function syncCamera(camera: THREE.PerspectiveCamera) {
 
 let sweep: THREE.Mesh | null = null
 
-/** Cyclorama: floor curving up into a back wall, facing the camera. */
-function makeSweep(radius: number) {
+/** Cyclorama: floor curving up into a back wall, facing the camera (wall: false = flat floor only). */
+function makeSweep(radius: number, wall = true) {
   const F = radius * 14 // floor towards the camera
   const R = radius * 3 // curve radius
   const H = radius * 12 // wall height
   const W = radius * 30
   const back = radius * 1.6 // the curve starts behind the product
   const profile: [number, number][] = [[F, 0]]
-  for (let i = 0; i <= 16; i++) {
-    const a = (i / 16) * (Math.PI / 2)
-    profile.push([-back - R * Math.sin(a), R - R * Math.cos(a)])
-  }
-  profile.push([-back - R, H])
+  if (wall) {
+    for (let i = 0; i <= 16; i++) {
+      const a = (i / 16) * (Math.PI / 2)
+      profile.push([-back - R * Math.sin(a), R - R * Math.cos(a)])
+    }
+    profile.push([-back - R, H])
+  } else profile.push([-F, 0])
   const pos: number[] = []
+  const uvs: number[] = []
   const idx: number[] = []
   profile.forEach(([z, y], i) => {
     pos.push(-W / 2, y, z, W / 2, y, z)
+    // floor-only: uv centred on the product (fade mask); sweep: unused
+    uvs.push(0, 0.5 + z / (2 * F), 1, 0.5 + z / (2 * F))
     if (i > 0) {
       const a = (i - 1) * 2
       idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
@@ -84,6 +100,7 @@ function makeSweep(radius: number) {
   })
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
   g.setIndex(idx)
   g.computeVertexNormals()
   // make sure normals face the product (+y / +z)
@@ -93,6 +110,26 @@ function makeSweep(radius: number) {
     g.computeVertexNormals()
   }
   return g
+}
+
+let fade: THREE.CanvasTexture | null = null
+/** Radial opacity mask (white = opaque) centred on the product, for the flat dark floor. */
+function fadeMask() {
+  if (fade) return fade
+  const c = document.createElement('canvas')
+  c.width = c.height = 512
+  const g = c.getContext('2d')!
+  // the floor is 30 radii wide and 28 deep: x and z scales differ slightly, close enough to a circle
+  const grad = g.createRadialGradient(256, 256, 0, 256, 256, 256 * 0.16)
+  grad.addColorStop(0, '#ffffff')
+  grad.addColorStop(0.45, '#ffffff')
+  grad.addColorStop(1, '#000000')
+  g.fillStyle = '#000000'
+  g.fillRect(0, 0, 512, 512)
+  g.fillStyle = grad
+  g.fillRect(0, 0, 512, 512)
+  fade = new THREE.CanvasTexture(c)
+  return fade
 }
 
 function wantsSweep() {
@@ -109,17 +146,25 @@ function placeSweep(scene: THREE.Scene, camera: THREE.Camera) {
   if (!sweep) {
     sweep = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshPhysicalMaterial({ roughness: 0.7 }))
     sweep.userData.finalFloor = true
-    sweep.userData.radius = 0
+    sweep.userData.key = ''
   }
-  if (sweep.userData.radius !== radius) {
+  // a dark backdrop would mirror the room: dark backgrounds get a flat glossy floor only
+  const dark = new THREE.Color(st.bgColor).getHSL({ h: 0, s: 0, l: 0 }).l < 0.15
+  const key = `${radius}:${dark}`
+  if (sweep.userData.key !== key) {
     sweep.geometry.dispose()
-    sweep.geometry = makeSweep(radius)
-    sweep.userData.radius = radius
+    sweep.geometry = makeSweep(radius, !dark)
+    sweep.userData.key = key
   }
   const m = sweep.material as THREE.MeshPhysicalMaterial
   m.color.set(st.bgColor)
-  m.roughness = st.groundReflect.on ? 0.08 + st.groundReflect.blur * 0.4 : 0.75
-  m.clearcoat = st.groundReflect.on ? st.groundReflect.strength : 0
+  m.roughness = st.groundReflect.on ? 0.05 + st.groundReflect.blur * 0.4 : 0.75
+  m.clearcoat = st.groundReflect.on && !dark ? st.groundReflect.strength : 0
+  m.specularIntensity = dark ? 0.6 + st.groundReflect.strength : 1
+  // dark floor: fade out around the product so it mirrors the product, not the studio lights
+  m.alphaMap = dark ? fadeMask() : null
+  m.transparent = dark
+  m.needsUpdate = true
   const cam = camera.getWorldPosition(new THREE.Vector3())
   sweep.position.set(center.x, 0, center.z)
   sweep.rotation.set(0, Math.atan2(cam.x - center.x, cam.z - center.z), 0)
@@ -159,6 +204,7 @@ const FinalShader = new THREE.ShaderMaterial({
     temperature: { value: 0 },
     tint: { value: 0 },
     vignette: { value: 0 },
+    gain: { value: 1 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -176,6 +222,7 @@ const FinalShader = new THREE.ShaderMaterial({
     uniform float temperature;
     uniform float tint;
     uniform float vignette;
+    uniform float gain;
     varying vec2 vUv;
     void main() {
       vec4 c = texture2D(tTrace, vUv);
@@ -188,7 +235,7 @@ const FinalShader = new THREE.ShaderMaterial({
       col *= vec3(1.0 + 0.12 * temperature, 1.0 - 0.06 * tint, 1.0 - 0.12 * temperature);
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = mix(vec3(l), col, 1.0 + saturation);
-      col = clamp((col - 0.5) * (1.0 + contrast) + 0.5, 0.0, 1.0) * a;
+      col = clamp(((col - 0.5) * (1.0 + contrast) + 0.5) * gain, 0.0, 1.0) * a;
       if (bgMode == 1) { col += bgColor * (1.0 - a); a = 1.0; }
       else if (bgMode == 2) { col += texture2D(tBack, vUv * backScale + backOffset).rgb * (1.0 - a); a = 1.0; }
       if (vignette > 0.0) {
@@ -231,7 +278,8 @@ function present(gl: THREE.WebGLRenderer, transparent: boolean) {
   u.tTrace.value = tex
   const photo = st.backplate.on && st.backplate.asset && !st.showEnvBackground && !transparent ? getAsset(st.backplate.asset) : null
   u.bgMode.value = transparent || st.showEnvBackground ? 0 : photo?.canvas ? 2 : 1
-  const bg = new THREE.Color(st.bgColor)
+  // display values (the final shader composites after tone mapping)
+  const bg = new THREE.Color(st.bgColor).getRGB(new THREE.Color(), THREE.SRGBColorSpace)
   u.bgColor.value.set(bg.r, bg.g, bg.b)
   if (photo?.canvas) {
     if (!backTex || backTex.image !== photo.canvas) {
@@ -251,8 +299,40 @@ function present(gl: THREE.WebGLRenderer, transparent: boolean) {
   u.temperature.value = style.temperature
   u.tint.value = style.tint
   u.vignette.value = style.vignette
+  u.gain.value = 1
   gl.setRenderTarget(null)
   finalQuad.render(gl)
+  // high-key packshot: expose so the studio backdrop reads pure white (like a photographer would)
+  if (st.final.autoWhite && u.bgMode.value === 1) {
+    const now = performance.now()
+    if (!probe || now - probe.at > 500 || probe.size !== `${size.x}x${size.y}`) probe = { at: now, size: `${size.x}x${size.y}`, gain: whiteGain(gl, size, bg) }
+    u.gain.value = probe.gain
+    finalQuad.render(gl)
+  }
+}
+
+let probe: { at: number; size: string; gain: number } | null = null
+
+/** Brightness of the backdrop near the top and bottom edges → gain that makes it match the background colour. */
+function whiteGain(gl: THREE.WebGLRenderer, size: THREE.Vector2, bg: { r: number; g: number; b: number }) {
+  const ctx = gl.getContext()
+  const px = new Uint8Array(4)
+  const row = (fy: number) => {
+    const values: number[] = []
+    for (let i = 0; i < 9; i++) {
+      const x = Math.round(size.x * (0.05 + i * 0.1125))
+      const y = Math.round(size.y * fy)
+      ctx.readPixels(x, y, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, px)
+      values.push((0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]) / 255)
+    }
+    values.sort((a, b) => a - b)
+    return values[6] // 70th percentile: ignores the product and its shadow
+  }
+  const l = Math.min(row(0.985), row(0.02)) // top (wall) and bottom (floor), GL origin is bottom-left
+  // the CSS colour is in display values, like the pixels read back
+  const lum = Math.min(1, 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b)
+  const target = lum > 0.99 ? 1.03 : lum // pure white: slightly over-exposed so it clips to white
+  return l > 0.05 ? THREE.MathUtils.clamp(target / l, 0.6, 2) : 1
 }
 
 function applyQuality(p: WebGLPathTracer) {
@@ -291,7 +371,8 @@ export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ 
   try {
     const p = tracer(gl)
     applyQuality(p)
-    p.tiles.set(Math.ceil(w / 1024), Math.ceil(h / 1024))
+    // small tiles: each GPU draw stays short (long draws trip the OS GPU watchdog → context loss)
+    p.tiles.set(Math.ceil(w / TILE), Math.ceil(h / TILE))
     syncCamera(camera)
     p.setScene(scene, physCam)
     const t0 = performance.now()
@@ -299,6 +380,7 @@ export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ 
     let lastUi = 0
     while (p.samples < target) {
       if (exportCancelled()) return null
+      if (gl.getContext().isContextLost()) throw new Error(t('le processeur graphique a été réinitialisé (rendu trop lourd) — réduisez la taille, les rebonds ou les échantillons'))
       p.renderSample()
       const now = performance.now()
       if (limit > 0 && now - t0 > limit && p.samples >= 1) break
@@ -352,7 +434,7 @@ export function previewFrame(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera
     if (previewDirty || scene.environment !== lastEnv) {
       if (performance.now() - lastChange < 250) return false
       applyQuality(p)
-      p.tiles.set(1, 1)
+      p.tiles.set(Math.ceil(gl.domElement.width / TILE), Math.ceil(gl.domElement.height / TILE))
       syncCamera(camera)
       p.setScene(scene, physCam)
       lastEnv = scene.environment

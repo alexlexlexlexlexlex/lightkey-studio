@@ -54,6 +54,32 @@ export const RIGS: Record<string, { bg: string; formers: Former[] }> = {
       { shape: 'rect', intensity: 0.8, position: [0, -6, 0], scale: [16, 16], color: '#f1efe9' },
     ],
   },
+  // premium packshot: big soft top light, tall side strips for long gradient reflections,
+  // rim strips behind for crisp silhouettes, soft front fill and a light floor bounce
+  'studio-packshot': {
+    bg: '#e9e9ec',
+    formers: [
+      { shape: 'rect', intensity: 3, position: [0, 7, 1], scale: [8, 8] },
+      { shape: 'rect', intensity: 4, position: [-6, 2.5, -0.5], scale: [1.4, 10] },
+      { shape: 'rect', intensity: 4, position: [6, 2.5, -0.5], scale: [1.4, 10] },
+      { shape: 'rect', intensity: 3, position: [-3, 3, -7], scale: [0.8, 8] },
+      { shape: 'rect', intensity: 3, position: [3, 3, -7], scale: [0.8, 8] },
+      { shape: 'rect', intensity: 1.1, position: [0, 2, 8], scale: [10, 4] },
+      { shape: 'rect', intensity: 0.45, position: [0, -5, 0], scale: [14, 14], color: '#f4f4f4' },
+    ],
+  },
+  // dark variant: black room, stronger rims and side strips, softer top, no front fill
+  'studio-packshot-dark': {
+    bg: '#030303',
+    formers: [
+      { shape: 'rect', intensity: 2.2, position: [0, 7, 0.5], scale: [6, 6] },
+      { shape: 'rect', intensity: 5, position: [-6, 2.5, -1], scale: [1.2, 10] },
+      { shape: 'rect', intensity: 5, position: [6, 2.5, -1], scale: [1.2, 10] },
+      { shape: 'rect', intensity: 5, position: [-3, 3, -7], scale: [0.7, 8] },
+      { shape: 'rect', intensity: 5, position: [3, 3, -7], scale: [0.7, 8] },
+      { shape: 'rect', intensity: 0.5, position: [-4, 1.5, 6], scale: [3, 3] },
+    ],
+  },
   // black room, many thin strips and small sources: crisp highlights on metal and chrome
   'studio-jewel': {
     bg: '#020203',

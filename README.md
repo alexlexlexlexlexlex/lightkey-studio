@@ -54,6 +54,7 @@ Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs
 
 **Output**
 - PNG up to 8K with framing guides (16:9, 4:3, 1:1, 4:5, 9:16, A4), transparent background option.
+- **One-click premium packshots**: pure white, deep black or soft grey — dedicated soft studio, seamless backdrop with soft shadow (or glossy floor reflection), 85 mm lens, 3/4 view with straight verticals, faithful colours and tuned final-quality settings; the white backdrop is exposed to pure white automatically.
 - **Final-quality engine**: progressive GPU path tracing (accurate glass, reflections, soft shadows, indirect light, physical depth of field) with samples, bounces, caustics / smoothing, denoising, time limit and a studio sweep backdrop; **live final-quality preview** in the viewport.
 - **Region render**: draw a rectangle to render only a detail at full export resolution.
 - **Compositing passes** (.zip): beauty, alpha, shadows only, depth, normals, ambient occlusion, per-part and per-material ID masks.
