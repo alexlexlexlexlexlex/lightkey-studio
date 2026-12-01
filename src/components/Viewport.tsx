@@ -22,6 +22,9 @@ import { centreInPart, flowClock, flowGeometry, flowMaterial, flowPoints } from 
 import { defaultLabelSize, syncLabels } from '../lib/labels'
 import { applyLibMaterial } from '../lib/library'
 import { fmtNumber, t } from '../i18n'
+import { dirFrom, ENV_RADIUS, placeHighlight, RIGS } from '../lib/lighting'
+import { focusDistance, installLensShift, setLensShift } from '../lib/post'
+import { GroundReflection, PostRenderer, SceneLights } from './Lights'
 
 export const MATERIAL_MIME = 'application/x-lightkey-material'
 
@@ -105,6 +108,8 @@ export default function Viewport() {
         gl={{ antialias: true, stencil: true }}
         onCreated={({ gl }) => {
           gl.localClippingEnabled = true
+          gl.shadowMap.enabled = true
+          gl.shadowMap.type = THREE.PCFSoftShadowMap
         }}
         onPointerMissed={(e) => {
           if (e.type === 'click' && !(e.ctrlKey || e.shiftKey || e.metaKey)) useStore.getState().select([])
@@ -117,6 +122,9 @@ export default function Viewport() {
         <EnvironmentLayer />
         <ModelLayer />
         <GroundShadow />
+        <GroundReflection />
+        <SceneLights />
+        <PostRenderer />
         <ScaleFigure />
         <Flows />
         <OverlayPainter />
@@ -186,7 +194,11 @@ function InteractionHint() {
   const pending = useStore((s) => s.pendingMeasure)
   if (mode === 'select') return null
   const text =
-    mode === 'label'
+    mode === 'highlight'
+      ? t('Cliquez sur la pièce là où le reflet de la lumière doit apparaître')
+      : mode === 'focus'
+      ? t('Cliquez sur le point à mettre au net')
+      : mode === 'label'
       ? t("Cliquez sur une pièce pour placer l'étiquette")
       : mode === 'flow'
       ? t("Cliquez les points du parcours de l'eau, dans l'ordre (entrée → sortie)")
@@ -282,6 +294,12 @@ function SceneBridge() {
     const db = gl.getDrawingBufferSize(new THREE.Vector2())
     setLineResolution(db.x, db.y, gl.getPixelRatio())
   }, [size.width, size.height, gl])
+
+  const lensShift = useStore((s) => s.lensShift)
+  useEffect(() => {
+    installLensShift(camera)
+    setLensShift(camera, lensShift.x, lensShift.y)
+  }, [camera, lensShift.x, lensShift.y])
 
   useEffect(() => {
     camera.layers.enable(HELPER_LAYER) // section caps live on layer 1 (hidden from contact shadows)
@@ -513,6 +531,7 @@ function EnvironmentLayer() {
   const rotation = useStore((s) => s.envRotation)
   const showBg = useStore((s) => s.showEnvBackground)
   const blur = useStore((s) => s.bgBlur)
+  const envLights = useStore((s) => s.envLights)
 
   const rot = useMemo(() => [0, THREE.MathUtils.degToRad(rotation), 0] as [number, number, number], [rotation])
   const common = {
@@ -523,36 +542,52 @@ function EnvironmentLayer() {
     environmentRotation: rot,
     backgroundRotation: rot,
   }
+  // user light sources painted into any environment ("HDRI editor")
+  const extra = envLights
+    .filter((l) => l.on)
+    .map((l) => (
+      <Lightformer
+        key={l.id}
+        form={l.shape}
+        intensity={l.intensity}
+        color={l.color}
+        position={dirFrom(l.azimuth, l.elevation).multiplyScalar(ENV_RADIUS).toArray()}
+        scale={[l.width, l.height, 1]}
+        target={[0, 0, 0]}
+      />
+    ))
+  const withExtra = extra.length > 0
 
-  if (envId === 'custom' && customHdr) return <Environment map={customHdr} {...common} />
+  if (envId === 'custom' && customHdr)
+    return withExtra ? (
+      <Environment map={customHdr} resolution={512} {...common}>
+        {extra}
+      </Environment>
+    ) : (
+      <Environment map={customHdr} {...common} />
+    )
   if (envId === 'outdoor')
     return (
       <EnvErrorBoundary>
         <Suspense fallback={null}>
-          <Environment preset="park" {...common} />
+          {withExtra ? (
+            <Environment preset="park" resolution={512} {...common}>
+              {extra}
+            </Environment>
+          ) : (
+            <Environment preset="park" {...common} />
+          )}
         </Suspense>
       </EnvErrorBoundary>
     )
-  if (envId === 'studio-dark')
-    return (
-      <Environment key="dark" resolution={512} {...common}>
-        <color attach="background" args={['#030304']} />
-        <Lightformer form="rect" intensity={1.6} position={[0, 6, 0]} scale={[4, 4, 1]} />
-        <Lightformer form="rect" intensity={6} position={[-4.5, 1.5, -1.5]} scale={[0.6, 8, 1]} />
-        <Lightformer form="rect" intensity={6} position={[4.5, 1.5, -1.5]} scale={[0.6, 8, 1]} />
-        <Lightformer form="rect" intensity={0.6} position={[0, 1, 6]} scale={[6, 2, 1]} />
-        <Lightformer form="ring" intensity={3} position={[0, 3, -7]} scale={2.5} />
-      </Environment>
-    )
+  const rig = RIGS[envId] ?? RIGS['studio-light']
   return (
-    <Environment key="light" resolution={512} {...common}>
-      <color attach="background" args={['#b9bcc2']} />
-      <Lightformer form="rect" intensity={2.4} position={[0, 6, 0]} scale={[10, 10, 1]} />
-      <Lightformer form="rect" intensity={2.2} position={[-6, 1.5, 1]} scale={[2.5, 12, 1]} />
-      <Lightformer form="rect" intensity={2.2} position={[6, 1.5, 1]} scale={[2.5, 12, 1]} />
-      <Lightformer form="rect" intensity={1.6} position={[3, 2.5, 6]} scale={[5, 3, 1]} />
-      <Lightformer form="rect" intensity={1} position={[0, 2, -8]} scale={[16, 6, 1]} />
-      <Lightformer form="rect" intensity={0.5} position={[0, -5, 0]} scale={[14, 14, 1]} color="#e8e4dc" />
+    <Environment key={envId} resolution={512} {...common}>
+      <color attach="background" args={[rig.bg]} />
+      {rig.formers.map((f, i) => (
+        <Lightformer key={i} form={f.shape} intensity={f.intensity} position={f.position} scale={[f.scale[0], f.scale[1], 1]} color={f.color} />
+      ))}
+      {extra}
     </Environment>
   )
 }
@@ -627,6 +662,17 @@ function ModelLayer() {
           if (e.delta > 4) return
           e.stopPropagation()
           const st = useStore.getState()
+          if (st.interaction === 'highlight' || st.interaction === 'focus') {
+            const r = pickHit(e)
+            if (!r) return
+            if (st.interaction === 'focus') {
+              set({ dof: { ...st.dof, enabled: true, focus: focusDistance(e.camera, r.hit.point) }, interaction: 'select' })
+            } else {
+              const n = (r.hit.face?.normal ?? new THREE.Vector3(0, 1, 0)).clone().transformDirection(r.part.mesh.matrixWorld)
+              placeHighlight(r.hit.point, n, e.camera)
+            }
+            return
+          }
           if (st.interaction === 'label') {
             const a = anchorFrom(e)
             const hit = pickHit(e)

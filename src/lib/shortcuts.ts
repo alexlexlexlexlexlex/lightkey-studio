@@ -98,7 +98,7 @@ export function handleShortcut(e: KeyboardEvent): boolean {
 
   if (e.key === 'Escape') {
     if (st.showShortcuts) st.set({ showShortcuts: false })
-    else if (st.interaction !== 'select') st.set({ interaction: 'select', pendingMeasure: null, flowEditId: null, labelEditId: null })
+    else if (st.interaction !== 'select') st.set({ interaction: 'select', pendingMeasure: null, flowEditId: null, labelEditId: null, highlightFor: null })
     else if (st.gizmo !== 'none') st.set({ gizmo: 'none' })
     else st.select([])
     return true

@@ -9,7 +9,7 @@ from html import escape
 
 SITE = 'https://alexlexlexlexlexlex.github.io/lightkey-studio/'
 REPO = 'https://github.com/alexlexlexlexlexlex/lightkey-studio'
-VERSION = '0.7.0'
+VERSION = '0.8.0'
 
 CONTENT = {
     'en': {
@@ -40,7 +40,7 @@ CONTENT = {
             ('PBR material library', 'Galvanised steel, aluminium, powder coat, metallic paint with flakes, pearl, carbon fibre, translucent plastics, frosted glass, LED… with a RAL Classic colour picker and every physical parameter.'),
             ('Textures, labels & logos', 'Texture maps projected at their real size in millimetres, and PNG/SVG logos placed on parts that follow the exploded view and the section.'),
             ('Material library & revisions', 'Save tuned materials, assign them by part name, and re-import a new CAD revision without losing materials, annotations or views.'),
-            ('Studio & HDRI lighting', 'Light and dark studio set-ups, outdoor HDRI or your own .hdr/.exr, with intensity, rotation, background blur and contact shadows.'),
+            ('Studio lighting & image', 'Studio, jewellery and interior presets or your own HDRI, soft boxes and click-to-place highlights, spot and area lights, backplate photos, reflective floor, depth of field and image styles.'),
             ('Exploded views', 'Vertical, radial or per-axis explosions, per part or per sub-assembly, with manual offsets and fixed parts.'),
             ('Cross-sections', 'Cut through the product along any axis; cut faces are filled with the part colour, hatching or a solid colour.'),
             ('Annotations & dimensions', 'Numbered callouts with a bill of materials, overall and point-to-point dimensions in real units, human scale figure.'),
@@ -113,7 +113,7 @@ CONTENT = {
             ('Bibliothèque de matériaux PBR', 'Acier galvanisé, aluminium, thermolaqué, peinture métallisée à paillettes, nacre, carbone, plastiques translucides, verre dépoli, LED… nuancier RAL Classic et tous les paramètres physiques.'),
             ('Textures, étiquettes et logos', 'Textures projetées à leur taille réelle en millimètres, logos PNG/SVG posés sur les pièces qui suivent l’éclaté et la coupe.'),
             ('Matériaux du projet et révisions', 'Matériaux réglés réutilisables, attribution par nom de pièce, et réimport d’une nouvelle révision CAO sans perdre matériaux, annotations ni vues.'),
-            ('Éclairage studio et HDRI', 'Studios clair et sombre, HDRI extérieure ou la vôtre (.hdr/.exr) ; intensité, rotation, flou du fond, ombre au sol.'),
+            ('Éclairage et image', 'Studios, bijouterie, intérieur ou votre HDRI, boîtes à lumière et reflets placés d’un clic, spots et surfaces, fond photo, sol réfléchissant, profondeur de champ et styles d’image.'),
             ('Vues éclatées', 'Éclatement vertical, radial ou par axe, par pièce ou par sous-ensemble, avec décalages manuels et pièces fixes.'),
             ('Coupes', 'Coupez le produit selon n’importe quel axe ; la tranche est remplie (couleur de la pièce, hachures ou couleur unie).'),
             ('Annotations et cotes', 'Bulles numérotées et nomenclature, cotes d’encombrement et cotes libres en unités réelles, silhouette humaine à l’échelle.'),

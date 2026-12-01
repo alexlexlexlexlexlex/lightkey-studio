@@ -119,6 +119,22 @@ imported node by its name path (`/Group#0/Part#1`), loads the new file, maps old
 (path, then unique name), remaps the document, copies and every anchor in the settings, then applies
 the rules to parts that did not exist before.
 
+## Lighting and final image (`lighting.ts`, `post.ts`, `components/Lights.tsx`)
+
+Studio environments are *rigs*: lists of drei `Lightformer`s rendered into the environment cube map;
+user environment lights are appended to any environment (presets and HDRI files included).
+Physical lights live in a group centred on the model, rotated with the environment during videos.
+`placeHighlight` mirrors the view ray around the clicked normal and moves the light along that direction.
+
+`renderFrame` (`post.ts`) replaces R3F's render (a priority-1 `useFrame`) and is called by every
+export. Without effects it is `renderer.render`. With an image style, depth of field or a backplate it
+runs an `EffectComposer` (HDR, MSAA, stencil): render with a transparent clear → Bokeh → bloom →
+`OutputPass` (tone mapping) → a grading pass that grades the product and then composites the solid
+colour or the photo underneath, so backgrounds are never tone-mapped or graded. Lens shift replaces the
+camera's `updateProjectionMatrix` (shift read from `camera.userData.shift`), so the viewport, exports
+and the overlay share it. The reflective ground is a `Reflector` that renders the product only and
+fades it out around the model.
+
 ## Display layer (`display.ts`)
 
 The material a user edits is the part's **real** material. When a render style (clay, line…) or

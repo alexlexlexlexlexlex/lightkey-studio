@@ -2,7 +2,6 @@ import * as THREE from 'three'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ASPECTS,
-  ENVIRONMENTS,
   focalToFov,
   useStore,
   viewportApi,
@@ -27,6 +26,7 @@ import { partSectionMode, type PartSectionMode } from '../lib/section'
 import { captureImage, cropRect, exportVideo, imageDims, togglePreview, videoDims } from '../lib/render'
 import { ColorField, Section, Segmented, Slider, Toggle } from './ui'
 import { LabelsSection, MaterialEditor } from './MaterialPanels'
+import { DofSection, ImageStyleSection, LightingPanel, ShiftSection } from './LightPanels'
 import { MODEL_EXT } from '../lib/model'
 import { t } from '../i18n'
 
@@ -509,6 +509,10 @@ function CameraPanel() {
           position: ctx.camera.position.toArray() as [number, number, number],
           target: (ctx.controls?.target.toArray() ?? [0, 0, 0]) as [number, number, number],
           fov: ctx.camera.fov,
+          // a view remembers its look
+          style: useStore.getState().imageStyle,
+          dof: useStore.getState().dof,
+          shift: useStore.getState().lensShift,
         },
       ],
     })
@@ -559,6 +563,10 @@ function CameraPanel() {
         <div className="text-[11px] text-zinc-500">{t('Angle de champ vertical : {n}°', { n: focalToFov(focal).toFixed(1) })}</div>
       </Section>
 
+      <DofSection />
+      <ShiftSection />
+      <ImageStyleSection />
+
       <Section
         title={t("Vues enregistrées")}
         right={
@@ -574,9 +582,14 @@ function CameraPanel() {
             {views.map((v) => (
               <li key={v.id} className="group flex items-center gap-1.5">
                 <button
-                  onClick={() =>
+                  onClick={() => {
                     viewportApi.goTo?.(new THREE.Vector3(...v.position), new THREE.Vector3(...v.target), v.fov)
-                  }
+                    set({
+                      ...(v.style ? { imageStyle: v.style } : {}),
+                      ...(v.dof ? { dof: v.dof } : {}),
+                      ...(v.shift ? { lensShift: v.shift } : {}),
+                    })
+                  }}
                   className="shrink-0 rounded bg-zinc-800 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-700"
                   title={t("Aller à cette vue")}
                 >
@@ -615,62 +628,6 @@ function CameraPanel() {
             />
           </div>
         </div>
-      </Section>
-    </>
-  )
-}
-
-/* ================= Lighting ================= */
-
-function LightingPanel() {
-  const s = useStore()
-  const envName = s.envId === 'custom' ? `HDRI · ${s.customHdrName}` : t(ENVIRONMENTS.find((e) => e.id === s.envId)?.name ?? '')
-
-  return (
-    <>
-      <Section title={t("Environnement")}>
-        <div className="grid grid-cols-3 gap-1.5">
-          {ENVIRONMENTS.map((env) => (
-            <button
-              key={env.id}
-              onClick={() => s.set({ envId: env.id })}
-              className={`overflow-hidden rounded-md border text-left transition ${
-                s.envId === env.id ? 'border-accent' : 'border-zinc-800 hover:border-zinc-600'
-              }`}
-            >
-              <div className="h-9" style={{ background: env.preview }} />
-              <div className="truncate bg-zinc-800/60 px-1.5 py-1 text-[10px] text-zinc-300">{t(env.name)}</div>
-            </button>
-          ))}
-        </div>
-        <div className="text-[11px] text-zinc-500">{t('Actif : {name}', { name: envName })}</div>
-        <Slider label={t("Intensité")} value={s.envIntensity} min={0} max={3} onChange={(v) => s.set({ envIntensity: v })} />
-        <Slider
-          label={t("Rotation")}
-          value={s.envRotation}
-          min={0}
-          max={360}
-          step={1}
-          format={(v) => `${Math.round(v)}°`}
-          onChange={(v) => s.set({ envRotation: v })}
-        />
-      </Section>
-
-      <Section title={t("Arrière-plan")}>
-        <Segmented
-          value={s.showEnvBackground ? 'env' : 'color'}
-          options={[
-            { value: 'env', label: t("Environnement") },
-            { value: 'color', label: t("Couleur unie") },
-          ]}
-          onChange={(v) => s.set({ showEnvBackground: v === 'env' })}
-        />
-        {s.showEnvBackground ? (
-          <Slider label={t("Flou")} value={s.bgBlur} min={0} max={1} onChange={(v) => s.set({ bgBlur: v })} />
-        ) : (
-          <ColorField label={t("Couleur")} value={s.bgColor} onChange={(v) => s.set({ bgColor: v })} />
-        )}
-        <Toggle label={t("Ombre au sol")} checked={s.groundShadow} onChange={(v) => s.set({ groundShadow: v })} />
       </Section>
     </>
   )

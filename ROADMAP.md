@@ -63,15 +63,18 @@ The biggest visual gain for product shots.
 - ⬜ True triplanar blending and on-surface dragging of textures and labels (sliders for now).
 - ⬜ More colour systems (NCS, other palettes) alongside RAL.
 
-## Batch C — v0.6 · Light & image
+## Batch C — v0.8 · Light & image
 
-- **HDRI editor**: add soft boxes, strips and highlights onto the environment, adjust sun / sky.
-- **Physical lights**: area, spot, point and IES profiles; **click-to-place highlight** on a part.
-- **Lighting presets** tuned for product, jewellery and interior scenes.
-- **Backplates** and ground reflections / shadow catcher for compositing.
-- **Image styles**: exposure, contrast, saturation, white balance, curves, bloom, vignette, chromatic
+- ✅ **Environment editor**: soft boxes, strips and rings added onto any environment.
+- ✅ **Physical lights**: area, spot and point; ✅ **click-to-place highlight** on a part.
+- ✅ **Lighting presets** for product (soft / light / dark studio), jewellery and interior (window).
+- ✅ **Backplates** and ground reflections / shadow catcher for compositing.
+- ✅ **Image styles**: exposure, contrast, saturation, white balance, bloom, vignette, chromatic
   aberration — saved as presets and applied per view.
-- **Camera**: depth of field with focus picking, lens shift, **perspective match** to a photo.
+- ✅ **Camera**: depth of field with focus picking, lens shift and “straighten verticals”.
+- ⬜ IES light profiles, sun / sky controls for outdoor HDRIs, tone curves.
+- ⬜ Automatic perspective match to a photo (vanishing lines); today the match is manual
+  (focal length, lens shift, camera height).
 
 ## Batch D — v0.7 · Final-quality rendering
 

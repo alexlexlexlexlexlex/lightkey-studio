@@ -36,7 +36,12 @@ Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs
 - **Project material library**: save a tuned material, reuse it on many parts, update them all at once; import / export as `.lkmat`.
 - **Assignment rules** by part name (`screw*`, `seal`…) and **revision import**: re-import a new version of the CAD file and keep materials, positions, annotations, labels, variants and views.
 - Click a part then a material, or drag a material onto a part.
-- Studio light / studio dark (procedural light-formers) and outdoor HDRI, plus your own `.hdr` / `.exr`. Intensity, rotation, background blur, solid backgrounds, contact shadows, AgX / ACES / neutral tone mapping.
+- Lighting presets: light, dark and soft studios, jewellery (black room, fine strips), window interior, outdoor HDRI, plus your own `.hdr` / `.exr`. Intensity, rotation, AgX / ACES / neutral tone mapping.
+- **Environment editor**: add soft boxes, strips and rings to any environment; **click a part to place a highlight** exactly where you want it.
+- **Physical lights**: spot (with soft shadows), point and area lights placed around the product.
+- Backgrounds: blurred environment, solid colour or **backplate photo**; contact shadows, light shadows and a **reflective ground** that also work on transparent exports.
+- **Image styles**: exposure, contrast, saturation, white balance, vignette, bloom, chromatic aberration — presets, your own presets, and a style per saved view.
+- **Camera**: depth of field with focus picking, **lens shift** and one-click “straighten verticals”.
 
 **Technical communication**
 - **Exploded views**: vertical, radial or per-axis, per part or per sub-assembly, with per-part manual offsets and fixed parts.

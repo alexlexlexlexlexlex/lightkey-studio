@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { renderFrame } from './post'
 import { advance } from '@react-three/fiber'
 import { ASPECTS, useStore, viewportApi, type Aspect } from '../store'
 import { applyExplode } from './explode'
@@ -133,7 +134,7 @@ export async function renderImageBlob(): Promise<{ blob: Blob; w: number; h: num
   const restore = beginOutput(w, h, crop, st.transparentCapture)
   let canvas: HTMLCanvasElement | null = null
   try {
-    ctx.gl.render(ctx.scene, ctx.camera)
+    renderFrame(ctx.gl, ctx.scene, ctx.camera, { transparent: st.transparentCapture })
     canvas = composite(w, h, crop)
   } catch (err) {
     console.error(err)
@@ -169,7 +170,7 @@ export async function renderRatioBlob(ratio: number, longEdge: number, mime = 'i
   const restore = beginOutput(w, h, crop, false)
   let canvas: HTMLCanvasElement | null = null
   try {
-    ctx.gl.render(ctx.scene, ctx.camera)
+    renderFrame(ctx.gl, ctx.scene, ctx.camera)
     canvas = composite(w, h, crop)
   } finally {
     restore()

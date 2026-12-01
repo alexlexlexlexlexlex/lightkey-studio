@@ -91,10 +91,25 @@ indique combien ont été retrouvées, ajoutées (habillées par les règles) ou
 
 ## 3. Lumière et caméra
 
-- **Environnements** (bibliothèque) : studio clair, studio sombre, extérieur, ou votre HDRI.
-- **Lumière** : intensité, rotation, fond (environnement flouté ou couleur unie), ombre au sol.
+- **Environnements** : studio clair, sombre ou doux, bijouterie (fond noir, reflets fins pour les
+  métaux), fenêtre (intérieur), extérieur, ou votre HDRI. Intensité et rotation.
+- **Sources de l'environnement** : « + Source » ajoute une boîte à lumière (rectangle, disque ou anneau)
+  dont on règle couleur, intensité, taille et direction. **Reflet…** puis un clic sur le produit place la
+  source pour que son reflet tombe exactement à cet endroit.
+- **Lumières** : spot (ouverture, bord doux, ombre portée), ponctuelle ou surface, placées autour du
+  produit ; « Reflet… » fonctionne aussi pour elles.
+- **Arrière-plan** : environnement flouté, couleur unie ou **photo** (cadrée sur le format d'export) ;
+  **Sol** : ombre au sol et reflet (force, flou). Ombres et reflet restent sur fond transparent.
 - **Caméra** : vues prédéfinies (3/4, face, profils, dessus…), focale de 15 mm à **Ortho**
   (lignes parallèles, idéal pour les élévations et les coupes), vues enregistrées et renommables.
+- **Profondeur de champ** : « Choisir le point net… » puis un clic sur la pièce ; l'ouverture (f/1,4 à
+  f/22) règle la force du flou.
+- **Décentrement** : décale l'image sans incliner la caméra ; « Redresser les verticales » met la caméra
+  à l'horizontale et compense, pour des produits hauts aux bords bien parallèles.
+- **Style d'image** : exposition, contraste, saturation, température, teinte, vignettage, halo et
+  aberration chromatique, avec des préréglages (Catalogue, Contrasté, Chaud…) et les vôtres. Un fond uni
+  ou une photo ne sont pas retouchés. Chaque vue enregistrée retient son style, sa profondeur de champ
+  et son décentrement.
 - Raccourcis : **F** recadre, **Échap** désélectionne ou termine un mode de placement.
 
 ## 4. Technique : éclaté, coupe, styles

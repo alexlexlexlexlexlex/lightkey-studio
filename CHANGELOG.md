@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-01
+
+### Added
+- Lighting presets: soft studio, jewellery (black room with fine strips and points) and window
+  interior, next to the light / dark studios and outdoor HDRI.
+- Environment editor: soft boxes, strips and rings added to any environment (presets, outdoor or
+  your own HDRI), with colour, intensity, size and direction.
+- Click-to-place highlights: pick a light, click the product, and the light moves so its reflection
+  appears at that point (environment and physical lights).
+- Physical lights around the product: spot (beam angle, soft edge, shadows), point and area lights;
+  they turn with the environment when “lights follow the camera” is on in videos.
+- Backplate photo as background, framed on the export crop; reflective ground that shows only the
+  product's reflection; light shadows caught on an invisible ground; all usable on transparent exports.
+- Image styles: exposure, contrast, saturation, temperature, tint, vignette, bloom and chromatic
+  aberration, with built-in presets and your own; the solid background or photo is left untouched.
+- Depth of field with focus picking and f-stops; lens shift with “straighten verticals”.
+- Saved views remember their image style, depth of field and lens shift.
+- Every frame (viewport, PNG, video, PDF board) goes through the same final render.
+
 ## [0.7.0] - 2026-12-01
 
 ### Added

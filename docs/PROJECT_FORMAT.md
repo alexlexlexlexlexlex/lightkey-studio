@@ -79,7 +79,11 @@ Environment (`envId`, `envIntensity`, `envRotation`, `showEnvBackground`, `bgCol
 (`annotations`, `annotStyle`, `measures`, `dims`, `scaleFigure`), `flows`, `variants`, camera
 (`focal`, `views`), export settings (`aspect`, `imageSize`, `transparentCapture`, `video`,
 `board`), labels (`labels`: `{ id, name, asset, anchor, size (mm), rotation (°), opacity, roughness }`),
-the project material library (`matLib`: `{ id, name, mat: <material state> }`) and assignment rules
+lighting (`envLights`: `{ id, name, shape: "rect"|"circle"|"ring", color, intensity, width, height,
+azimuth, elevation, on }`; `lights`: `{ id, name, type: "spot"|"point"|"area", color, intensity, azimuth,
+elevation, distance, size, angle, softness, shadow, on }`, distances in model radii), image
+(`imageStyle`, `stylePresets`, `dof: { enabled, focus, fStop }`, `lensShift: { x, y }`,
+`backplate: { asset, on }`, `groundReflect: { on, strength, blur }`), the project material library (`matLib`: `{ id, name, mat: <material state> }`) and assignment rules
 (`matRules`: `{ id, pattern, target: "preset:<id>" | "lib:<id>" }`).
 
 A `.lkmat` file (material library export) is JSON:

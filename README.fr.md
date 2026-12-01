@@ -30,6 +30,10 @@ Construit avec [three.js](https://threejs.org), [React Three Fiber](https://r3f.
 - **Étiquettes et logos** (PNG, SVG, JPG) projetés sur les pièces, sur plusieurs calques ; ils suivent la vue éclatée et la coupe.
 - **Matériaux du projet** réutilisables et mis à jour d'un clic sur toutes les pièces liées, export / import `.lkmat`.
 - **Règles d'attribution** par nom de pièce et **import de révision** : réimportez la nouvelle version du fichier CAO en gardant matériaux, positions, annotations, étiquettes, variantes et vues.
+- **Éclairage** : studios clair, sombre et doux, bijouterie, fenêtre (intérieur), HDRI extérieure ou la vôtre ; **sources ajoutées dans l'environnement** (boîtes à lumière, bandeaux, anneaux) et **placement d'un reflet d'un clic** sur la pièce ; **lumières physiques** (spot avec ombre douce, ponctuelle, surface).
+- **Fonds** : environnement flouté, couleur unie ou **photo** ; ombre au sol, ombres des lumières et **sol réfléchissant**, aussi sur fond transparent.
+- **Styles d'image** (exposition, contraste, saturation, balance des blancs, vignettage, halo, aberration chromatique) avec préréglages ; chaque vue enregistrée garde le sien.
+- **Caméra** : profondeur de champ avec choix du point net, **décentrement** et redressement des verticales en un clic.
 - Cliquez une pièce puis un matériau, ou glissez le matériau sur la pièce.
 - Studio clair / studio sombre et HDRI extérieure, ou votre propre `.hdr` / `.exr` ; intensité, rotation, flou du fond, fond uni, ombre au sol, tone mapping AgX / ACES / neutre.
 

@@ -65,6 +65,14 @@ export const SETTINGS_KEYS = [
   'labels',
   'matLib',
   'matRules',
+  'envLights',
+  'lights',
+  'imageStyle',
+  'stylePresets',
+  'dof',
+  'lensShift',
+  'backplate',
+  'groundReflect',
 ] as const satisfies readonly (keyof State)[]
 
 export type Settings = Pick<State, (typeof SETTINGS_KEYS)[number]>

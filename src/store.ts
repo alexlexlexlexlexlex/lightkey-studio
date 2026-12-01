@@ -5,7 +5,7 @@ import type { RenderStyle } from './lib/display'
 import type { MaterialJSON } from './lib/nodes'
 import { detectLang, setLangValue, type Lang } from './i18n'
 
-export type EnvId = 'studio-light' | 'studio-dark' | 'outdoor' | 'custom'
+export type EnvId = 'studio-light' | 'studio-dark' | 'studio-soft' | 'studio-jewel' | 'window' | 'outdoor' | 'custom'
 export type ToneMap = 'aces' | 'agx' | 'neutral'
 export type RightTab = 'scene' | 'tech' | 'annotate' | 'camera' | 'light' | 'export'
 export type ExplodeMode = 'y' | 'radial' | 'x' | 'z'
@@ -30,7 +30,60 @@ export interface CameraView {
   position: [number, number, number]
   target: [number, number, number]
   fov: number
+  /** image style, depth of field and lens shift of the view (applied when it is recalled) */
+  style?: ImageStyle
+  dof?: DofSettings
+  shift?: { x: number; y: number }
 }
+
+/** Light source painted into the environment (soft box, strip, ring…) — the "HDRI editor". */
+export type LightShape = 'rect' | 'circle' | 'ring'
+export interface EnvLight {
+  id: string
+  name: string
+  shape: LightShape
+  color: string
+  intensity: number
+  width: number
+  height: number
+  azimuth: number // degrees, 0 = in front (+Z), 90 = right (+X)
+  elevation: number // degrees above the horizon
+  on: boolean
+}
+/** Physical light in the scene, placed around the model. */
+export type LightType = 'spot' | 'point' | 'area'
+export interface SceneLight {
+  id: string
+  name: string
+  type: LightType
+  color: string
+  intensity: number
+  azimuth: number
+  elevation: number
+  distance: number // × model radius
+  size: number // area light width (× model radius) / spot radius of the source
+  angle: number // spot cone, degrees
+  softness: number // spot penumbra 0..1
+  shadow: boolean
+  on: boolean
+}
+/** Post-processing "image style". */
+export interface ImageStyle {
+  exposure: number // EV
+  contrast: number // -1..1
+  saturation: number // -1..1
+  temperature: number // -1 (cool) .. 1 (warm)
+  tint: number // -1 (green) .. 1 (magenta)
+  vignette: number // 0..1
+  bloom: number // 0..1
+  chromatic: number // 0..1
+}
+export interface DofSettings {
+  enabled: boolean
+  focus: number // distance from the camera, world units
+  fStop: number
+}
+export const DEFAULT_STYLE: ImageStyle = { exposure: 0, contrast: 0, saturation: 0, temperature: 0, tint: 0, vignette: 0, bloom: 0, chromatic: 0 }
 
 export interface ExplodeSettings {
   amount: number // 0..1, what the animation drives
@@ -73,6 +126,25 @@ export const ENVIRONMENTS: { id: Exclude<EnvId, 'custom'>; name: string; hint: s
     hint: 'Fond noir, éclairage en strip',
     preview:
       'linear-gradient(90deg, transparent 0 12%, rgba(255,255,255,.85) 13% 16%, transparent 17% 83%, rgba(255,255,255,.85) 84% 87%, transparent 88%), radial-gradient(ellipse at 50% 0%, #52525b 0 15%, #09090b 60%)',
+  },
+  {
+    id: 'studio-soft',
+    name: 'Studio doux',
+    hint: 'Très diffus : plastiques, objets blancs',
+    preview: 'radial-gradient(ellipse at 50% 10%, #ffffff 0 35%, #e4e4e7 65%, #c4c4c8 100%)',
+  },
+  {
+    id: 'studio-jewel',
+    name: 'Bijouterie',
+    hint: 'Fond noir, nombreux reflets fins : métaux, chromes',
+    preview:
+      'linear-gradient(90deg, transparent 0 6%, #fff 7% 8%, transparent 9% 30%, #fff 31% 32%, transparent 33% 67%, #fff 68% 69%, transparent 70% 91%, #fff 92% 93%, transparent 94%), #050506',
+  },
+  {
+    id: 'window',
+    name: 'Fenêtre (intérieur)',
+    hint: 'Lumière latérale chaude, ambiance de pièce',
+    preview: 'linear-gradient(90deg, #fff7e6 0 22%, #c9b59a 30%, #6b5d50 70%, #3b342e 100%)',
   },
   {
     id: 'outdoor',
@@ -163,7 +235,7 @@ export interface MatRule {
   pattern: string
   target: string
 }
-export type Interaction = 'select' | 'annotate' | 'measure' | 'flow' | 'label'
+export type Interaction = 'select' | 'annotate' | 'measure' | 'flow' | 'label' | 'highlight' | 'focus'
 export type GizmoMode = 'none' | 'translate' | 'rotate'
 
 /** Workspace preferences (per browser, not saved in projects). */
@@ -268,6 +340,18 @@ export interface State {
   matRules: MatRule[]
   /** bumped when an image asset finishes loading */
   assetVersion: number
+
+  envLights: EnvLight[]
+  lights: SceneLight[]
+  /** light being placed by "click a highlight" */
+  highlightFor: { kind: 'env' | 'light'; id: string } | null
+  imageStyle: ImageStyle
+  stylePresets: { id: string; name: string; style: ImageStyle }[]
+  dof: DofSettings
+  lensShift: { x: number; y: number }
+  /** photo behind the product (asset id), used instead of the colour when `on` */
+  backplate: { asset: string | null; on: boolean }
+  groundReflect: { on: boolean; strength: number; blur: number }
 
   focal: number // mm (35 mm equivalent)
   views: CameraView[]
@@ -374,6 +458,16 @@ export const useStore = create<State>((set) => ({
   matLib: [],
   matRules: [],
   assetVersion: 0,
+
+  envLights: [],
+  lights: [],
+  highlightFor: null,
+  imageStyle: DEFAULT_STYLE,
+  stylePresets: [],
+  dof: { enabled: false, focus: 5, fStop: 4 },
+  lensShift: { x: 0, y: 0 },
+  backplate: { asset: null, on: false },
+  groundReflect: { on: false, strength: 0.35, blur: 0.3 },
 
   focal: 50,
   views: [],
