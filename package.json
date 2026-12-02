@@ -38,7 +38,8 @@
     "copy-occt": "node scripts/copy-vendor.mjs",
     "postinstall": "npm run copy-occt",
     "icons": "node scripts/make-icons.mjs",
-    "viewer": "vite build --config vite.viewer.config.ts --logLevel warn"
+    "viewer": "vite build --config vite.viewer.config.ts --logLevel warn",
+    "tauri": "tauri"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
