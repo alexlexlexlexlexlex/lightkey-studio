@@ -14,7 +14,24 @@ import {
   validateGeometry,
   localizeNames,
 } from './model'
-import { hasUnsavedWork, isPersistent, isProjectFile, MAX_FILE_BYTES, openProjectFile, rememberPrevious, restoreScene, setHdrSource, setModelSource, snapshotScene, type SceneSnapshot } from './project'
+import {
+  currentProjectId,
+  flushAutosave,
+  hasUnsavedWork,
+  isPersistent,
+  isProjectFile,
+  MAX_FILE_BYTES,
+  openProjectFile,
+  rememberPrevious,
+  restoreScene,
+  setHdrSource,
+  setModelSource,
+  snapshotScene,
+  startNewProject,
+  markPristine,
+  undoNewProject,
+  type SceneSnapshot,
+} from './project'
 import { focalToFov, viewportApi } from '../store'
 import { selectedMeshes } from './selection'
 import { restoreOriginalValues } from './nodes'
@@ -44,11 +61,28 @@ export function setModelObject(object: THREE.Object3D, name: string) {
   return prepared
 }
 
+/** How to undo a scene replacement. */
+export interface Replacement {
+  undo: (() => void) | null
+  /** the replaced scene kept in memory (sessions without saved projects) */
+  snap?: SceneSnapshot | null
+  /** the replaced scene is safe in the projects list */
+  kept?: boolean
+}
+export const snapReplacement = (snap: SceneSnapshot | null): Replacement => ({ undo: snap ? () => void restoreScene(snap) : null, snap })
+
 /**
- * Before the scene is replaced (import, project, demo): asks for confirmation when it holds work that
- * is not in a saved file. Returns a snapshot to bring it back, or false when the user cancels.
+ * Before the scene is replaced (import, project, demo). With saved projects nothing can be lost:
+ * the current project is saved and the new scene starts a new project. In a session that is not
+ * saved (?demo), asks for confirmation when the scene holds work. False when the user cancels.
  */
-export async function confirmReplace(): Promise<SceneSnapshot | null | false> {
+export async function confirmReplace(): Promise<Replacement | false> {
+  if (isPersistent()) {
+    await flushAutosave()
+    const prev = currentProjectId()
+    startNewProject()
+    return { undo: prev ? () => void undoNewProject(prev) : null, kept: !!prev }
+  }
   if (hasUnsavedWork()) {
     const ok = await askConfirm({
       title: t('Remplacer la scène actuelle ?'),
@@ -58,15 +92,17 @@ export async function confirmReplace(): Promise<SceneSnapshot | null | false> {
     })
     if (!ok) return false
   }
-  return snapshotScene()
+  return snapReplacement(snapshotScene())
 }
 
 /** Message after a scene was replaced, with a button to bring the previous one back. */
-export function replacedNotice(text: string, snap: SceneSnapshot | null) {
+export function replacedNotice(text: string, r: Replacement | null) {
   const st = useStore.getState()
-  const demoWarning = !isPersistent() && new URLSearchParams(location.search).has('demo') ? ' ' + t('(Session de démonstration : rien n’est sauvegardé dans le navigateur.)') : ''
-  rememberPrevious(snap)
-  st.notify('info', text + demoWarning, snap ? { label: t('Annuler'), run: () => void restoreScene(snap) } : undefined)
+  let extra = ''
+  if (!isPersistent() && new URLSearchParams(location.search).has('demo')) extra = ' ' + t('(Session de démonstration : rien n’est sauvegardé dans le navigateur.)')
+  else if (r?.kept) extra = ' ' + t('(Le projet précédent reste dans les projets récents.)')
+  if (r && 'snap' in r) rememberPrevious(r.snap ?? null)
+  st.notify('info', text + extra, r?.undo ? { label: t('Annuler'), run: r.undo } : undefined)
 }
 
 /** Settings of a fresh scene: everything back to the defaults (camera, environment, styles…). */
@@ -95,7 +131,7 @@ export function resetSceneSettings() {
 }
 
 export async function loadDemo(opts: { ask?: boolean } = {}) {
-  let snap: SceneSnapshot | null = null
+  let snap: Replacement | null = null
   if (opts.ask) {
     const r = await confirmReplace()
     if (r === false) return
@@ -107,6 +143,7 @@ export async function loadDemo(opts: { ask?: boolean } = {}) {
   const demo = createDemoModel()
   localizeNames(demo)
   setModelObject(demo, t('Gourde isotherme'))
+  markPristine()
   if (opts.ask) replacedNotice(t('Démo chargée.'), snap)
 }
 

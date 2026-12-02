@@ -68,7 +68,7 @@ Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs
 - **Options and configurations**: interchangeable parts (lengths, accessories, versions) and colourways per part, built from the selection with a step-by-step assistant.
 - **Product in a photo**: import a photo, align vanishing lines on its ground and the camera is matched to the photo's perspective (or uses the focal length from its EXIF data); place, size and turn the product on the photo's ground, trace one of the photo's shadows to aim the sun, pick the light colour in the photo, let the photo light the product's reflections, tint and soften the shadows — then **export a layered Photoshop file (.psd)**: photo, shadows (multiply), reflection, cut-out product and its mask, ready for Photoshop, Affinity Photo or Photopea.
 - **GLB export** of the current state in real metres, e.g. for Twinmotion / Unreal / Blender.
-- **Projects**: `.lightkey` files bundle the model, materials, views and settings; the session is also auto-saved in the browser.
+- **Projects**: a home screen with your recent projects (thumbnails, rename, duplicate, delete), each auto-saved in the browser; `.lightkey` files bundle the model, materials, views and settings to share or archive them.
 
 ### Safe by design
 

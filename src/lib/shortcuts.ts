@@ -87,7 +87,7 @@ export function handleShortcut(e: KeyboardEvent): boolean {
   const el = e.target instanceof HTMLElement ? e.target : document.body
   if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable) return false
   const st = useStore.getState()
-  if (st.exporting || st.confirm || st.textPrompt) return false
+  if (st.exporting || st.confirm || st.textPrompt || st.homeOpen) return false
   // the help dialog is open: only ? (toggle) — Esc is handled by the dialog itself
   if (st.showShortcuts && e.key !== '?') return false
   // a focused button or link keeps Space and Enter (keyboard users)

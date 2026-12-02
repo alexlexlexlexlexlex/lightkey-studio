@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.15.0] - 2026-12-02
+
+### Added
+- Home screen with recent projects ("Projects" in the top bar, or the logo): thumbnails, dates, sizes,
+  search, open, rename, duplicate and delete (with confirmation), browser storage used.
+- Several projects saved in the browser: every model opened becomes its own project, saved
+  automatically. Opening another model no longer replaces your work — the previous project stays in
+  the list, and "Cancel" in the message goes back to it.
+- First start: the home screen offers to open a file or the demo; an untouched demo is not saved.
+
+### Changed
+- The session saved by earlier versions is moved into the projects list automatically.
+- "Reset the session" (crash screen) no longer erases anything: the faulty project is simply not
+  reopened at start-up.
+
 ## [0.14.1] - 2026-12-02
 
 Second pass on the audit, after a point-by-point check of the code.

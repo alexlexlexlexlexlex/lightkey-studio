@@ -272,5 +272,11 @@ and are imported once the auto-save restore has finished. The GitHub Pages workf
 ## Persistence (`project.ts`)
 
 A `.lightkey` file is a zip containing `project.json` (see [PROJECT_FORMAT.md](PROJECT_FORMAT.md)),
-the original model files under `model/` and an optional HDRI under `hdri/`. The same JSON plus the
-source files are auto-saved to IndexedDB and restored on start-up.
+the original model files under `model/` and an optional HDRI under `hdri/`.
+
+Projects are auto-saved to IndexedDB (database `lightkey-studio`, store `kv`), one slot per project:
+`p:<id>:state` (the same JSON), `p:<id>:sources` (model files, HDRI — written only when they change),
+`p:<id>:assets` (images), the `projects` list (name, dates, size, 400 px JPEG thumbnail) and
+`current` (reopened at start-up). A new model starts a new slot (`startNewProject`); an untouched demo
+is not saved (compared with its state right after loading). Sessions saved by older versions
+(`state` / `sources` / `assets`) are moved into a project on first start.

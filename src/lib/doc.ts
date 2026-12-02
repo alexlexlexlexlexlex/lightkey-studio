@@ -120,7 +120,9 @@ export function captureDoc(withSettings = true): DocJSON {
     doc.dups = dupRoots(root).map((d) => ({ src: d.userData.dupSrc as number, t: readTransform(d) }))
     stableNodes(root).forEach((o, i) => {
       const n: NodeJSON = { i }
-      if (o.userData.explode) n.explode = o.userData.explode
+      // default exploded-view data (created on demand by the explode tool) is not a change
+      const ex = o.userData.explode as ExplodeUnitData | undefined
+      if (ex && (ex.fixed || ex.offset.some((v) => v !== 0))) n.explode = ex
       if (o.userData.sectionMode) n.sectionMode = o.userData.sectionMode
       if (o.userData.hidden) n.hidden = true
       if (o.userData.ghost) n.ghost = true

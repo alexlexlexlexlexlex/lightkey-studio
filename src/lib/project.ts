@@ -1,11 +1,11 @@
 import * as THREE from 'three'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { useStore, viewportApi } from '../store'
-import { confirmReplace, replacedNotice, setModelObject } from './actions'
+import { confirmReplace, replacedNotice, setModelObject, snapReplacement } from './actions'
 import { createDemoModel, ext, loadHdrFile, loadModelFiles, localizeNames, validateGeometry } from './model'
 import { applyMaterialState, contentOf, materialState, stableNodes } from './nodes'
 import { applyDoc, captureDoc, currentSettings, SETTINGS_KEYS, type DocJSON, type DupJSON, type NodeJSON, type Settings } from './doc'
-import { downloadBlob } from './render'
+import { downloadBlob, renderRatioBlob } from './render'
 import { t } from '../i18n'
 import { extFor, getAsset, listAssets, onAssetsChange, referencedAssets, registerAsset } from './assets'
 import { applyRules } from './library'
@@ -22,11 +22,11 @@ let persist = false
 
 export function setModelSource(s: ModelSource) {
   modelSource = s
-  if (persist) void idbSet('sources', { model: modelSource, hdr: hdrFile })
+  sourcesSaved = false
 }
 export function setHdrSource(f: File | null) {
   hdrFile = f
-  if (persist) void idbSet('sources', { model: modelSource, hdr: hdrFile })
+  sourcesSaved = false
 }
 
 /* ---------------- Serialisation ---------------- */
@@ -146,6 +146,14 @@ const docKey = () => {
   return JSON.stringify([d.nodes, d.dups, d.settings])
 }
 
+/** The demo as it was just loaded (its parts carry their own exploded-view data). */
+let pristine: string | null = null
+export function markPristine() {
+  pristine = docKey()
+}
+/** Has the demo been changed since it was loaded? */
+const demoChanged = () => (pristine === null ? true : docKey() !== pristine)
+
 /** Would replacing the scene lose work that is not in a saved .lightkey file? */
 export function hasUnsavedWork() {
   const st = useStore.getState()
@@ -153,10 +161,7 @@ export function hasUnsavedWork() {
   const key = docKey()
   if (key === lastSaved) return false
   if (modelSource.kind === 'files') return true
-  const d = captureDoc(true)
-  const defaults = useStore.getInitialState()
-  const changed = SETTINGS_KEYS.some((k) => JSON.stringify(d.settings![k]) !== JSON.stringify(defaults[k]))
-  return d.nodes.length > 0 || d.dups.length > 0 || changed
+  return demoChanged()
 }
 
 export interface SceneSnapshot {
@@ -209,6 +214,7 @@ export async function saveProjectFile() {
 
 export async function openProjectFile(file: File) {
   const st = useStore.getState()
+  let rep: Awaited<ReturnType<typeof confirmReplace>> | null = null
   try {
     if (file.size > MAX_FILE_BYTES) throw new Error(t('fichier trop volumineux (plus de {n} Go)', { n: MAX_FILE_BYTES / 1e9 }))
     // refuse archives that would fill the memory once decompressed
@@ -251,11 +257,14 @@ export async function openProjectFile(file: File) {
     }
     const snap = await confirmReplace()
     if (snap === false) return
+    rep = snap
     await applyProject(json, files, hdr)
     if (!hdr) setHdrSource(null)
     lastSaved = docKey()
     replacedNotice(t('Projet ouvert : {name}', { name: file.name }), snap)
   } catch (err) {
+    // the scene was not replaced: go back to the project that was open
+    if (rep) rep.undo?.()
     console.error(err)
     st.notify('error', t("Impossible d'ouvrir le projet : {e}", { e: err instanceof Error ? err.message : String(err) }))
   }
@@ -324,22 +333,14 @@ function db() {
   return dbPromise
 }
 
-/** Erases the auto-saved session (used by "Reset the session"). */
+/**
+ * "Reset the session" after a crash: the project that was open is not reopened at the next start
+ * (the home screen shows instead). Nothing is deleted: every project stays in the list.
+ */
 export async function clearAutosave() {
   persist = false
   clearTimeout(timer)
-  try {
-    const d = await db()
-    await new Promise<void>((res) => {
-      const tx = d.transaction('kv', 'readwrite')
-      for (const k of AUTOSAVE_KEYS) tx.objectStore('kv').delete(k)
-      tx.oncomplete = () => res()
-      tx.onerror = () => res()
-    })
-  } catch {
-    indexedDB.deleteDatabase(DB_NAME)
-  }
-  indexedDB.deleteDatabase(OLD_DB_NAME)
+  await idbDel(['current', ...AUTOSAVE_KEYS])
 }
 
 /** Stops the auto-save (the interface crashed: never save a state that cannot be displayed). */
@@ -391,22 +392,168 @@ async function idbGet<T>(key: string): Promise<T | undefined> {
   }
 }
 
+/* ---------------- Projects: several auto-saved projects in the browser ---------------- */
+
+/**
+ * Every project lives in its own slot of the IndexedDB store: `p:<id>:state` (the document),
+ * `p:<id>:sources` (model files, HDRI) and `p:<id>:assets` (images), plus one entry in the
+ * `projects` list (name, dates, size, thumbnail). `current` remembers the project to reopen.
+ * Opening or importing never overwrites another project: a new model starts a new slot.
+ */
+export interface ProjectMeta {
+  id: string
+  /** model name */
+  name: string
+  /** name given by the user, if any */
+  title?: string
+  created: number
+  updated: number
+  parts: number
+  /** approximate size in the browser storage */
+  bytes: number
+  demo?: boolean
+  thumb?: Blob
+  thumbAt?: number
+}
+type Slot = 'state' | 'sources' | 'assets'
+const slotKey = (id: string, k: Slot) => `p:${id}:${k}`
+
+let currentId: string | null = null
+/** project being edited (null: not saved yet — e.g. an untouched demo) */
+export const currentProjectId = () => currentId
+let sourcesSaved = false
+let assetsSaved = ''
+
+async function idbDel(keys: string[]) {
+  try {
+    const d = await db()
+    await new Promise<void>((res) => {
+      const tx = d.transaction('kv', 'readwrite')
+      for (const k of keys) tx.objectStore('kv').delete(k)
+      tx.oncomplete = () => res()
+      tx.onerror = () => res()
+    })
+  } catch {
+    /* nothing to delete */
+  }
+}
+
+async function readMetas(): Promise<ProjectMeta[]> {
+  const l = await idbGet<ProjectMeta[]>('projects')
+  return Array.isArray(l) ? l.filter((m) => m && typeof m.id === 'string') : []
+}
+async function writeMetas(l: ProjectMeta[]) {
+  await idbSet('projects', l)
+  useStore.getState().set({ projectsVersion: useStore.getState().projectsVersion + 1 })
+}
+
+/** Saved projects, most recent first. */
+export async function listProjects(): Promise<ProjectMeta[]> {
+  return (await readMetas()).sort((a, b) => b.updated - a.updated)
+}
+
+/** Is the current scene worth a slot? (an untouched demo is not) */
+const worthKeeping = () => modelSource.kind === 'files' || demoChanged()
+
+async function makeThumb(): Promise<Blob | undefined> {
+  try {
+    return (await renderRatioBlob(4 / 3, 400, 'image/jpeg', 0.8)) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
+let saving: Promise<void> = Promise.resolve()
+/** Writes the current project to its slot (creating the slot when needed). */
+function saveNow(withThumb = false) {
+  saving = saving.then(() => doSave(withThumb)).catch((err) => console.warn('Autosave', err))
+  return saving
+}
+async function doSave(withThumb: boolean) {
+  const st = useStore.getState()
+  if (!persist || restoring || !st.model || st.exporting) return
+  if (!currentId) {
+    if (!worthKeeping()) return
+    currentId = crypto.randomUUID().slice(0, 12)
+    sourcesSaved = false
+    assetsSaved = ''
+    await idbSet('current', currentId)
+  }
+  const id = currentId
+  const json = serializeProject()
+  await idbSet(slotKey(id, 'state'), json)
+  if (!sourcesSaved) {
+    await idbSet(slotKey(id, 'sources'), { model: modelSource, hdr: hdrFile })
+    sourcesSaved = true
+  }
+  const assets = (json.assets ?? []).flatMap((a) => {
+    const x = getAsset(a.id)
+    return x ? [{ id: a.id, name: x.name, type: x.type, blob: x.blob }] : []
+  })
+  const assetKey = assets.map((a) => a.id).join(',')
+  if (assetKey !== assetsSaved) {
+    await idbSet(slotKey(id, 'assets'), assets)
+    assetsSaved = assetKey
+  }
+  const metas = await readMetas()
+  const m = metas.find((x) => x.id === id)
+  const now = Date.now()
+  let thumb = m?.thumb
+  let thumbAt = m?.thumbAt ?? 0
+  if (withThumb || !thumb || now - thumbAt > 30_000) {
+    const fresh = await makeThumb()
+    if (fresh) {
+      thumb = fresh
+      thumbAt = now
+    }
+  }
+  const bytes =
+    (modelSource.kind === 'files' ? modelSource.files.reduce((n, f) => n + f.size, 0) : 0) +
+    (hdrFile?.size ?? 0) +
+    assets.reduce((n, a) => n + a.blob.size, 0) +
+    (thumb?.size ?? 0)
+  const meta: ProjectMeta = {
+    ...(m ?? { id, created: now }),
+    id,
+    name: st.modelName,
+    parts: st.parts.length,
+    updated: now,
+    bytes,
+    demo: modelSource.kind === 'demo',
+    thumb,
+    thumbAt,
+  }
+  await writeMetas([meta, ...metas.filter((x) => x.id !== id)])
+}
+
 let timer: ReturnType<typeof setTimeout> | undefined
 let restoring = false
 export function scheduleAutosave() {
   if (restoring || !persist) return
   clearTimeout(timer)
-  timer = setTimeout(() => {
-    if (!useStore.getState().model || useStore.getState().exporting) return
-    void idbSet('state', serializeProject())
-  }, 800)
+  timer = setTimeout(() => void saveNow(), 800)
+}
+
+/** Saves the current project right away (before switching to another one). */
+export async function flushAutosave(withThumb = true) {
+  clearTimeout(timer)
+  await saveNow(withThumb)
+}
+
+/** The next save goes to a new project slot (the current one stays as it is). */
+export function startNewProject() {
+  clearTimeout(timer)
+  currentId = null
+  sourcesSaved = false
+  assetsSaved = ''
+  void idbDel(['current'])
 }
 
 export function initAutosave() {
   persist = true
-  // ask the browser not to purge the saved session (Safari drops site data after 7 days otherwise)
+  // ask the browser not to purge the saved projects (Safari drops site data after 7 days otherwise)
   void navigator.storage?.persist?.().catch(() => {})
-  onAssetsChange(() => void idbSet('assets', listAssets().map((a) => ({ id: a.id, name: a.name, type: a.type, blob: a.blob }))))
+  onAssetsChange(() => scheduleAutosave())
   return useStore.subscribe((s, prev) => {
     if (s.matVersion !== prev.matVersion || s.model !== prev.model || SETTINGS_KEYS.some((k) => s[k] !== prev[k])) {
       scheduleAutosave()
@@ -414,12 +561,12 @@ export function initAutosave() {
   })
 }
 
-/** Restores the last session. Returns false when there is nothing (or it fails). */
-export async function restoreAutosave(): Promise<boolean> {
-  const state = await idbGet<ProjectJSON>('state')
+/** Loads a saved project's slot into the scene. */
+async function loadSlot(id: string): Promise<boolean> {
+  const state = await idbGet<ProjectJSON>(slotKey(id, 'state'))
   if (!state || typeof state !== 'object' || !isOurApp(state.app)) return false
-  const sources = await idbGet<{ model: ModelSource; hdr: File | null }>('sources')
-  const saved = await idbGet<{ id: string; name: string; type: string; blob: Blob }[]>('assets')
+  const sources = await idbGet<{ model: ModelSource; hdr: File | null }>(slotKey(id, 'sources'))
+  const saved = await idbGet<{ id: string; name: string; type: string; blob: Blob }[]>(slotKey(id, 'assets'))
   for (const a of Array.isArray(saved) ? saved : []) {
     if (a && typeof a.id === 'string' && a.blob instanceof Blob && /^image\//.test(String(a.type))) registerAsset(a.id, String(a.name ?? a.id), a.type, a.blob)
   }
@@ -429,13 +576,94 @@ export async function restoreAutosave(): Promise<boolean> {
   try {
     hdrFile = sources?.hdr instanceof File ? sources.hdr : null
     await applyProject(state, files, state.hdr ? hdrFile : null)
+    currentId = id
+    sourcesSaved = true
+    assetsSaved = (Array.isArray(saved) ? saved : []).map((a) => a.id).join(',')
+    lastSaved = null
+    await idbSet('current', id)
     return true
   } catch (err) {
-    console.warn('Restauration impossible', err)
+    console.warn('Ouverture impossible', err)
     return false
   } finally {
     restoring = false
   }
+}
+
+/** Opens a saved project (the current one is saved first). */
+export async function openProject(id: string) {
+  if (id === currentId) return true
+  await flushAutosave()
+  rememberPrevious(null)
+  const ok = await loadSlot(id)
+  if (!ok) useStore.getState().notify('error', t('Ce projet ne peut pas être ouvert (fichiers manquants ou endommagés).'))
+  return ok
+}
+
+/** Undo of "a new model started a new project": back to the previous project, the new one removed. */
+export async function undoNewProject(previousId: string | null) {
+  const created = currentId
+  if (previousId) await openProject(previousId)
+  if (created && created !== previousId) await deleteProject(created)
+}
+
+export async function deleteProject(id: string) {
+  await idbDel([slotKey(id, 'state'), slotKey(id, 'sources'), slotKey(id, 'assets')])
+  await writeMetas((await readMetas()).filter((m) => m.id !== id))
+  if (id === currentId) {
+    // the scene stays on screen; if it is edited again it is saved as a new project
+    currentId = null
+    sourcesSaved = false
+    assetsSaved = ''
+    await idbDel(['current'])
+  }
+}
+
+export async function renameProject(id: string, title: string) {
+  await writeMetas((await readMetas()).map((m) => (m.id === id ? { ...m, title: title.trim() || undefined } : m)))
+}
+
+export async function duplicateProject(id: string) {
+  if (id === currentId) await flushAutosave(false)
+  const metas = await readMetas()
+  const m = metas.find((x) => x.id === id)
+  if (!m) return
+  const copy = crypto.randomUUID().slice(0, 12)
+  for (const k of ['state', 'sources', 'assets'] as Slot[]) {
+    const v = await idbGet(slotKey(id, k))
+    if (v !== undefined) await idbSet(slotKey(copy, k), v)
+  }
+  const now = Date.now()
+  await writeMetas([{ ...m, id: copy, title: t('{name} (copie)', { name: m.title || m.name.replace(/\.[^.]+$/, '') }), created: now, updated: now }, ...metas])
+}
+
+/** Moves a session saved by an older version (single slot) into the projects list. */
+async function migrateLegacy() {
+  const state = await idbGet<ProjectJSON>('state')
+  if (!state) return
+  const id = crypto.randomUUID().slice(0, 12)
+  for (const k of ['state', 'sources', 'assets'] as Slot[]) {
+    const v = await idbGet(k)
+    if (v !== undefined) await idbSet(slotKey(id, k), v)
+  }
+  const now = Date.now()
+  const metas = await readMetas()
+  await writeMetas([
+    { id, name: typeof state.modelName === 'string' ? state.modelName : t('Projet'), created: now, updated: now, parts: 0, bytes: 0, demo: state.model?.kind !== 'files' },
+    ...metas,
+  ])
+  await idbSet('current', id)
+  await idbDel(['state', 'sources', 'assets'])
+}
+
+/** Start-up: reopens the project being edited last. Returns false when there is none. */
+export async function restoreAutosave(): Promise<boolean> {
+  await migrateLegacy()
+  const id = await idbGet<string>('current')
+  if (typeof id !== 'string') return false
+  const ok = await loadSlot(id)
+  if (!ok) await idbDel(['current'])
+  return ok
 }
 
 /** Re-imports the current model (e.g. after changing its vertical axis), keeping all settings. */
@@ -607,7 +835,7 @@ export async function importRevision(files: File[]) {
         ruled,
         lost: old.imported - kept,
       }),
-      snap,
+      snapReplacement(snap),
     )
   } catch (err) {
     console.error(err)

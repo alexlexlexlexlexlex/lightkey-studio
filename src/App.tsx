@@ -12,6 +12,7 @@ import { nodeLabel, selectedNodes } from './lib/selection'
 import type { GizmoMode } from './store'
 import { ensureLang, fmtNumber, t } from './i18n'
 import { ConfirmDialog, Modal, TextPromptDialog } from './components/Dialogs'
+import Home from './components/Home'
 import { isPersistent } from './lib/project'
 import { onMissingFiles } from './lib/model'
 
@@ -67,8 +68,12 @@ export default function App() {
         initAutosave()
         void restoreAutosave()
           .then(async (ok) => {
-            if (ok) useStore.getState().notify('info', t('Session précédente restaurée.'))
-            else await loadDemo()
+            if (ok) useStore.getState().notify('info', t('Projet rouvert : {name}', { name: useStore.getState().modelName }))
+            else {
+              // first visit (or after a reset): the demo behind, the home screen in front
+              await loadDemo()
+              useStore.getState().set({ homeOpen: true })
+            }
           })
           .finally(bootResolve)
       }
@@ -166,6 +171,7 @@ export default function App() {
       <StatusBar key={'status' + ui.lang} />
       <Toast />
       <ShortcutsHelp key={'help' + ui.lang} />
+      <Home />
       <ConfirmDialog />
       <TextPromptDialog />
     </div>
@@ -316,10 +322,15 @@ function TopBar() {
   const modelName = useStore((s) => s.modelName)
   return (
     <header className="scroll-thin flex h-12 shrink-0 items-center gap-3 overflow-x-auto overflow-y-hidden border-b border-zinc-800 bg-zinc-900 px-3 [&_button]:whitespace-nowrap">
-      <div className="flex items-center gap-2 pr-2">
+      <button
+        className="flex shrink-0 items-center gap-2 rounded-md pr-2 hover:bg-zinc-800/70"
+        onClick={() => useStore.getState().set({ homeOpen: true })}
+        title={t('Accueil et projets récents')}
+        aria-label={t('Accueil et projets récents')}
+      >
         <div className="h-6 w-6 rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff,#7dd3fc_35%,#0369a1_80%)] shadow-[0_0_12px_rgba(56,189,248,.45)]" />
         <span className="hidden text-sm font-semibold tracking-tight whitespace-nowrap sm:inline">Lightkey Studio</span>
-      </div>
+      </button>
       <div className="h-5 w-px bg-zinc-800" />
       <ToolBar />
       <div className="h-5 w-px bg-zinc-800" />
@@ -328,6 +339,13 @@ function TopBar() {
       </span>
       <div className="ml-auto flex items-center gap-2">
         <InstallButton />
+        <button
+          onClick={() => useStore.getState().set({ homeOpen: true })}
+          title={t('Accueil et projets récents')}
+          className="rounded-md px-3 py-1.5 text-xs text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-200"
+        >
+          {t('Projets')}
+        </button>
         <button
           onClick={() => input.current?.click()}
           title={t("Modèle .step/.iges (Fusion 360, SolidWorks), .glb/.gltf/.obj, HDRI ou projet .lightkey")}

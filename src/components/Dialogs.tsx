@@ -169,7 +169,7 @@ export class RootErrorBoundary extends Component<{ children: ReactNode }, { erro
         <div className="w-full max-w-lg rounded-xl bg-zinc-900 p-6 shadow-2xl ring-1 ring-white/10">
           <h1 className="mb-2 text-lg font-semibold">{t('Lightkey Studio a rencontré un problème')}</h1>
           <p className="mb-4 text-sm leading-relaxed text-zinc-300">
-            {t('L’affichage s’est arrêté à cause d’une erreur, souvent un fichier mal formé. Rechargez la page ; si l’erreur revient, réinitialisez la session : la scène enregistrée dans le navigateur est effacée (vos fichiers .lightkey ne sont pas touchés).')}
+            {t('L’affichage s’est arrêté à cause d’une erreur, souvent un fichier mal formé. Rechargez la page ; si l’erreur revient, réinitialisez la session : le projet en cours ne sera plus rouvert automatiquement et l’accueil s’affichera (aucun projet n’est effacé).')}
           </p>
           <pre className="mb-5 max-h-28 overflow-auto rounded bg-zinc-950 p-2 text-[11px] text-zinc-500">{e.message}</pre>
           <div className="flex flex-wrap justify-end gap-2">

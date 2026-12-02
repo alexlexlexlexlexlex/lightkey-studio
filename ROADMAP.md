@@ -129,8 +129,9 @@ The biggest visual gain for product shots.
 - ✅ Ground shadow, framing, exploded framing, video size, callout wrapping fixed.
 - ✅ Tablet layout, phone notice, accessibility basics (roles, labels, keyboard, live messages).
 - ✅ Unicode font (DejaVu Sans) in PDF boards when a text needs it.
-- ⬜ Full phone layout (bottom sheets), recent-projects list and a
-  start screen, Safari / Firefox and touch-gesture testing, screen-reader pass on every panel.
+- ✅ Home screen with recent projects, one auto-saved slot per project (v0.15).
+- ⬜ Full phone layout (bottom sheets), Safari / Firefox and touch-gesture testing, screen-reader pass
+  on every panel.
 
 ## Batch G — v1.0 · Geometry & automation
 

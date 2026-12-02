@@ -239,15 +239,22 @@ catch the light), separate parts and accurate materials make up most of the qual
 ## 8. Projects and saving
 
 - **Save** creates a `.lightkey` file (model, materials, views, annotations, settings).
-- Your work is also **saved automatically** in the browser and restored when you open the app.
+- **Projects** (top bar, or the logo) opens the **home screen**: your recent projects with a thumbnail,
+  date and size. Every model you open becomes a project **saved automatically** in the browser; opening
+  another model creates a new project and the previous one stays in the list. Hover a thumbnail to
+  **rename**, **duplicate** or **delete** a project. The last project reopens at start-up; on the first
+  start, the home screen offers to open a file or the demo (a demo is only saved once it is changed).
+- The home screen's footer shows the storage used: the browser may erase this data if it runs out of
+  space, so keep your important projects as `.lightkey` files.
 - `/app/?demo` opens an isolated session with the demo model (nothing is saved there; the status bar
   says so).
-- Before an import, a project or the demo replaces a modified, unsaved scene, the app asks for
-  confirmation; the message that follows offers **Cancel**, and **Scene → Model → ↶ Bring back the previous
-  scene** stays available afterwards.
+- After a new model is opened, the message offers **Cancel** to go back to the previous project. In a demo
+  session (`?demo`) the app asks before replacing a modified scene, and **Scene → Model → ↶ Bring back the
+  previous scene** stays available afterwards.
 - Opened files are checked: an unreadable or malformed file is refused without touching the scene. If
-  the interface still shows an error screen, **Reload** is usually enough; **Reset the session** erases
-  the scene saved in the browser (not your files).
+  the interface still shows an error screen, **Reload** is usually enough; **Reset the session** stops the
+  faulty project from reopening at start-up (the home screen shows; no project is deleted — delete it
+  from the home screen if it causes trouble).
 - If the graphics card resets (sleep, display change), the 3D view pauses and then resumes; otherwise
   click **Restart the display**. Your work stays intact.
 - On a tablet the panels open over the view; on a phone the app is mainly for looking at the model.

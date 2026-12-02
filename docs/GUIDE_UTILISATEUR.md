@@ -237,15 +237,23 @@ captent pas la lumière), des pièces séparées et des matériaux justes font l
 ## 8. Projets et sauvegarde
 
 - **Enregistrer** crée un fichier `.lightkey` (modèle, matériaux, vues, annotations, réglages).
-- Le travail est aussi **sauvegardé automatiquement** dans le navigateur et restauré à l'ouverture.
+- **Projets** (barre du haut, ou le logo) ouvre l'**accueil** : vos projets récents avec une vignette,
+  la date et la taille. Chaque modèle que vous ouvrez devient un projet **sauvegardé automatiquement**
+  dans le navigateur ; ouvrir un autre modèle crée un nouveau projet, l'ancien reste dans la liste.
+  Survolez une vignette pour **renommer**, **dupliquer** ou **supprimer** un projet. Le dernier projet
+  est rouvert au démarrage ; au premier lancement, l'accueil propose d'ouvrir un fichier ou la démo
+  (une démo n'est enregistrée qu'une fois modifiée).
+- Le pied de l'accueil indique l'espace utilisé : le navigateur peut effacer ces données s'il manque de
+  place, gardez vos projets importants en `.lightkey`.
 - `/app/?demo` ouvre une session isolée avec le modèle de démonstration (rien n'y est sauvegardé, la
   barre d'état le rappelle).
-- Avant qu'un import, un projet ou la démo remplace une scène modifiée et non enregistrée, l'application
-  demande confirmation ; le message qui suit propose **Annuler**, et **Scène → Modèle → ↶ Rétablir la scène
-  précédente** reste disponible ensuite.
+- Après l'ouverture d'un nouveau modèle, le message propose **Annuler** pour revenir au projet précédent.
+  Dans une session de démonstration (`?demo`), une confirmation est demandée avant de remplacer une scène
+  modifiée, et **Scène → Modèle → ↶ Rétablir la scène précédente** reste disponible ensuite.
 - Les fichiers ouverts sont vérifiés : un fichier illisible ou mal formé est refusé sans toucher à la
   scène. Si l'interface affiche malgré tout un écran d'erreur, **Recharger** suffit le plus souvent ;
-  **Réinitialiser la session** efface la scène sauvegardée dans le navigateur (pas vos fichiers).
+  **Réinitialiser la session** évite de rouvrir le projet en cause au démarrage (l'accueil s'affiche ;
+  aucun projet n'est effacé, supprimez-le depuis l'accueil s'il pose problème).
 - Si la carte graphique se réinitialise (veille, changement d'écran), la vue 3D se met en pause puis
   reprend ; sinon, cliquez **Relancer l'affichage**. Votre travail reste intact.
 - Sur tablette, les panneaux s'ouvrent par-dessus la vue ; sur téléphone, l'application permet surtout de

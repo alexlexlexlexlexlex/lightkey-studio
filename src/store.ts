@@ -450,6 +450,10 @@ export interface State {
   envLoading: boolean
   /** a replaced scene can be brought back (import / project / demo) */
   hasPrevious: boolean
+  /** home screen (recent projects) shown */
+  homeOpen: boolean
+  /** bumped when the saved projects list changes */
+  projectsVersion: number
 
   envId: EnvId
   customHdr: THREE.Texture | null
@@ -596,6 +600,8 @@ export const useStore = create<State>((set) => ({
   gpuLost: false,
   envLoading: false,
   hasPrevious: false,
+  homeOpen: false,
+  projectsVersion: 0,
 
   envId: 'studio-light',
   customHdr: null,

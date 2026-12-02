@@ -57,7 +57,7 @@ Construit avec [three.js](https://threejs.org), [React Three Fiber](https://r3f.
 - **Planche A3 en PDF** : vue d'ensemble, éclaté, coupe et cartouche (nomenclature, finitions, encombrement).
 - **Visionneuse web autonome** : un seul fichier `.html` que vos clients ouvrent dans n'importe quel navigateur.
 - **Export GLB** de l'état affiché, en mètres réels (Twinmotion, Unreal, Blender…).
-- **Projets** `.lightkey` (modèle, matériaux, vues et réglages réunis) et sauvegarde automatique dans le navigateur.
+- **Projets** : un accueil avec vos projets récents (vignettes, renommer, dupliquer, supprimer), chacun sauvegardé automatiquement dans le navigateur ; fichiers `.lightkey` (modèle, matériaux, vues et réglages réunis) pour les partager ou les archiver.
 
 ### Fiable et sûr
 
