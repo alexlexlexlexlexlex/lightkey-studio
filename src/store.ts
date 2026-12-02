@@ -388,9 +388,11 @@ export interface UiPrefs {
   singleKeys: boolean
   /** STEP quality used for new imports (the last one chosen) */
   cadQuality: CadQuality
+  /** mini-game in the progress window of long exports */
+  exportGame: boolean
 }
 const UI_KEY = 'lightkey-ui'
-export const DEFAULT_UI: UiPrefs = { leftWidth: 288, rightWidth: 352, leftOpen: true, rightOpen: true, theme: 'dark', hud: false, lang: 'fr', singleKeys: true, cadQuality: 'normal' }
+export const DEFAULT_UI: UiPrefs = { leftWidth: 288, rightWidth: 352, leftOpen: true, rightOpen: true, theme: 'dark', hud: false, lang: 'fr', singleKeys: true, cadQuality: 'normal', exportGame: true }
 function loadUi(): UiPrefs {
   let ui: UiPrefs
   try {

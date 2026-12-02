@@ -428,6 +428,12 @@ export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ 
     const setTiles = () => p.tiles.set(Math.ceil(w / tile), Math.ceil(h / tile))
     setTiles()
     syncCamera(camera)
+    // building the scene for the GPU and compiling the path-tracing shader can take a while (the
+    // page may pause meanwhile): say so before it starts
+    if (ownsProgress) {
+      useStore.getState().set({ exporting: { label: t('Préparation du moteur de rendu (jusqu’à 30 s la première fois)…'), done: 0, total: target, unit: t('Échantillon') } })
+      await new Promise((r) => setTimeout(r, 60))
+    }
     p.setScene(scene, physCam)
     const t0 = performance.now()
     const limit = st.final.timeLimit * 1000
@@ -459,7 +465,13 @@ export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ 
         const leftCapped = limit > 0 ? Math.min(left, (limit - (now - t0)) / 1000) : left
         if (ownsProgress)
           useStore.getState().set({
-            exporting: { label: done > 0.5 ? `${label} · ${t('reste ~{eta}', { eta: fmtEta(leftCapped) })}` : label, done: Math.floor(done), total: target, unit: t('Échantillon') },
+            exporting: {
+              label: done < 1 ? t('{label} · premier passage…', { label }) : `${label} · ${t('reste ~{eta}', { eta: fmtEta(leftCapped) })}`,
+              // fractional: the bar moves during the first pass too
+              done,
+              total: target,
+              unit: t('Échantillon'),
+            },
           })
       }
     }

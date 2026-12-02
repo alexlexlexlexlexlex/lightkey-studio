@@ -177,6 +177,13 @@ s'emboîte pas dans une autre). Les clips ne modifient pas votre scène : fermer
 remet exactement comme avant. Pour la vidéo : **Export → Vidéo → Timeline**, avec un flou de mouvement
 optionnel.
 
+### Pendant les exports longs
+
+Après quelques secondes, la fenêtre de progression propose un mini-jeu : la danseuse saute les pianos
+(Espace ou flèche haut) et se baisse sous les trompettes (flèche bas). Échap annule toujours l'export ;
+le jeu se désactive dans l'aide (**?**). Gardez la fenêtre au premier plan : le navigateur ralentit les
+onglets cachés.
+
 ### Palette de commandes, traitement par lot et script
 
 **Ctrl+K** ouvre la palette : tapez quelques lettres pour trouver et lancer n'importe quelle action

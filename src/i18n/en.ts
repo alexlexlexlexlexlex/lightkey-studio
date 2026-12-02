@@ -1077,4 +1077,12 @@ export const EN: Record<string, string> = {
   "Dépliage UV": "UV unwrap",
   "Palette de commandes (tout rechercher)": "Command palette (search everything)",
   "Enregistrement impossible : {e}": "Could not save: {e}",
+  "Mini-jeu pendant les exports longs (la danseuse, les pianos et les trompettes)": "Mini-game during long exports (the dancer, the pianos and the trumpets)",
+  "Mini-jeu pendant l’export : Espace ou flèche haut pour sauter les pianos, flèche bas pour se baisser sous les trompettes. Échap annule l’export.": "Mini-game during the export: Space or up arrow to leap over the pianos, down arrow to duck under the trumpets. Esc cancels the export.",
+  "Espace : faire danser · ↓ : se baisser": "Space: dance · ↓: duck",
+  "Raté ! Espace pour rejouer": "Missed! Space to play again",
+  "{n} pas de danse": "{n} dance steps",
+  "Record : {n}": "Best: {n}",
+  "Préparation du moteur de rendu (jusqu’à 30 s la première fois)…": "Preparing the render engine (up to 30 s the first time)…",
+  "{label} · premier passage…": "{label} · first pass…",
 }

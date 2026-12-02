@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.17.1] - 2026-12-02
+
+### Added
+- A mini-game in the progress window of long exports (after a few seconds): a pixel-art dancer
+  leaps over grand pianos (Space / up arrow / tap) and ducks under trumpets (down arrow / touch the
+  lower half). It starts only when you press a key, Space never cancels the export (Esc does), and
+  it can be turned off in Help (?).
+
+### Fixed
+- Final renders no longer show "Sample 0 / N · 0 %" without explanation while the engine prepares:
+  "Preparing the render engine…" then "first pass…", with the bar moving during the first pass.
+- Desktop builds: macOS installers are built on an Intel runner (universal app), the Apple Silicon
+  queue being saturated.
+
 ## [0.17.0] - 2026-12-02
 
 ### Added

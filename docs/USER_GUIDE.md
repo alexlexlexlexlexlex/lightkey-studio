@@ -178,6 +178,12 @@ nest inside another). Clips do not change your scene: closing the timeline or �
 back exactly as before. For video: **Export → Video → Timeline**, with optional motion
 blur.
 
+### During long exports
+
+After a few seconds, the progress window offers a mini-game: the dancer leaps over the pianos (Space or
+up arrow) and ducks under the trumpets (down arrow). Esc always cancels the export; the game can be
+turned off in the help (**?**). Keep the window in front: browsers slow down hidden tabs.
+
 ### Command palette, batch jobs and scripting
 
 **Ctrl+K** opens the palette: type a few letters to find and run any action (view, export,

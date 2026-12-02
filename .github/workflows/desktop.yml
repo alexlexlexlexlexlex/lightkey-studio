@@ -25,7 +25,7 @@ jobs:
           - os: windows-latest
             name: windows
             args: ''
-          - os: macos-latest
+          - os: macos-15-intel
             name: macos
             args: '--target universal-apple-darwin'
           - os: ubuntu-22.04

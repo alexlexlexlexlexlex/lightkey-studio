@@ -570,6 +570,17 @@ function ShortcutPrefs() {
   )
 }
 
+function GamePref() {
+  const on = useStore((s) => s.ui.exportGame !== false)
+  const setUi = useStore((s) => s.setUi)
+  return (
+    <label className="mt-2 flex items-center gap-2 text-xs text-zinc-300">
+      <input type="checkbox" checked={on} onChange={(e) => setUi({ exportGame: e.target.checked })} />
+      {t('Mini-jeu pendant les exports longs (la danseuse, les pianos et les trompettes)')}
+    </label>
+  )
+}
+
 function About() {
   const base = import.meta.env.BASE_URL
   const repo = 'https://github.com/alexlexlexlexlexlex/lightkey-studio'
@@ -634,6 +645,7 @@ function ShortcutsHelp() {
           {t("Les chiffres fonctionnent aussi sur le pavé numérique et en AZERTY. Le manipulateur n'est disponible qu'avec l'éclatement à 0 %.")}
         </p>
         <ShortcutPrefs />
+        <GamePref />
         <About />
       </div>
     </Modal>

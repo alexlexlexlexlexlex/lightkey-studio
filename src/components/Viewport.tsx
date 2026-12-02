@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { Component, Fragment, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Component, Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Canvas, createPortal, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer, OrbitControls, Outlines, TransformControls } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
@@ -421,24 +421,38 @@ function ExportOverlay() {
 function ExportProgressDialog({ p }: { p: NonNullable<ReturnType<typeof useStore.getState>['exporting']> }) {
   const ref = useRef<HTMLDivElement>(null)
   useDialog(ref, cancelExport)
+  // long exports (final renders, videos, batches): a mini-game keeps you company
+  const gameOn = useStore((s) => s.ui.exportGame !== false)
+  const [long, setLong] = useState(false)
+  useEffect(() => {
+    const id = setTimeout(() => setLong(true), 2500)
+    return () => clearTimeout(id)
+  }, [])
   const pct = Math.round((p.done / p.total) * 100)
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div ref={ref} role="dialog" aria-modal="true" aria-busy="true" aria-label={p.label} className="w-80 rounded-xl bg-zinc-900 p-5 shadow-2xl ring-1 ring-white/10">
+      <div ref={ref} role="dialog" aria-modal="true" aria-busy="true" aria-label={p.label} className={`${long && gameOn ? 'w-[26rem]' : 'w-80'} max-w-[calc(100%-2rem)] rounded-xl bg-zinc-900 p-5 shadow-2xl ring-1 ring-white/10`}>
         <div className="mb-1 text-sm font-medium text-zinc-100">{p.label}</div>
         <div className="mb-3 text-xs tabular-nums text-zinc-400">
-          {p.unit ?? t('Image')} {p.done} / {p.total} · {pct}%
+          {p.unit ?? t('Image')} {Math.floor(p.done)} / {p.total} · {pct}%
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={p.label}>
           <div className="h-full bg-accent transition-[width]" style={{ width: `${pct}%` }} />
         </div>
+        {long && gameOn && (
+          <Suspense fallback={null}>
+            <ExportGame />
+          </Suspense>
+        )}
         <button onClick={cancelExport} className="mt-4 w-full rounded-md border border-zinc-700 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800">
-          {t("Annuler")}
+          {t("Annuler")} <span className="text-zinc-500">({t('Échap')})</span>
         </button>
       </div>
     </div>
   )
 }
+
+const ExportGame = lazy(() => import('./ExportGame'))
 
 /* ---------------- Scene pieces ---------------- */
 
