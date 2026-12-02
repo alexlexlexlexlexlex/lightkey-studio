@@ -259,6 +259,23 @@ inlined by `exportViewer` into the .html with three data blocks: `#data` (JSON w
 escaped), `#glb` and optionally `#hdr` (base64). A CSP meta forbids network access. Section caps use
 the stencil technique (back faces +1, front faces −1, cap plane where ≠ 0, cleared per part).
 
+## Mesh tools and automation (`meshops.ts`, `meshtools.ts`, `commands.ts`, `batch.ts`, `api.ts`)
+
+- **Mesh operations** (`MeshOp`: smooth, flip, simplify, close, split, unwrap) target node indices of
+  the imported hierarchy and are stored in `settings.meshOps`. `applyProject` replays them on the
+  freshly loaded geometry before `prepareModel`, so a project always rebuilds the same geometry from
+  its source files. Applying a tool = appending an operation and rebuilding (`rebuildFromDoc`); a
+  split shifts later node indices, which are remapped in the document first (`remapSettings`).
+  History keeps working across rebuilds (`keepHistoryAcrossModel`); undoing an operation rebuilds
+  with the previous list. Simplification uses meshoptimizer (WebAssembly), UV unwrapping xatlas in a
+  module worker (its bindings need `new Function`, which the page's CSP forbids).
+- **STEP quality** (`settings.cadQuality`) sets OpenCascade's linear / angular deflection; changing it
+  rebuilds the model (same structure, so every per-node setting is kept).
+- **Picking**: three-mesh-bvh bounds trees for parts over 5 000 triangles, built in idle time
+  (`bvh.ts`), with the accelerated ray cast patched in once loaded.
+- **Commands** (`commands.ts`) feed the palette and `lightkey.run(id)`; **batch jobs** load each model
+  with the current settings, apply the material rules, frame and render, then reopen the project.
+
 ## Installable app (PWA)
 
 `vite.config.ts` contains a small plugin that injects the manifest / icon tags into `index.html` and,

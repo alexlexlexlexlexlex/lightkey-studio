@@ -38,6 +38,7 @@ import { restoreOriginalValues } from './nodes'
 import { importLibrary } from './library'
 import { t } from '../i18n'
 import { SETTINGS_KEYS } from './doc'
+import { scheduleBVH } from './bvh'
 
 function disposeObject(root: THREE.Object3D) {
   root.traverse((o) => {
@@ -58,6 +59,7 @@ export function setModelObject(object: THREE.Object3D, name: string) {
   const prepared = prepareModel(object)
   st.setModel(prepared.root, name, prepared.parts)
   if (old) disposeObject(old)
+  scheduleBVH(prepared.root) // fast picking on dense parts (built in idle time)
   return prepared
 }
 
@@ -185,14 +187,15 @@ export async function importFiles(files: File[]) {
     }
     if (hasModel) {
       // read and check the file first: an unreadable file never replaces the current scene
-      const { object, name, unit } = await loadModelFiles(files)
+      const quality = useStore.getState().ui.cadQuality ?? 'normal'
+      const { object, name, unit } = await loadModelFiles(files, { quality })
       const removed = validateGeometry(object, name)
       useStore.getState().set({ loading: false })
       const snap = await confirmReplace()
       if (snap === false) return
       useStore.getState().set({ loading: true })
       resetSceneSettings()
-      useStore.getState().set({ fileUnit: unit, upAxis: 'y' })
+      useStore.getState().set({ fileUnit: unit, upAxis: 'y', cadQuality: quality })
       setModelObject(object, name)
       setModelSource({ kind: 'files', files })
       // an HDRI dropped with the model applies only once the scene has been replaced

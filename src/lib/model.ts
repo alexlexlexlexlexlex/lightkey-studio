@@ -4,6 +4,7 @@ import { disposeOwnedTextures, finishMaterials } from './surface'
 import { realMaterial, setRealMaterial } from './display'
 import { rememberOriginalTransforms, rememberOriginalValues } from './nodes'
 import { t } from '../i18n'
+import type { CadQuality } from '../store'
 
 export interface Part {
   id: string
@@ -21,9 +22,17 @@ export const ext = (name: string) => name.split('.').pop()?.toLowerCase() ?? ''
 let activeUrls: string[] = []
 
 /** Loads a model from dropped files. Companion files (.bin, textures, .mtl) are resolved by file name. */
-export async function loadModelFiles(files: File[]): Promise<{ object: THREE.Object3D; name: string; unit: FileUnit }> {
+/** STEP / IGES tessellation: deflection relative to the model size, and angle (radians). */
+export const CAD_QUALITY: Record<CadQuality, { linear: number; angular: number }> = {
+  coarse: { linear: 0.004, angular: 0.6 },
+  normal: { linear: 0.0015, angular: 0.35 },
+  fine: { linear: 0.0006, angular: 0.2 },
+  ultra: { linear: 0.00025, angular: 0.1 },
+}
+
+export async function loadModelFiles(files: File[], opts: { quality?: CadQuality } = {}): Promise<{ object: THREE.Object3D; name: string; unit: FileUnit }> {
   const cad = files.find((f) => ['step', 'stp', 'iges', 'igs'].includes(ext(f.name)))
-  if (cad) return { object: await loadCadFile(cad), name: cad.name, unit: 'mm' }
+  if (cad) return { object: await loadCadFile(cad, opts.quality ?? 'normal'), name: cad.name, unit: 'mm' }
   const main = files.find((f) => ['glb', 'gltf'].includes(ext(f.name))) ?? files.find((f) => ext(f.name) === 'obj')
   if (!main) throw new Error(t('Aucun fichier .step, .glb, .gltf ou .obj trouvé.'))
 
@@ -184,7 +193,8 @@ export function cancelCadImport() {
 }
 export const cadImportRunning = () => !!cadCancel
 
-async function loadCadFile(file: File): Promise<THREE.Object3D> {
+async function loadCadFile(file: File, quality: CadQuality): Promise<THREE.Object3D> {
+  const q = CAD_QUALITY[quality] ?? CAD_QUALITY.normal
   const buffer = await file.arrayBuffer()
   const format = ['iges', 'igs'].includes(ext(file.name)) ? 'iges' : 'step'
   cadWorker ??= new Worker(`${import.meta.env.BASE_URL}occt/worker.js`)
@@ -217,8 +227,8 @@ async function loadCadFile(file: File): Promise<THREE.Object3D> {
           params: {
             linearUnit: 'millimeter',
             linearDeflectionType: 'bounding_box_ratio',
-            linearDeflection: 0.0015,
-            angularDeflection: 0.35,
+            linearDeflection: q.linear,
+            angularDeflection: q.angular,
           },
         },
         [buffer],

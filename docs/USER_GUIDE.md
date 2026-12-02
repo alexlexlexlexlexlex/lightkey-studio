@@ -114,6 +114,16 @@ shows how many were matched, added (dressed by the rules) or have disappeared.
   and its lens shift.
 - Shortcuts: **F** frames, **Esc** deselects or ends a placement mode.
 
+### Mesh tools and STEP quality
+
+**Scene → Mesh tools** acts on the selected parts: **Smooth the normals** (edges sharper than the angle
+stay crisp), **Simplify** (keep a percentage of the triangles, for lighter large assemblies), **Flip
+the normals** (black or see-through part), **Close holes**, **Split into parts** (each piece of a mesh
+becomes a part) and **Unwrap UVs** (clean texture coordinates for the “UV” projection). These
+operations are recorded in the project and replayed every time it opens; Ctrl+Z undoes them and “Back
+to the original geometry” removes them all. For a STEP / IGES file, **Scene → Model → Mesh** sets the
+mesh density (Coarse to Very fine): the model is recomputed and everything else is kept.
+
 ## 4. Technical: exploded view, section, styles
 
 - **Exploded view**: slider from 0 to 100%, direction (vertical, radial, X axis or Z axis), spacing,
@@ -167,6 +177,14 @@ parts down to the ground or the part below (computed with bounding boxes: one pa
 nest inside another). Clips do not change your scene: closing the timeline or ⟲ puts it
 back exactly as before. For video: **Export → Video → Timeline**, with optional motion
 blur.
+
+### Command palette, batch jobs and scripting
+
+**Ctrl+K** opens the palette: type a few letters to find and run any action (view, export,
+environment, material, variant, studio, recent project…). **Export → Batch job** renders one image
+per model (files or a whole folder) with the current look and the project's material rules, into a
+.zip; the open project comes back at the end. To go further, the `lightkey` API is used from the
+browser console (F12): see [SCRIPTING.md](SCRIPTING.md).
 
 ### Options, studios and configurator
 

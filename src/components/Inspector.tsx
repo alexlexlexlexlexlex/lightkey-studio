@@ -5,6 +5,7 @@ import {
   focalToFov,
   useStore,
   viewportApi,
+  type CadQuality,
   type ExplodeMode,
   type RightTab,
   type SectionAxis,
@@ -16,7 +17,8 @@ import { realMaterials, type RenderStyle } from '../lib/display'
 import { contentOf, isHelper, meshesUnder, nodeChildren } from '../lib/nodes'
 import { hideSelection, nodeLabel, selectedMeshes, showAll, toggleGhostSelection, toggleIsolate } from '../lib/selection'
 import { formatLength, realScale, visibleBox } from '../lib/overlay'
-import { applyVariant, captureVariant, importRevision, previousScene, reloadModel, restoreScene } from '../lib/project'
+import { applyVariant, captureVariant, importRevision, previousScene, reloadModel, restoreScene, sourceNames } from '../lib/project'
+import { applyMeshTool, clearMeshTools, setCadQuality } from '../lib/meshtools'
 import { exportVariants } from '../lib/variants'
 import type { FileUnit } from '../lib/model'
 import { getRestBox, levelOptions, unitData, unitOfPart } from '../lib/explode'
@@ -25,7 +27,7 @@ import { captureImage, cropRect, exportVideo, imageDims, togglePreview, videoCro
 import { ColorField, Section, Segmented, Slider, Toggle } from './ui'
 import { LabelsSection, MaterialEditor } from './MaterialPanels'
 import { DofSection, ImageStyleSection, LightingPanel, ShiftSection } from './LightPanels'
-import { EngineControls, PackshotSection, PassesSection, QueueSection, RegionControls } from './RenderPanels'
+import { BatchSection, EngineControls, PackshotSection, PassesSection, QueueSection, RegionControls } from './RenderPanels'
 import { OptionsSection, StudiosSection, TurntableSection } from './ConfigPanels'
 import { PhotoSection } from './PhotoPanel'
 import { MODEL_EXT } from '../lib/model'
@@ -95,6 +97,7 @@ export default function Inspector() {
             <ModelSection />
             <SceneTree />
             <MaterialShortcut />
+            <MeshToolsSection />
             <VariantsSection />
             <OptionsSection />
           </>
@@ -923,6 +926,7 @@ function ExportPanel() {
       </Section>
       <TurntableSection />
       <PassesSection />
+      <BatchSection />
       <QueueSection />
       <BoardSection />
       <ShareSection />
@@ -940,6 +944,8 @@ function ModelSection() {
   useStore((s) => s.matVersion)
   const revision = useRef<HTMLInputElement>(null)
   const hasPrevious = useStore((s) => s.hasPrevious)
+  const cadQuality = useStore((s) => s.cadQuality)
+  const isCad = sourceNames().some((n) => /\.(step|stp|iges|igs)$/i.test(n))
   if (!model) return null
   // assembled (rest) size, whatever the exploded state
   const box = getRestBox().isEmpty() ? visibleBox() : getRestBox()
@@ -985,6 +991,21 @@ function ModelSection() {
           </select>
         </label>
       </div>
+      {isCad && (
+        <label className="flex items-center justify-between gap-3 text-xs text-zinc-400">
+          <span title={t('Finesse du maillage calculé à partir du fichier CAO : plus fin = courbes plus lisses, modèle plus lourd')}>{t('Maillage STEP / IGES')}</span>
+          <select
+            value={cadQuality}
+            onChange={(e) => void setCadQuality(e.target.value as CadQuality)}
+            className="rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-zinc-100"
+          >
+            <option value="coarse">{t('Grossier (léger)')}</option>
+            <option value="normal">{t('Normal')}</option>
+            <option value="fine">{t('Fin')}</option>
+            <option value="ultra">{t('Très fin (lourd)')}</option>
+          </select>
+        </label>
+      )}
       <div className="text-[11px] text-zinc-500">
         {t("Dimensions :")}{' '}<span className="tabular-nums text-zinc-300">{fmt(size.x)} × {fmt(size.y)} × {fmt(size.z)}</span>
         <br />
@@ -1008,6 +1029,67 @@ function ModelSection() {
           e.target.value = ''
         }}
       />
+    </Section>
+  )
+}
+
+/* ================= Scene: mesh tools ================= */
+
+const OP_LABELS: Record<string, string> = {
+  smooth: 'Lissage des normales',
+  flip: 'Normales inversées',
+  simplify: 'Simplification',
+  close: 'Trous bouchés',
+  split: 'Séparation en pièces',
+  unwrap: 'Dépliage UV',
+}
+
+function MeshToolsSection() {
+  const sel = useStore((s) => s.selection.length)
+  const ops = useStore((s) => s.meshOps)
+  const loading = useStore((s) => s.loading)
+  const [angle, setAngle] = useState(35)
+  const [ratio, setRatio] = useState(0.5)
+  const btn = 'rounded-md border border-zinc-700 px-2 py-1.5 text-[11px] text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 disabled:opacity-40'
+  const off = !sel || loading
+  return (
+    <Section title={t('Outils de maillage')}>
+      <Hint>{t('S’appliquent aux pièces sélectionnées et sont rejoués à chaque ouverture du projet (Ctrl+Z pour revenir en arrière).')}</Hint>
+      <div className="space-y-2">
+        <Slider label={t('Angle de lissage')} value={angle} min={0} max={90} step={1} format={(v) => `${Math.round(v)}°`} onChange={setAngle} />
+        <button className={`${btn} w-full`} disabled={off} onClick={() => void applyMeshTool({ kind: 'smooth', angle })} title={t('Recalcule les normales : les arêtes plus vives que l’angle restent nettes, le reste devient lisse')}>
+          {t('Lisser les normales')}
+        </button>
+      </div>
+      <div className="space-y-2">
+        <Slider label={t('Garder')} value={ratio} min={0.05} max={0.95} step={0.05} format={(v) => `${Math.round(v * 100)} %`} onChange={setRatio} />
+        <button className={`${btn} w-full`} disabled={off} onClick={() => void applyMeshTool({ kind: 'simplify', ratio })} title={t('Réduit le nombre de triangles en gardant la forme (allège les gros assemblages)')}>
+          {t('Simplifier')}
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">
+        <button className={btn} disabled={off} onClick={() => void applyMeshTool({ kind: 'flip' })} title={t('Retourne les faces dont l’intérieur et l’extérieur sont inversés (pièce noire ou transparente)')}>
+          {t('Inverser les normales')}
+        </button>
+        <button className={btn} disabled={off} onClick={() => void applyMeshTool({ kind: 'close' })} title={t('Ferme les ouvertures des maillages troués')}>
+          {t('Boucher les trous')}
+        </button>
+        <button className={btn} disabled={sel !== 1 || loading} onClick={() => void applyMeshTool({ kind: 'split' })} title={t('Fait une pièce de chaque morceau séparé d’un maillage')}>
+          {t('Séparer en pièces')}
+        </button>
+        <button className={btn} disabled={off} onClick={() => void applyMeshTool({ kind: 'unwrap' })} title={t('Crée des coordonnées de texture (UV) propres, pour le mode de projection « UV »')}>
+          {t('Déplier les UV')}
+        </button>
+      </div>
+      {!sel && <Hint>{t('Sélectionnez des pièces dans la vue ou l’arborescence.')}</Hint>}
+      {ops.length > 0 && (
+        <div className="space-y-1.5 rounded-md bg-zinc-800/50 p-2 text-[11px] text-zinc-400">
+          <div>{t('Appliqués : {list}', { list: ops.map((o) => t(OP_LABELS[o.kind])).join(' · ') })}</div>
+          <button className="text-sky-300 hover:underline disabled:opacity-40" disabled={loading} onClick={() => void clearMeshTools()}>
+            {t('Revenir à la géométrie d’origine')}
+          </button>
+        </div>
+      )}
     </Section>
   )
 }

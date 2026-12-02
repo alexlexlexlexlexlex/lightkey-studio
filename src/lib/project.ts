@@ -11,6 +11,8 @@ import { extFor, getAsset, listAssets, onAssetsChange, referencedAssets, registe
 import { applyRules } from './library'
 import type { Anchor } from '../store'
 import { cleanCamera, cleanDoc, cleanSettings } from './validate'
+import { replayOps } from './meshops'
+import { keepHistoryAcrossModel } from './history'
 
 /* ---------------- Sources (what is needed to rebuild the scene) ---------------- */
 
@@ -19,6 +21,9 @@ let modelSource: ModelSource = { kind: 'demo' }
 let hdrFile: File | null = null
 /** false in an isolated session (?demo): nothing is read from or written to the browser storage */
 let persist = false
+
+/** Names of the model's source files (empty for the demo). */
+export const sourceNames = () => (modelSource.kind === 'files' ? modelSource.files.map((f) => f.name) : [])
 
 export function setModelSource(s: ModelSource) {
   modelSource = s
@@ -102,7 +107,7 @@ async function applyProject(raw: ProjectJSON, files: File[], hdr: File | null) {
     let object: THREE.Object3D
     const name = json.modelName
     if (json.model.kind === 'files') {
-      const r = await loadModelFiles(files)
+      const r = await loadModelFiles(files, { quality: json.settings.cadQuality })
       validateGeometry(r.object, name)
       object = r.object
       if (!json.settings.fileUnit) json.settings.fileUnit = r.unit
@@ -112,6 +117,8 @@ async function applyProject(raw: ProjectJSON, files: File[], hdr: File | null) {
       localizeNames(object)
       setModelSource({ kind: 'demo' })
     }
+    // mesh tools recorded in the project, replayed on the freshly loaded geometry
+    if (json.settings.meshOps?.length) await replayOps(object, json.settings.meshOps)
 
     if (hdr) {
       const tex = await loadHdrFile(hdr)
@@ -347,6 +354,18 @@ export async function clearAutosave() {
 export function suspendAutosave() {
   persist = false
   clearTimeout(timer)
+}
+
+/** Pauses / resumes the auto-save (batch jobs load other models temporarily). */
+let pausedPersist: boolean | null = null
+export function pauseAutosave() {
+  clearTimeout(timer)
+  pausedPersist = persist
+  persist = false
+}
+export function resumeAutosave() {
+  if (pausedPersist !== null) persist = pausedPersist
+  pausedPersist = null
 }
 
 /** Is the session saved in the browser? (false in an isolated ?demo session) */
@@ -591,9 +610,9 @@ async function loadSlot(id: string): Promise<boolean> {
 }
 
 /** Opens a saved project (the current one is saved first). */
-export async function openProject(id: string) {
-  if (id === currentId) return true
-  await flushAutosave()
+export async function openProject(id: string, force = false) {
+  if (id === currentId && !force) return true
+  if (!force) await flushAutosave()
   rememberPrevious(null)
   const ok = await loadSlot(id)
   if (!ok) useStore.getState().notify('error', t('Ce projet ne peut pas être ouvert (fichiers manquants ou endommagés).'))
@@ -666,6 +685,24 @@ export async function restoreAutosave(): Promise<boolean> {
   return ok
 }
 
+/**
+ * Rebuilds the model from its source files with another document (mesh tools, STEP quality, undo of
+ * those): the geometry is reloaded and the recorded mesh operations replayed. The camera stays.
+ */
+export async function rebuildFromDoc(doc: DocJSON, history: 'commit' | 'silent') {
+  const json = serializeProject()
+  json.nodes = doc.nodes
+  json.dups = doc.dups
+  if (doc.settings) json.settings = doc.settings
+  keepHistoryAcrossModel(history)
+  try {
+    await applyProject(json, modelSource.kind === 'files' ? modelSource.files : [], hdrFile)
+  } catch (err) {
+    console.error(err)
+    useStore.getState().notify('error', t('Reconstruction impossible : {e}', { e: err instanceof Error ? err.message : String(err) }))
+  }
+}
+
 /** Re-imports the current model (e.g. after changing its vertical axis), keeping all settings. */
 export async function reloadModel(patch: Partial<Settings>) {
   const json = serializeProject()
@@ -702,6 +739,43 @@ export function applyVariant(id: string) {
 }
 
 /* ---------------- Revisions: re-import an updated model, keep the work done on it ---------------- */
+
+/** Settings with every node index moved by `map` (old index → new index; unmapped items dropped). */
+export function remapSettings(settings: Settings, map: Map<number, number>): Settings {
+  const remapAnchor = (a: Anchor | null): Anchor | null => {
+    if (!a) return null
+    const node = map.get(a.node)
+    return node === undefined ? null : { ...a, node }
+  }
+  const remapList = (list: number[]) => list.flatMap((i) => (map.has(i) ? [map.get(i)!] : []))
+  const s = { ...settings }
+  s.annotations = s.annotations.flatMap((x) => {
+    const anchor = remapAnchor(x.anchor)
+    return anchor ? [{ ...x, anchor }] : []
+  })
+  s.measures = s.measures.flatMap((x) => {
+    const a = remapAnchor(x.a)
+    const b = remapAnchor(x.b)
+    return a && b ? [{ ...x, a, b }] : []
+  })
+  s.flows = s.flows.map((f) => ({ ...f, points: f.points.flatMap((p) => remapAnchor(p) ?? []) }))
+  s.labels = s.labels.flatMap((l) => {
+    if (!l.anchor) return [l]
+    const anchor = remapAnchor(l.anchor)
+    return anchor ? [{ ...l, anchor }] : []
+  })
+  s.options = s.options.map((g) => ({
+    ...g,
+    targets: remapList(g.targets),
+    choices: g.choices.map((c) => (c.nodes ? { ...c, nodes: remapList(c.nodes) } : c)),
+  }))
+  s.variants = s.variants.map((v) => ({
+    ...v,
+    nodes: v.nodes.flatMap((n) => (map.has(n.i) ? [{ ...n, i: map.get(n.i)! }] : [])),
+  }))
+  s.animation = { ...s.animation, clips: s.animation.clips.map((c) => (c.nodes ? { ...c, nodes: remapList(c.nodes) } : c)) }
+  return s
+}
 
 /** Stable key of every imported node: names along the hierarchy (+ rank among same-named siblings). */
 function nodeKeys(root: THREE.Object3D): { keys: string[]; names: string[]; imported: number } {
@@ -745,7 +819,7 @@ export async function importRevision(files: File[]) {
     const doc = captureDoc(true)
     const oldDupSizes = ((oldRoot.userData.dups as THREE.Object3D[] | undefined) ?? []).map(subtreeSize)
 
-    const { object, name } = await loadModelFiles(files)
+    const { object, name } = await loadModelFiles(files, { quality: st.cadQuality })
     validateGeometry(object, name) // an unreadable revision never replaces the model
     const snap = snapshotScene()
     setModelObject(object, name)
@@ -783,37 +857,8 @@ export async function importRevision(files: File[]) {
       oldStart += size
     })
 
-    const remapAnchor = (a: Anchor | null): Anchor | null => {
-      if (!a) return null
-      const node = map.get(a.node)
-      return node === undefined ? null : { ...a, node }
-    }
-    const settings = { ...doc.settings! }
-    settings.annotations = settings.annotations.flatMap((x) => {
-      const anchor = remapAnchor(x.anchor)
-      return anchor ? [{ ...x, anchor }] : []
-    })
-    settings.measures = settings.measures.flatMap((x) => {
-      const a = remapAnchor(x.a)
-      const b = remapAnchor(x.b)
-      return a && b ? [{ ...x, a, b }] : []
-    })
-    settings.flows = settings.flows.map((f) => ({ ...f, points: f.points.flatMap((p) => remapAnchor(p) ?? []) }))
-    settings.labels = settings.labels.flatMap((l) => {
-      if (!l.anchor) return [l]
-      const anchor = remapAnchor(l.anchor)
-      return anchor ? [{ ...l, anchor }] : []
-    })
-    const remapList = (list: number[]) => list.flatMap((i) => (map.has(i) ? [map.get(i)!] : []))
-    settings.options = settings.options.map((g) => ({
-      ...g,
-      targets: remapList(g.targets),
-      choices: g.choices.map((c) => (c.nodes ? { ...c, nodes: remapList(c.nodes) } : c)),
-    }))
-    settings.variants = settings.variants.map((v) => ({
-      ...v,
-      nodes: v.nodes.flatMap((n) => (map.has(n.i) ? [{ ...n, i: map.get(n.i)! }] : [])),
-    }))
+    const settings = remapSettings({ ...doc.settings! }, map)
+    settings.meshOps = [] // mesh tools refer to the former geometry
     const next: DocJSON = {
       nodes: doc.nodes.flatMap((n) => (map.has(n.i) ? [{ ...n, i: map.get(n.i)! }] : [])),
       dups,

@@ -558,10 +558,10 @@ function SceneBridge() {
       }
     }
 
-    viewportApi.frame = (wanted) => {
-      if (wanted) return frameAlong(wanted.clone().normalize())
+    viewportApi.frame = (wanted, instant) => {
+      if (wanted) return frameAlong(wanted.clone().normalize(), instant)
       const dir = controls ? camera.position.clone().sub(controls.target).normalize() : VIEW_DIR.clone()
-      frameAlong(dir.lengthSq() > 0 ? dir : VIEW_DIR.clone())
+      frameAlong(dir.lengthSq() > 0 ? dir : VIEW_DIR.clone(), instant)
     }
   }, [gl, scene, camera, controls, setFrameloop, invalidate])
 

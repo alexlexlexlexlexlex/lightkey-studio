@@ -81,6 +81,8 @@ export const SETTINGS_KEYS = [
   'studios',
   'animation',
   'photoMatch',
+  'meshOps',
+  'cadQuality',
 ] as const satisfies readonly (keyof State)[]
 
 export type Settings = Pick<State, (typeof SETTINGS_KEYS)[number]>

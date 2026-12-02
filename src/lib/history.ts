@@ -13,6 +13,14 @@ let future: string[] = []
 let last: string | null = null
 let applying = false
 let timer: ReturnType<typeof setTimeout> | undefined
+/**
+ * The next model replacement is a rebuild of the same project (mesh tools, STEP quality): keep the
+ * history. 'commit' records the result as a new step, 'silent' is an undo / redo being applied.
+ */
+let modelSwap: 'commit' | 'silent' | null = null
+export function keepHistoryAcrossModel(mode: 'commit' | 'silent') {
+  modelSwap = mode
+}
 
 const flags = () =>
   useStore.getState().set({ history: { canUndo: past.length > 0, canRedo: future.length > 0 } })
@@ -40,9 +48,20 @@ export function commit() {
 }
 
 function restore(s: string) {
+  const doc = JSON.parse(s)
+  const st = useStore.getState()
+  // a different geometry (mesh tools, STEP quality): rebuild the model from its source files
+  if (doc.settings && (JSON.stringify(doc.settings.meshOps ?? []) !== JSON.stringify(st.meshOps) || (doc.settings.cadQuality ?? 'normal') !== st.cadQuality)) {
+    applying = true
+    void import('./project')
+      .then((m) => m.rebuildFromDoc(doc, 'silent'))
+      .finally(() => setTimeout(() => (applying = false), 0))
+    flags()
+    return
+  }
   applying = true
   try {
-    applyDoc(JSON.parse(s), { settings: true })
+    applyDoc(doc, { settings: true })
   } finally {
     // store subscribers fire synchronously; release on the next tick
     setTimeout(() => (applying = false), 0)
@@ -75,7 +94,16 @@ export function resetHistory() {
 
 export function initHistory() {
   return useStore.subscribe((s, prev) => {
-    if (s.model !== prev.model) return resetHistory()
+    if (s.model !== prev.model) {
+      const swap = modelSwap
+      modelSwap = null
+      if (!swap) return resetHistory()
+      if (swap === 'commit') {
+        clearTimeout(timer)
+        timer = setTimeout(commit, 600)
+      }
+      return
+    }
     if (applying) return
     if (s.matVersion !== prev.matVersion || SETTINGS_KEYS.some((k) => s[k] !== prev[k])) {
       clearTimeout(timer)

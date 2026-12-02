@@ -67,6 +67,7 @@ Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs
 - **Studios**: named shots (camera, light, background, image style, configuration) switched in one click and rendered all at once.
 - **Options and configurations**: interchangeable parts (lengths, accessories, versions) and colourways per part, built from the selection with a step-by-step assistant.
 - **Product in a photo**: import a photo, align vanishing lines on its ground and the camera is matched to the photo's perspective (or uses the focal length from its EXIF data); place, size and turn the product on the photo's ground, trace one of the photo's shadows to aim the sun, pick the light colour in the photo, let the photo light the product's reflections, tint and soften the shadows — then **export a layered Photoshop file (.psd)**: photo, shadows (multiply), reflection, cut-out product and its mask, ready for Photoshop, Affinity Photo or Photopea.
+- **Mesh tools and automation**: smooth / flip normals, simplify, close holes, split, UV unwrap (replayed on the source files), STEP mesh quality, a command palette (Ctrl+K), batch renders of a whole folder and a scripting API ([SCRIPTING.md](docs/SCRIPTING.md)).
 - **GLB export** of the current state in real metres, e.g. for Twinmotion / Unreal / Blender.
 - **Projects**: a home screen with your recent projects (thumbnails, rename, duplicate, delete), each auto-saved in the browser; `.lightkey` files bundle the model, materials, views and settings to share or archive them.
 

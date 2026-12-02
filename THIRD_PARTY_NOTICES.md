@@ -16,12 +16,13 @@ It depends on the following open-source components, which keep their own license
 | [fflate](https://github.com/101arrowz/fflate) | MIT | Zip for project files and PNG sequences |
 | [jsPDF](https://github.com/parallax/jsPDF) | MIT | A3 PDF boards |
 | [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) | MIT | Final-quality path-traced renders (loaded on demand) |
-| [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) | MIT | Ray-tracing acceleration structure used by the path tracer |
+| [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) | MIT | Acceleration structure for the path tracer and for picking parts in large assemblies |
 | [oidn-web](https://github.com/pissang/oidn-web) | MIT | AI denoiser for final renders (WebGPU, loaded on demand) |
 | [Open Image Denoise weights](https://github.com/RenderKit/oidn-weights) (Intel) | Apache-2.0 | `public/oidn/rt_hdr.tza`, licence in `public/oidn/LICENSE.txt` |
 | [ag-psd](https://github.com/Agamnentzar/ag-psd) | MIT | Layered Photoshop (.psd) export (loaded on demand) |
 | [DejaVu fonts](https://dejavu-fonts.github.io) (dejavu-fonts-ttf) | Bitstream Vera / Arev licence (free) | DejaVu Sans embedded in PDF boards that contain text outside Western European characters; copied to `public/fonts/` with its licence |
-| [xatlas-web](https://www.npmjs.com/package/xatlas-web) | MIT | Dependency of the path tracer (not used at runtime by Lightkey Studio) |
+| [xatlas-web](https://www.npmjs.com/package/xatlas-web) | MIT | UV unwrapping (mesh tools, in a worker) |
+| [meshoptimizer](https://github.com/zeux/meshoptimizer) (in three.js) | MIT | Mesh simplification (mesh tools) |
 
 ## OpenCascade / occt-import-js (LGPL-2.1)
 

@@ -36,6 +36,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Ctrl+S', label: 'Enregistrer le projet (.lightkey)', group: 'Général' },
   { keys: 'Ctrl+O', label: 'Ouvrir / importer', group: 'Général' },
   { keys: 'Ctrl+Maj+E', label: "Exporter l'image", group: 'Général' },
+  { keys: 'Ctrl+K', label: 'Palette de commandes (tout rechercher)', group: 'Général' },
   { keys: '?', label: 'Afficher cette aide', group: 'Général' },
   { keys: 'T · N', label: 'Masquer / afficher la bibliothèque · le panneau de droite', group: 'Général' },
   { keys: 'Maj+P', label: 'Compteur de performances', group: 'Général' },
@@ -66,7 +67,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Ctrl+Maj+V', label: 'Coller le matériau sur la sélection', group: 'Matériaux' },
 ]
 
-const VIEWS: Record<string, [number, number, number]> = {
+export const VIEWS: Record<string, [number, number, number]> = {
   front: [0, 0.0001, 1],
   back: [0, 0.0001, -1],
   right: [1, 0.0001, 0],
@@ -74,7 +75,7 @@ const VIEWS: Record<string, [number, number, number]> = {
   top: [0, 1, 0.0001],
   threeQuarter: [0.62, 0.36, 0.86],
 }
-const view = (k: keyof typeof VIEWS) => viewportApi.frame?.(new THREE.Vector3(...VIEWS[k]))
+export const view = (k: keyof typeof VIEWS, instant = false) => viewportApi.frame?.(new THREE.Vector3(...VIEWS[k]), instant)
 
 export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 /** Key names as printed on the user's keyboard (⌘ ⇧ ⌥ on a Mac). */
@@ -87,7 +88,7 @@ export function handleShortcut(e: KeyboardEvent): boolean {
   const el = e.target instanceof HTMLElement ? e.target : document.body
   if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable) return false
   const st = useStore.getState()
-  if (st.exporting || st.confirm || st.textPrompt || st.homeOpen) return false
+  if (st.exporting || st.confirm || st.textPrompt || st.homeOpen || st.paletteOpen || st.batchOpen) return false
   // the help dialog is open: only ? (toggle) — Esc is handled by the dialog itself
   if (st.showShortcuts && e.key !== '?') return false
   // a focused button or link keeps Space and Enter (keyboard users)
@@ -96,6 +97,7 @@ export function handleShortcut(e: KeyboardEvent): boolean {
   const k = e.key.toLowerCase()
   const digit = /^(Digit|Numpad)(\d)$/.exec(e.code)?.[2]
 
+  if (ctrl && !e.shiftKey && k === 'k') return st.set({ paletteOpen: true }), true
   if (ctrl && !e.shiftKey && k === 'z') return undo(), true
   if (ctrl && (k === 'y' || (e.shiftKey && k === 'z'))) return redo(), true
   if (ctrl && !e.shiftKey && k === 's') return void saveProjectFile(), true

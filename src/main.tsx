@@ -4,6 +4,10 @@ import './index.css'
 import App from './App'
 import { ensureLang } from './i18n'
 import { useStore } from './store'
+import { installApi } from './lib/api'
+
+// scripting API for the developer console (docs/SCRIPTING.md)
+installApi()
 import { RootErrorBoundary } from './components/Dialogs'
 
 // the interface language's dictionary is loaded before the first render

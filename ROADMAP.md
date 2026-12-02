@@ -133,14 +133,18 @@ The biggest visual gain for product shots.
 - ⬜ Full phone layout (bottom sheets), Safari / Firefox and touch-gesture testing, screen-reader pass
   on every panel.
 
-## Batch G — v1.0 · Geometry & automation
+## Batch G — v0.16 · Geometry & automation
 
-- **Mesh tools**: simplification (LOD), normal smoothing / flip, close holes, split objects, UV unwrap.
-- **Re-tessellation** of STEP files at a chosen quality; rounded-edge shader for sharp CAD edges.
-- **Scripting API** (JavaScript) and command palette for batch jobs (e.g. render every variant of
-  every product in a folder).
-- Large-assembly performance: instancing, workers, progressive loading.
-- Optional **native desktop build** (Tauri) with OS-level dialogs.
+- ✅ **Mesh tools**: simplification, normal smoothing / flip, close holes, split objects, UV unwrap —
+  recorded and replayed on the source files.
+- ✅ **Re-tessellation** of STEP / IGES files at a chosen quality.
+- ✅ **Scripting API** (browser console), **command palette** (Ctrl+K) and **batch jobs** (one render
+  per model of a folder, same look and material rules).
+- ✅ Large assemblies: accelerated picking (BVH), STEP conversion in a worker, coarse quality and
+  simplification to lighten heavy models.
+- ⬜ Rounded-edge shader for sharp CAD edges, instancing of repeated parts, progressive loading,
+  batch jobs over variants × studios per model.
+- ⬜ Optional **native desktop build** (Tauri) with OS-level dialogs (on hold).
 
 ## Batch H — v1.x · Collaboration & AI
 

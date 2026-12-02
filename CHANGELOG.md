@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.16.0] - 2026-12-02
+
+Batch G: geometry and automation.
+
+### Added
+- Mesh tools on the selection (Scene tab): smooth normals by angle, simplify (meshoptimizer),
+  flip normals, close holes, split a mesh into parts, UV unwrap (xatlas, in a worker). They are
+  recorded in the project and replayed on the source files at every load, undone with Ctrl+Z,
+  removable all at once.
+- STEP / IGES mesh quality (coarse, normal, fine, very fine): the model is re-tessellated in place,
+  materials, positions, annotations and everything else kept. New imports use the last choice.
+- Command palette (Ctrl+K): every command, view, export, environment, material, variant, studio and
+  recent project, with fuzzy search and keyboard navigation.
+- Batch jobs (Export tab or palette): one render per model from files or a whole folder, with the
+  current look and the project's material rules, in a .zip; the open project comes back after.
+- Scripting API `lightkey` for the browser console (render, select, apply materials, run commands,
+  mesh tools, batch, projects) — docs/SCRIPTING.md.
+- Large assemblies: picking (click, hover, drops, annotations) uses a bounding-volume hierarchy on
+  dense parts, built in idle time after loading.
+
+### Not done
+- Rounded-edge shading of sharp CAD edges, native desktop build (Tauri) — see the roadmap.
+
 ## [0.15.0] - 2026-12-02
 
 ### Added

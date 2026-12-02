@@ -146,6 +146,22 @@ export function PassesSection() {
   )
 }
 
+/* ---------------- batch job ---------------- */
+
+export function BatchSection() {
+  return (
+    <Section title={t('Traitement par lot')}>
+      <Hint>{t('Une image par modèle (fichiers ou dossier entier), avec le rendu actuel et les règles de matériaux : idéal pour toute une gamme de produits.')}</Hint>
+      <button
+        onClick={() => useStore.getState().set({ batchOpen: true })}
+        className="w-full rounded-md border border-zinc-700 py-2 text-sm text-zinc-200 transition hover:bg-zinc-800"
+      >
+        {t('Traitement par lot…')}
+      </button>
+    </Section>
+  )
+}
+
 /* ---------------- render queue ---------------- */
 
 function Checks({ title, items, value, onChange }: { title: string; items: { id: string; label: string }[]; value: string[]; onChange: (v: string[]) => void }) {

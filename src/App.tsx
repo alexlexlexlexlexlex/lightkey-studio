@@ -13,6 +13,7 @@ import type { GizmoMode } from './store'
 import { ensureLang, fmtNumber, t } from './i18n'
 import { ConfirmDialog, Modal, TextPromptDialog } from './components/Dialogs'
 import Home from './components/Home'
+import { BatchDialog, CommandPalette } from './components/CommandPalette'
 import { isPersistent } from './lib/project'
 import { onMissingFiles } from './lib/model'
 
@@ -172,6 +173,8 @@ export default function App() {
       <Toast />
       <ShortcutsHelp key={'help' + ui.lang} />
       <Home />
+      <CommandPalette />
+      <BatchDialog />
       <ConfirmDialog />
       <TextPromptDialog />
     </div>

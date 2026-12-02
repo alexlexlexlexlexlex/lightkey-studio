@@ -112,6 +112,17 @@ indique combien ont été retrouvées, ajoutées (habillées par les règles) ou
   et son décentrement.
 - Raccourcis : **F** recadre, **Échap** désélectionne ou termine un mode de placement.
 
+### Outils de maillage et qualité STEP
+
+**Scène → Outils de maillage** agit sur les pièces sélectionnées : **Lisser les normales** (les arêtes
+plus vives que l'angle restent nettes), **Simplifier** (garder un pourcentage des triangles, pour
+alléger un gros assemblage), **Inverser les normales** (pièce noire ou transparente), **Boucher les
+trous**, **Séparer en pièces** (chaque morceau d'un maillage devient une pièce) et **Déplier les UV**
+(coordonnées de texture propres pour la projection « UV »). Ces opérations sont enregistrées dans le
+projet et rejouées à chaque ouverture ; Ctrl+Z les annule et « Revenir à la géométrie d'origine » les
+retire toutes. Pour un fichier STEP / IGES, **Scène → Modèle → Maillage** choisit la finesse du
+maillage (Grossier à Très fin) : le modèle est recalculé en gardant tout le reste.
+
 ## 4. Technique : éclaté, coupe, styles
 
 - **Vue éclatée** : curseur de 0 à 100 %, direction (verticale, radiale, axe X ou Z), écartement,
@@ -165,6 +176,14 @@ sélectionnées jusqu'au sol ou à la pièce en dessous (calcul par boîtes engl
 s'emboîte pas dans une autre). Les clips ne modifient pas votre scène : fermer la timeline ou ⟲ la
 remet exactement comme avant. Pour la vidéo : **Export → Vidéo → Timeline**, avec un flou de mouvement
 optionnel.
+
+### Palette de commandes, traitement par lot et script
+
+**Ctrl+K** ouvre la palette : tapez quelques lettres pour trouver et lancer n'importe quelle action
+(vue, export, environnement, matériau, variante, studio, projet récent…). **Export → Traitement par
+lot** rend une image par modèle (fichiers ou dossier entier) avec le rendu actuel et les règles de
+matériaux du projet, dans un .zip ; le projet ouvert revient à la fin. Pour aller plus loin, l'API
+`lightkey` s'utilise dans la console du navigateur (F12) : voir [SCRIPTING.md](SCRIPTING.md).
 
 ### Options, studios et configurateur
 

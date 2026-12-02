@@ -51,6 +51,7 @@ const ENUMS: Record<string, readonly string[]> = {
   'animation.clips.kind': ['move', 'rotate', 'fade', 'explode', 'section', 'orbit', 'dolly', 'view', 'focus', 'light', 'studio'],
   'animation.clips.ease': ['linear', 'ease', 'in', 'out', 'bounce', 'hold'],
   'animation.clips.axis': ['x', 'y', 'z'],
+  cadQuality: ['coarse', 'normal', 'fine', 'ultra'],
 }
 
 /* ---------------- templates for list items, nullable and optional fields ---------------- */
@@ -158,6 +159,7 @@ const CUSTOM: Record<string, (v: unknown) => unknown> = {
   'studios.look': (v) => cleanSettings(v),
   'studios.choices': (v) => (isObj(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => typeof x === 'string')) : {}),
   'matRules.pattern': (v) => (typeof v === 'string' ? v.slice(0, 200) : ''),
+  meshOps: (v) => cleanMeshOps(v),
 }
 
 /* ---------------- generic shape check ---------------- */
@@ -339,4 +341,31 @@ export function cleanCamera(raw: unknown): { position: number[]; target: number[
   if (!isObj(raw)) return null
   const c = clean(raw, CAMERA, 'camera') as { position: number[]; target: number[]; fov: number }
   return { ...c, fov: Math.min(170, Math.max(1, c.fov)) }
+}
+
+/** Mesh-tool operations from a file: known kinds, valid node indices and parameters. */
+function cleanMeshOps(raw: unknown) {
+  const out: unknown[] = []
+  for (const o of Array.isArray(raw) ? raw.slice(0, 500) : []) {
+    if (!isObj(o)) continue
+    const nodes = Array.isArray(o.nodes) ? o.nodes.filter((i) => index(i) !== null).slice(0, 100000) : []
+    const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d)
+    switch (o.kind) {
+      case 'smooth':
+        out.push({ kind: 'smooth', nodes, angle: num(o.angle, 0, 180, 35) })
+        break
+      case 'simplify':
+        out.push({ kind: 'simplify', nodes, ratio: num(o.ratio, 0.01, 1, 0.5) })
+        break
+      case 'flip':
+      case 'close':
+      case 'unwrap':
+        out.push({ kind: o.kind, nodes })
+        break
+      case 'split':
+        if (index(o.node) !== null) out.push({ kind: 'split', node: o.node })
+        break
+    }
+  }
+  return out
 }

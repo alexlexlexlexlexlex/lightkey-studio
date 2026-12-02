@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import type { FileUnit, Part } from './lib/model'
 import type { RenderStyle } from './lib/display'
 import type { MaterialJSON } from './lib/nodes'
+import type { MeshOp } from './lib/meshops'
 import { detectLang, setLangValue, type Lang } from './i18n'
 
 export type EnvId = 'studio-light' | 'studio-dark' | 'studio-soft' | 'studio-packshot' | 'studio-packshot-dark' | 'studio-jewel' | 'window' | 'outdoor' | 'custom'
@@ -13,6 +14,8 @@ export type SectionAxis = 'x' | 'y' | 'z'
 export type SectionFill = 'part' | 'hatch' | 'solid'
 export type Aspect = 'view' | 'photo' | '16:9' | '4:3' | '1:1' | '4:5' | '9:16' | 'a4'
 export type VideoFormat = 'mp4' | 'webm' | 'png'
+/** Tessellation quality of STEP / IGES files (finer = smoother curves, heavier model). */
+export type CadQuality = 'coarse' | 'normal' | 'fine' | 'ultra'
 
 export const ASPECTS: { id: Aspect; label: string; ratio: number | null }[] = [
   { id: 'view', label: 'Vue', ratio: null },
@@ -383,9 +386,11 @@ export interface UiPrefs {
   lang: Lang
   /** shortcuts made of a single character key (letters, digits, ?) */
   singleKeys: boolean
+  /** STEP quality used for new imports (the last one chosen) */
+  cadQuality: CadQuality
 }
 const UI_KEY = 'lightkey-ui'
-export const DEFAULT_UI: UiPrefs = { leftWidth: 288, rightWidth: 352, leftOpen: true, rightOpen: true, theme: 'dark', hud: false, lang: 'fr', singleKeys: true }
+export const DEFAULT_UI: UiPrefs = { leftWidth: 288, rightWidth: 352, leftOpen: true, rightOpen: true, theme: 'dark', hud: false, lang: 'fr', singleKeys: true, cadQuality: 'normal' }
 function loadUi(): UiPrefs {
   let ui: UiPrefs
   try {
@@ -452,6 +457,9 @@ export interface State {
   hasPrevious: boolean
   /** home screen (recent projects) shown */
   homeOpen: boolean
+  /** command palette (Ctrl+K) / batch dialog shown */
+  paletteOpen: boolean
+  batchOpen: boolean
   /** bumped when the saved projects list changes */
   projectsVersion: number
 
@@ -521,6 +529,9 @@ export interface State {
   studios: Studio[]
   photoMatch: PhotoMatch
   animation: AnimationSettings
+  /** mesh tools applied to the imported geometry, replayed at every load */
+  meshOps: MeshOp[]
+  cadQuality: CadQuality
   /** timeline panel open (not saved) */
   timelineOpen: boolean
   animTime: number
@@ -549,6 +560,7 @@ export interface State {
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined
+let toastAt = 0
 
 export const DEFAULT_EXPLODE: ExplodeSettings = { amount: 0, strength: 1, mode: 'y', level: 0 }
 export const DEFAULT_SECTION: SectionSettings = {
@@ -601,6 +613,8 @@ export const useStore = create<State>((set) => ({
   envLoading: false,
   hasPrevious: false,
   homeOpen: false,
+  paletteOpen: false,
+  batchOpen: false,
   projectsVersion: 0,
 
   envId: 'studio-light',
@@ -659,6 +673,8 @@ export const useStore = create<State>((set) => ({
   options: [],
   studios: [],
   photoMatch: DEFAULT_PHOTO_MATCH,
+  meshOps: [],
+  cadQuality: 'normal',
   animation: { duration: 8, clips: [] },
   timelineOpen: false,
   animTime: 0,
@@ -701,10 +717,11 @@ export const useStore = create<State>((set) => ({
     clearTimeout(toastTimer)
     // a message arriving right after one with a button (e.g. "Cancel" an import) keeps that button
     const cur = useStore.getState().toast
-    if (!action && cur?.action && kind === 'info') {
+    if (!action && cur?.action && kind === 'info' && Date.now() - toastAt < 2000) {
       text = `${cur.text} — ${text}`
       action = cur.action
     }
+    toastAt = Date.now()
     set({ toast: { kind, text, action } })
     toastTimer = setTimeout(() => set({ toast: null }), action ? 15000 : kind === 'error' ? 7000 : 3500)
   },
@@ -726,7 +743,7 @@ export const viewportApi: {
   overlay?: HTMLCanvasElement | null
   /** extra objects to include when framing (human scale figure) */
   frameExtras?: THREE.Object3D[]
-  frame?: (dir?: THREE.Vector3) => void
+  frame?: (dir?: THREE.Vector3, instant?: boolean) => void
   goTo?: (position: THREE.Vector3, target: THREE.Vector3, fov?: number, instant?: boolean) => void
   /** camera to restore instead of auto-framing the next loaded model (project restore) */
   pendingCamera?: { position: THREE.Vector3; target: THREE.Vector3; fov: number }
