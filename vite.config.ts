@@ -21,7 +21,8 @@ const CSP = [
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "media-src 'self' data: blob:",
-  "connect-src 'self' data: blob:",
+  // ipc: the desktop app's bridge to its shell (Tauri)
+  "connect-src 'self' data: blob: ipc: http://ipc.localhost",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

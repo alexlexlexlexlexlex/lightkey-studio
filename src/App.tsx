@@ -16,6 +16,7 @@ import Home from './components/Home'
 import { BatchDialog, CommandPalette } from './components/CommandPalette'
 import { isPersistent } from './lib/project'
 import { onMissingFiles } from './lib/model'
+import { isDesktop, watchOpenedFiles } from './lib/desktop'
 
 onMissingFiles((text) => useStore.getState().notify('info', text))
 
@@ -49,6 +50,9 @@ interface LaunchParams {
   files: { getFile: () => Promise<File> }[]
 }
 const launchQueue = (window as unknown as { launchQueue?: { setConsumer: (cb: (p: LaunchParams) => void) => void } }).launchQueue
+// desktop app: files opened by double-click / "Open with" (after the start-up scene, like the PWA)
+if (isDesktop) void bootDone.then(() => watchOpenedFiles((files) => void importFiles(files)))
+
 launchQueue?.setConsumer(async (params) => {
   if (!params.files?.length) return
   const files = await Promise.all(params.files.map((h) => h.getFile()))

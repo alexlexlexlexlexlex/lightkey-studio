@@ -276,6 +276,15 @@ the stencil technique (back faces +1, front faces −1, cap plane where ≠ 0, c
 - **Commands** (`commands.ts`) feed the palette and `lightkey.run(id)`; **batch jobs** load each model
   with the current settings, apply the material rules, frame and render, then reopen the project.
 
+## Desktop app (`src-tauri/`, `lib/desktop.ts`)
+
+Tauri 2 shows `dist/app/index.html` in the system web view. `lib.rs` keeps the files the app was
+asked to open (command line, second instance through the single-instance plugin, macOS `Opened`
+events) and serves their bytes only for those paths (`take_opened_files`, `read_opened_file`).
+`desktop.ts` detects the shell, routes `downloadBlob` to the dialog + fs plugins (the chosen path is
+the only one writable) and opens external links with the opener plugin. No service worker there.
+Installers are built by `.github/workflows/desktop.yml` (matrix Windows / macOS universal / Ubuntu).
+
 ## Installable app (PWA)
 
 `vite.config.ts` contains a small plugin that injects the manifest / icon tags into `index.html` and,

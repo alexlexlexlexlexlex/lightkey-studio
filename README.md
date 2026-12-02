@@ -102,6 +102,12 @@ Everything stays on your computer: files are never uploaded. The installed app k
 auto-save, separate from other browser sessions — use **Enregistrer** / `.lightkey` files to move a
 project between them.
 
+### Desktop app
+
+Windows, macOS and Linux installers are built from the same code with Tauri — double-click to open
+`.lightkey` / `.step` files and native "Save as" dialogs. See [docs/DESKTOP.md](docs/DESKTOP.md)
+(download, first launch of unsigned apps, building it yourself).
+
 ## Run from source
 
 Requirements: [Node.js](https://nodejs.org) 20 or newer.

@@ -4,6 +4,7 @@ import { fmtNumber, getLang, t } from '../i18n'
 import { importFiles, loadDemo } from '../lib/actions'
 import { currentProjectId, deleteProject, duplicateProject, isPersistent, listProjects, openProject, renameProject, type ProjectMeta } from '../lib/project'
 import { useDialog } from './Dialogs'
+import { isDesktop } from '../lib/desktop'
 
 const ACCEPT = '.step,.stp,.iges,.igs,.glb,.gltf,.obj,.mtl,.bin,.png,.jpg,.jpeg,.webp,.ktx2,.hdr,.exr,.lightkey,.lumiere,.lkmat'
 
@@ -245,7 +246,7 @@ function HomeScreen() {
               {storage.usage / storage.quota > 0.8 && ` — ${t('presque plein : supprimez d’anciens projets ou enregistrez-les en .lightkey')}`}
             </span>
           )}
-          {storage && !storage.persisted && <span>{t('Le navigateur peut effacer ces projets s’il manque de place : gardez vos projets importants en .lightkey.')}</span>}
+          {storage && !storage.persisted && !isDesktop && <span>{t('Le navigateur peut effacer ces projets s’il manque de place : gardez vos projets importants en .lightkey.')}</span>}
           <span className="ml-auto">v{__APP_VERSION__}</span>
         </footer>
       </div>

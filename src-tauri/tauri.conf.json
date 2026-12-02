@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Lightkey Studio",
+  "version": "../package.json",
+  "identifier": "io.github.alexlexlexlexlexlex.lightkeystudio",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5173/app/",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Lightkey Studio",
+        "url": "app/index.html",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "center": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "GraphicsAndDesign",
+    "shortDescription": "Product visualization: STEP import, materials, renders, exploded views",
+    "longDescription": "Free, open-source product visualization: import STEP, IGES, glTF or OBJ, apply PBR materials, light, explode, cut, annotate and export images, videos, PDF boards and web viewers.",
+    "copyright": "MIT License",
+    "license": "MIT",
+    "homepage": "https://alexlexlexlexlexlex.github.io/lightkey-studio/",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "fileAssociations": [
+      { "ext": ["lightkey"], "name": "Lightkey Studio project", "description": "Lightkey Studio project", "role": "Editor", "mimeType": "application/x-lightkey" },
+      { "ext": ["step", "stp"], "name": "STEP model", "description": "STEP CAD model", "role": "Viewer", "mimeType": "model/step" },
+      { "ext": ["iges", "igs"], "name": "IGES model", "description": "IGES CAD model", "role": "Viewer", "mimeType": "model/iges" },
+      { "ext": ["glb"], "name": "glTF binary model", "description": "glTF binary model", "role": "Viewer", "mimeType": "model/gltf-binary" },
+      { "ext": ["lkmat"], "name": "Lightkey material library", "description": "Lightkey Studio material library", "role": "Editor", "mimeType": "application/x-lightkey-materials" }
+    ],
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" }
+    }
+  }
+}

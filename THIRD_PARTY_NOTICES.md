@@ -21,6 +21,7 @@ It depends on the following open-source components, which keep their own license
 | [Open Image Denoise weights](https://github.com/RenderKit/oidn-weights) (Intel) | Apache-2.0 | `public/oidn/rt_hdr.tza`, licence in `public/oidn/LICENSE.txt` |
 | [ag-psd](https://github.com/Agamnentzar/ag-psd) | MIT | Layered Photoshop (.psd) export (loaded on demand) |
 | [DejaVu fonts](https://dejavu-fonts.github.io) (dejavu-fonts-ttf) | Bitstream Vera / Arev licence (free) | DejaVu Sans embedded in PDF boards that contain text outside Western European characters; copied to `public/fonts/` with its licence |
+| [Tauri](https://tauri.app) and its dialog / fs / opener / single-instance plugins | MIT or Apache-2.0 | Desktop app shell (`src-tauri/`), not used by the web app |
 | [xatlas-web](https://www.npmjs.com/package/xatlas-web) | MIT | UV unwrapping (mesh tools, in a worker) |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) (in three.js) | MIT | Mesh simplification (mesh tools) |
 

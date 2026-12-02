@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.17.0] - 2026-12-02
+
+### Added
+- Desktop app for Windows, macOS (Intel and Apple Silicon) and Linux, built with Tauri: installers
+  (.exe / .msi, .dmg, .AppImage / .deb / .rpm) produced by GitHub Actions, double-click to open
+  .lightkey / .step / .iges / .glb / .lkmat files (a second file opens in the running window), the
+  system's "Save as" dialog for every export, external links in the system browser — docs/DESKTOP.md.
+- Roadmap: the criteria for version 1.0.
+
 ## [0.16.0] - 2026-12-02
 
 Batch G: geometry and automation.

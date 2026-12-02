@@ -10,6 +10,7 @@ import { drawOverlay, visibleBox } from './overlay'
 import { flowClock } from './flows'
 import { t } from '../i18n'
 import { getAsset } from './assets'
+import { isDesktop, saveWithDialog } from './desktop'
 
 export interface Rect {
   x: number
@@ -145,6 +146,14 @@ function fileBase() {
 }
 
 export function downloadBlob(blob: Blob, filename: string) {
+  // desktop app: the system's "Save as" dialog
+  if (isDesktop) {
+    void saveWithDialog(blob, filename).catch((err) => {
+      console.error(err)
+      useStore.getState().notify('error', t('Enregistrement impossible : {e}', { e: err instanceof Error ? err.message : String(err) }))
+    })
+    return
+  }
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = filename

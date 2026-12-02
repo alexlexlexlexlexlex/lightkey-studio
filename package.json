@@ -1,7 +1,7 @@
 {
   "name": "lightkey-studio",
   "private": true,
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "Free, open-source product visualization in the browser: STEP/glTF/OBJ import, PBR materials, exploded views, cross-sections, annotations, video and PDF export.",
   "license": "MIT",
   "repository": {
@@ -43,6 +43,10 @@
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-fs": "^2.8.0",
+    "@tauri-apps/plugin-opener": "^2.7.3",
     "ag-psd": "^34.2.3",
     "fflate": "^0.8.3",
     "jspdf": "^4.2.1",
@@ -58,6 +62,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2.13.0",
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

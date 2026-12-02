@@ -144,7 +144,26 @@ The biggest visual gain for product shots.
   simplification to lighten heavy models.
 - ⬜ Rounded-edge shader for sharp CAD edges, instancing of repeated parts, progressive loading,
   batch jobs over variants × studios per model.
-- ⬜ Optional **native desktop build** (Tauri) with OS-level dialogs (on hold).
+- ✅ **Desktop app** (Tauri) for Windows, macOS and Linux: installers, file associations, native save
+  dialogs (v0.17, see docs/DESKTOP.md). ⬜ Code signing and automatic updates.
+
+## Road to v1.0
+
+Version numbers follow [semantic versioning](https://semver.org): while the major number is 0, the
+project file format and features may still change between versions. 1.0 means a promise of
+stability. It will be tagged when:
+
+- ⬜ **The `.lightkey` format is frozen**: every file saved since 0.x opens in 1.x, checked by tests
+  on a collection of real project files.
+- ⬜ **Automated tests run on every change**: unit tests (validation, mesh operations, project
+  save / load, rules) and end-to-end tests (import STEP → material → render → every export) in CI.
+- ⬜ **Real CAD files are validated**: a set of real assemblies (from a few parts to several thousand)
+  opens, renders and exports correctly, within a stated performance budget.
+- ⬜ **Every supported platform is checked**: Chrome, Edge, Firefox ✅, Safari, and the desktop apps
+  on Windows, macOS and Linux.
+- ⬜ **No known data-loss or crash bug is open**, and the external audit's second pass is done.
+- ⬜ **Desktop apps are signed** (or the unsigned first launch is clearly documented ✅) and the
+  documentation (French and English guides, scripting, formats) is complete.
 
 ## Batch H — v1.x · Collaboration & AI
 

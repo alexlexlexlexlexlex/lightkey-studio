@@ -81,6 +81,12 @@ Tout reste sur votre ordinateur : aucun fichier n'est envoyé en ligne. L'applic
 propre sauvegarde automatique, distincte des autres sessions du navigateur : passez par
 **Enregistrer** / les fichiers `.lightkey` pour transférer un projet.
 
+### Application de bureau
+
+Des installateurs Windows, macOS et Linux sont construits à partir du même code avec Tauri :
+double-clic sur les fichiers `.lightkey` / `.step` et boîtes « Enregistrer sous » du système. Voir
+[docs/DESKTOP.md](docs/DESKTOP.md) (téléchargement, premier lancement d'une app non signée, compilation).
+
 ## Lancer depuis le code source
 
 Prérequis : [Node.js](https://nodejs.org) 20 ou plus récent.

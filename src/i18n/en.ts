@@ -1076,4 +1076,5 @@ export const EN: Record<string, string> = {
   "Séparation en pièces": "Split into parts",
   "Dépliage UV": "UV unwrap",
   "Palette de commandes (tout rechercher)": "Command palette (search everything)",
+  "Enregistrement impossible : {e}": "Could not save: {e}",
 }
