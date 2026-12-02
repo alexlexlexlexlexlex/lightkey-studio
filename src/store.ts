@@ -7,7 +7,7 @@ import { detectLang, setLangValue, type Lang } from './i18n'
 
 export type EnvId = 'studio-light' | 'studio-dark' | 'studio-soft' | 'studio-packshot' | 'studio-packshot-dark' | 'studio-jewel' | 'window' | 'outdoor' | 'custom'
 export type ToneMap = 'aces' | 'agx' | 'neutral'
-export type RightTab = 'scene' | 'tech' | 'annotate' | 'camera' | 'light' | 'export'
+export type RightTab = 'scene' | 'material' | 'tech' | 'annotate' | 'camera' | 'light' | 'export'
 export type ExplodeMode = 'y' | 'radial' | 'x' | 'z'
 export type SectionAxis = 'x' | 'y' | 'z'
 export type SectionFill = 'part' | 'hatch' | 'solid'
@@ -381,9 +381,11 @@ export interface UiPrefs {
   theme: 'dark' | 'light'
   hud: boolean
   lang: Lang
+  /** shortcuts made of a single character key (letters, digits, ?) */
+  singleKeys: boolean
 }
 const UI_KEY = 'lightkey-ui'
-export const DEFAULT_UI: UiPrefs = { leftWidth: 288, rightWidth: 352, leftOpen: true, rightOpen: true, theme: 'dark', hud: false, lang: 'fr' }
+export const DEFAULT_UI: UiPrefs = { leftWidth: 288, rightWidth: 352, leftOpen: true, rightOpen: true, theme: 'dark', hud: false, lang: 'fr', singleKeys: true }
 function loadUi(): UiPrefs {
   let ui: UiPrefs
   try {
@@ -437,7 +439,13 @@ export interface State {
   matVersion: number
   loading: boolean
   rightTab: RightTab
-  toast: { kind: 'info' | 'error'; text: string } | null
+  toast: { kind: 'info' | 'error'; text: string; action?: { label: string; run: () => void } } | null
+  /** confirmation asked to the user (see askConfirm) */
+  confirm: { title: string; text: string; ok: string; cancel?: string; danger?: boolean; resolve: (ok: boolean) => void } | null
+  /** the WebGL context is lost (sleep, driver reset): the viewport waits for it to come back */
+  gpuLost: boolean
+  /** an environment (HDRI) is downloading */
+  envLoading: boolean
 
   envId: EnvId
   customHdr: THREE.Texture | null
@@ -529,7 +537,7 @@ export interface State {
   select: (ids: string[], primary?: string | null) => void
   setModel: (model: THREE.Object3D, name: string, parts: Part[]) => void
   bump: () => void
-  notify: (kind: 'info' | 'error', text: string) => void
+  notify: (kind: 'info' | 'error', text: string, action?: { label: string; run: () => void }) => void
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined
@@ -579,6 +587,9 @@ export const useStore = create<State>((set) => ({
   loading: false,
   rightTab: 'scene',
   toast: null,
+  confirm: null,
+  gpuLost: false,
+  envLoading: false,
 
   envId: 'studio-light',
   customHdr: null,
@@ -674,10 +685,10 @@ export const useStore = create<State>((set) => ({
     set({ model, modelName, parts, triangles: Math.round(triangles), selectedId: null, selection: [], isolated: null, hoveredId: null })
   },
   bump: () => set((s) => ({ matVersion: s.matVersion + 1 })),
-  notify: (kind, text) => {
+  notify: (kind, text, action) => {
     clearTimeout(toastTimer)
-    set({ toast: { kind, text } })
-    toastTimer = setTimeout(() => set({ toast: null }), kind === 'error' ? 6000 : 3000)
+    set({ toast: { kind, text, action } })
+    toastTimer = setTimeout(() => set({ toast: null }), action ? 15000 : kind === 'error' ? 7000 : 3500)
   },
 }))
 
@@ -706,3 +717,20 @@ export const viewportApi: {
 /** 35 mm full-frame equivalent: vertical FOV for a 24 mm sensor height */
 export const focalToFov = (mm: number) => THREE.MathUtils.radToDeg(2 * Math.atan(12 / mm))
 export const fovToFocal = (fov: number) => 12 / Math.tan(THREE.MathUtils.degToRad(fov) / 2)
+
+/** Asks the user to confirm (accessible modal dialog); resolves to true when confirmed. */
+export function askConfirm(o: { title: string; text: string; ok: string; cancel?: string; danger?: boolean }): Promise<boolean> {
+  return new Promise((resolve) => {
+    const prev = useStore.getState().confirm
+    prev?.resolve(false)
+    useStore.getState().set({
+      confirm: {
+        ...o,
+        resolve: (ok) => {
+          useStore.getState().set({ confirm: null })
+          resolve(ok)
+        },
+      },
+    })
+  })
+}

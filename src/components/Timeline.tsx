@@ -235,7 +235,7 @@ function ClipEditor({ clip: c }: { clip: AnimClip }) {
       {c.kind !== 'studio' && (
         <label className="flex items-center justify-between gap-2 text-[11px] text-zinc-400">
           {t('Courbe')}
-          <select value={c.ease} onChange={(e) => up({ ease: e.target.value as Ease })} className="rounded border border-zinc-700 bg-zinc-800 px-1 py-0.5 text-[11px] text-zinc-100">
+          <select aria-label={t('Courbe')} value={c.ease} onChange={(e) => up({ ease: e.target.value as Ease })} className="rounded border border-zinc-700 bg-zinc-800 px-1 py-0.5 text-[11px] text-zinc-100">
             {EASES.map((x) => (
               <option key={x.id} value={x.id}>
                 {t(x.label)}
@@ -274,7 +274,7 @@ function ClipEditor({ clip: c }: { clip: AnimClip }) {
         <>
           <label className="flex items-center justify-between gap-2 text-[11px] text-zinc-400">
             {t('Axe')}
-            <select value={c.axis} onChange={(e) => up({ axis: e.target.value as 'x' | 'y' | 'z' })} className="rounded border border-zinc-700 bg-zinc-800 px-1 py-0.5 text-[11px] text-zinc-100">
+            <select aria-label={t('Axe')} value={c.axis} onChange={(e) => up({ axis: e.target.value as 'x' | 'y' | 'z' })} className="rounded border border-zinc-700 bg-zinc-800 px-1 py-0.5 text-[11px] text-zinc-100">
               <option value="x">X</option>
               <option value="y">Y</option>
               <option value="z">Z</option>
@@ -297,7 +297,7 @@ function ClipEditor({ clip: c }: { clip: AnimClip }) {
         </div>
       )}
       {c.kind === 'view' && (
-        <select value={c.viewId} onChange={(e) => up({ viewId: e.target.value })} className="w-full rounded border border-zinc-700 bg-zinc-800 px-1 py-1 text-[11px] text-zinc-100">
+        <select aria-label={t('Vue')} value={c.viewId} onChange={(e) => up({ viewId: e.target.value })} className="w-full rounded border border-zinc-700 bg-zinc-800 px-1 py-1 text-[11px] text-zinc-100">
           {views.map((v) => (
             <option key={v.id} value={v.id}>
               {v.name}
@@ -311,7 +311,7 @@ function ClipEditor({ clip: c }: { clip: AnimClip }) {
         </select>
       )}
       {c.kind === 'studio' && (
-        <select value={c.studioId} onChange={(e) => up({ studioId: e.target.value })} className="w-full rounded border border-zinc-700 bg-zinc-800 px-1 py-1 text-[11px] text-zinc-100">
+        <select aria-label={t('Studio')} value={c.studioId} onChange={(e) => up({ studioId: e.target.value })} className="w-full rounded border border-zinc-700 bg-zinc-800 px-1 py-1 text-[11px] text-zinc-100">
           {studios.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}

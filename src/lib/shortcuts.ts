@@ -38,7 +38,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Ctrl+Maj+E', label: "Exporter l'image", group: 'Général' },
   { keys: '?', label: 'Afficher cette aide', group: 'Général' },
   { keys: 'T · N', label: 'Masquer / afficher la bibliothèque · le panneau de droite', group: 'Général' },
-  { keys: 'F3', label: 'Compteur de performances', group: 'Général' },
+  { keys: 'Maj+P', label: 'Compteur de performances', group: 'Général' },
   { keys: 'Clic', label: 'Sélectionner une pièce', group: 'Sélection' },
   { keys: 'Ctrl+clic · Maj+clic', label: 'Ajouter / retirer de la sélection', group: 'Sélection' },
   { keys: 'Double-clic', label: "Remonter à l'assemblage parent", group: 'Sélection' },
@@ -59,7 +59,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'E', label: 'Tourner', group: 'Outils' },
   { keys: 'L', label: 'Repère local / global du manipulateur', group: 'Outils' },
   { keys: 'S', label: 'Magnétisme (pas en mm / en degrés)', group: 'Outils' },
-  { keys: 'Ctrl+D', label: 'Dupliquer', group: 'Outils' },
+  { keys: 'Ctrl+D · Maj+D', label: 'Dupliquer la sélection', group: 'Outils' },
   { keys: 'Suppr', label: 'Supprimer les copies sélectionnées', group: 'Outils' },
   { keys: 'Clic droit', label: 'Menu contextuel (isoler, réseau, matériau…)', group: 'Outils' },
   { keys: 'Ctrl+Maj+C', label: 'Copier le matériau', group: 'Matériaux' },
@@ -76,11 +76,20 @@ const VIEWS: Record<string, [number, number, number]> = {
 }
 const view = (k: keyof typeof VIEWS) => viewportApi.frame?.(new THREE.Vector3(...VIEWS[k]))
 
+export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+/** Key names as printed on the user's keyboard (⌘ ⇧ ⌥ on a Mac). */
+export function keyLabel(keys: string) {
+  if (!isMac) return keys
+  return keys.replace(/Ctrl\+/g, '⌘').replace(/(Maj|Shift)\+/g, '⇧').replace(/Alt\+/g, '⌥')
+}
+
 export function handleShortcut(e: KeyboardEvent): boolean {
-  const el = e.target as HTMLElement
+  const el = e.target instanceof HTMLElement ? e.target : document.body
   if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable) return false
   const st = useStore.getState()
-  if (st.exporting) return false
+  if (st.exporting || st.confirm) return false
+  // a focused button or link keeps Space and Enter (keyboard users)
+  const onControl = el.tagName === 'BUTTON' || el.tagName === 'A' || el.getAttribute('role') === 'button' || el.getAttribute('role') === 'tab'
   const ctrl = e.ctrlKey || e.metaKey
   const k = e.key.toLowerCase()
   const digit = /^(Digit|Numpad)(\d)$/.exec(e.code)?.[2]
@@ -90,7 +99,8 @@ export function handleShortcut(e: KeyboardEvent): boolean {
   if (ctrl && !e.shiftKey && k === 's') return void saveProjectFile(), true
   if (ctrl && !e.shiftKey && k === 'o') return openProjectFileDialog(), true
   if (ctrl && e.shiftKey && k === 'e') return void captureImage(), true
-  if (ctrl && !e.shiftKey && k === 'd') return duplicateSelection(), true
+  // Ctrl+D only when something is selected: otherwise the browser keeps its own shortcut
+  if (ctrl && !e.shiftKey && k === 'd') return st.selection.length ? (duplicateSelection(), true) : false
   if (ctrl && !e.shiftKey && k === 'a') return selectAll(), true
   if (ctrl && e.shiftKey && k === 'c') return copyMaterial(), true
   if (ctrl && e.shiftKey && k === 'v') return pasteMaterial(), true
@@ -103,13 +113,14 @@ export function handleShortcut(e: KeyboardEvent): boolean {
     else st.select([])
     return true
   }
+  if (e.key === 'Delete' || e.key === 'Backspace') return deleteSelection(), true
+  // single-key shortcuts (letters, digits, symbols) can be turned off (WCAG 2.1.4)
+  if (st.ui.singleKeys === false) return false
   if (e.key === '?') return st.set({ showShortcuts: !st.showShortcuts }), true
-  if (e.key === ' ' && st.timelineOpen) {
+  if (e.key === ' ' && st.timelineOpen && !onControl) {
     void import('./animation').then((m) => (useStore.getState().animPlaying ? m.stopPlayback() : m.play()))
     return true
   }
-  if (e.key === 'F3') return st.setUi({ hud: !st.ui.hud }), true
-  if (e.key === 'Delete' || e.key === 'Backspace') return deleteSelection(), true
   if (digit && !e.altKey) {
     if (digit === '0') view('threeQuarter')
     else if (digit === '1') view(e.shiftKey ? 'back' : 'front')
@@ -120,6 +131,8 @@ export function handleShortcut(e: KeyboardEvent): boolean {
   }
   if (e.altKey && k === 'h') return showAll(), true
   if (e.altKey) return false
+  if (e.shiftKey && k === 'p') return st.setUi({ hud: !st.ui.hud }), true
+  if (e.shiftKey && k === 'd') return st.selection.length ? (duplicateSelection(), true) : false
   switch (k) {
     case 'h':
       return e.shiftKey ? toggleIsolate() : hideSelection(), true

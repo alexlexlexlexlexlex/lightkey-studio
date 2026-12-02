@@ -1,4 +1,3 @@
-import { EN } from './i18n/en'
 
 /**
  * Minimal gettext-style translation. French is the source language: the French text is the key,
@@ -16,7 +15,12 @@ export const LANGS: { id: Lang; label: string }[] = [
   { id: 'en', label: 'English' },
 ]
 
-const DICTS: Record<Lang, Record<string, string> | null> = { fr: null, en: EN }
+const DICTS: Record<Lang, Record<string, string> | null> = { fr: null, en: null }
+
+/** Loads a language's dictionary (separate file, downloaded only when that language is used). */
+export async function ensureLang(l: Lang) {
+  if (l === 'en' && !DICTS.en) DICTS.en = (await import('./i18n/en')).EN
+}
 
 let current: Lang = 'fr'
 export const getLang = () => current

@@ -38,7 +38,10 @@ Mediabunny is used unmodified as an npm dependency. Its source code is available
 
 ## Runtime assets
 
-- The "outdoor" environment loads `rooitou_park_1k.hdr` (Poly Haven, CC0) through the
-  [pmndrs/drei-assets](https://github.com/pmndrs/drei-assets) CDN.
-- Draco-compressed glTF files are decoded with Google's Draco decoder loaded from `gstatic.com`.
-- Exported stand-alone viewers load three.js r187 from the jsDelivr CDN.
+- The "outdoor" environment is `public/hdri/rooitou_park_1k.hdr` (Poly Haven, CC0, from
+  [pmndrs/drei-assets](https://github.com/pmndrs/drei-assets)), served with the app.
+- Draco-compressed glTF files are decoded with the Draco decoder shipped with three.js
+  (Apache-2.0), bundled with the app.
+- Exported stand-alone viewers embed their own build of three.js r187 (MIT) and the viewer code;
+  they load nothing from the network.
+- The application loads no code or data from third-party servers.

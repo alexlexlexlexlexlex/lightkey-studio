@@ -8,6 +8,7 @@ import { realMaterials } from './display'
 import { nodeLabel } from './selection'
 import { assetDataUrl, getAsset, referencedAssets, registerAsset } from './assets'
 import { downloadBlob, fileBase } from './render'
+import { cleanLibrary } from './validate'
 
 /* ---------------- project material library ---------------- */
 
@@ -77,12 +78,30 @@ export function libSwatch(m: MaterialJSON) {
 
 /** `*` and `?` wildcards; without wildcards the pattern only has to appear in the name. Case-insensitive. */
 export function matchPattern(pattern: string, name: string) {
-  const p = pattern.trim().toLowerCase()
+  // iterative glob matching, no regular expression: the cost stays proportional to name × pattern
+  // whatever the number of `*`, so a pattern received in a file cannot freeze the app
+  const p = pattern.trim().toLowerCase().replace(/\*+/g, '*').slice(0, 200)
   if (!p) return false
   const n = name.toLowerCase()
   if (!/[*?]/.test(p)) return n.includes(p)
-  const re = new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$')
-  return re.test(n)
+  let i = 0 // in the name
+  let j = 0 // in the pattern
+  let star = -1
+  let mark = 0
+  while (i < n.length) {
+    if (j < p.length && (p[j] === '?' || p[j] === n[i])) {
+      i++
+      j++
+    } else if (j < p.length && p[j] === '*') {
+      star = j++
+      mark = i
+    } else if (star >= 0) {
+      j = star + 1
+      i = ++mark
+    } else return false
+  }
+  while (j < p.length && p[j] === '*') j++
+  return j === p.length
 }
 
 /** Names a rule is tested against: the part and every group above it. */
@@ -166,15 +185,27 @@ function dataUrlToBlob(d: string) {
 export async function importLibrary(f: File) {
   const st = useStore.getState()
   try {
-    const json = JSON.parse(await f.text()) as LibraryFile
-    if (json.app !== 'lightkey-studio' || json.kind !== 'materials') throw new Error(t("ce n'est pas une bibliothèque Lightkey Studio"))
-    for (const a of json.assets ?? []) {
-      registerAsset(a.id, a.name, a.type, dataUrlToBlob(a.data))
+    if (f.size > 200e6) throw new Error(t('fichier trop volumineux'))
+    let json: LibraryFile
+    try {
+      json = JSON.parse(await f.text()) as LibraryFile
+    } catch {
+      throw new Error(t('contenu illisible (JSON attendu)'))
     }
+    if (!json || json.app !== 'lightkey-studio' || json.kind !== 'materials') throw new Error(t("ce n'est pas une bibliothèque Lightkey Studio"))
+    for (const a of Array.isArray(json.assets) ? json.assets : []) {
+      if (!a || typeof a.id !== 'string' || typeof a.data !== 'string' || !/^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(a.data)) continue
+      try {
+        registerAsset(a.id, String(a.name ?? a.id).slice(0, 200), a.data.slice(5, a.data.indexOf(';')), dataUrlToBlob(a.data))
+      } catch {
+        /* skip a broken image */
+      }
+    }
+    const clean = cleanLibrary(json.materials, json.rules)
     const have = new Set(st.matLib.map((x) => x.id))
     const haveRules = new Set(st.matRules.map((x) => x.id))
-    const materials = (json.materials ?? []).filter((x) => !have.has(x.id))
-    const rules = (json.rules ?? []).filter((x) => !haveRules.has(x.id))
+    const materials = clean.materials.filter((x) => x.id && !have.has(x.id))
+    const rules = clean.rules.filter((x) => x.id && !haveRules.has(x.id))
     useStore.getState().set({ matLib: [...st.matLib, ...materials], matRules: [...st.matRules, ...rules] })
     st.notify('info', t('{n} matériau(x) et {r} règle(s) importés.', { n: materials.length, r: rules.length }))
   } catch (err) {

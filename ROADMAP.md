@@ -120,6 +120,17 @@ The biggest visual gain for product shots.
 - ⬜ Automatic light estimation from the photo, ground planes other than the floor (tables, walls),
   occluders (photo objects in front of the product), in-app retouching brushes.
 
+## Quality pass — v0.14 · Robustness, security, offline, accessibility
+
+- ✅ Validated imports, crash screen with session reset, WebGL context-loss recovery.
+- ✅ Confirmation and undo before a scene is replaced.
+- ✅ Self-contained exported viewer (no CDN, escaped data, CSP), no third-party requests.
+- ✅ Working offline install (generated precache list, CI check).
+- ✅ Ground shadow, framing, exploded framing, video size, callout wrapping fixed.
+- ✅ Tablet layout, phone notice, accessibility basics (roles, labels, keyboard, live messages).
+- ⬜ Full phone layout (bottom sheets), Unicode font in PDF boards, recent-projects list and a
+  start screen, Safari / Firefox and touch-gesture testing, screen-reader pass on every panel.
+
 ## Batch G — v1.0 · Geometry & automation
 
 - **Mesh tools**: simplification (LOD), normal smoothing / flip, close holes, split objects, UV unwrap.

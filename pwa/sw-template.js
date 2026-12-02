@@ -1,19 +1,25 @@
 /* Lightkey Studio service worker — generated at build time from pwa/sw-template.js.
  * - precaches the app shell, the STEP converter (OpenCascade wasm) and icons, so the app works offline
  * - navigations are network-first (updates arrive as soon as you are online), with an offline fallback
- * - a few CDN assets (outdoor HDRI, Draco decoder) are cached the first time they are used
+ * - other same-origin files (outdoor HDRI, AI denoiser weights, landing images) are cached the first
+ *   time they are used; the app loads nothing from other sites
  */
 const VERSION = '__VERSION__'
 const PRECACHE = __PRECACHE__
 const APP_CACHE = `lightkey-app-${VERSION}`
-const RUNTIME_CACHE = 'lightkey-runtime'
-const CDN_HOSTS = ['raw.githack.com', 'www.gstatic.com', 'cdn.jsdelivr.net']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(APP_CACHE)
-      .then((cache) => cache.addAll(PRECACHE.map((p) => new URL(p, self.registration.scope).href)))
+      // file by file: one unreachable file must not prevent the whole offline install
+      .then((cache) =>
+        Promise.all(
+          PRECACHE.map((p) =>
+            cache.add(new URL(p, self.registration.scope).href).catch((err) => console.warn('[sw] not cached', p, err)),
+          ),
+        ),
+      )
       .then(() => self.skipWaiting()),
   )
 })
@@ -24,7 +30,11 @@ self.addEventListener('activate', (event) => {
       .keys()
       // also drops caches left by the app's former name
       .then((keys) =>
-        Promise.all(keys.filter((k) => (k.startsWith('lightkey-app-') && k !== APP_CACHE) || k.startsWith('lumiere-')).map((k) => caches.delete(k))),
+        Promise.all(
+          keys
+            .filter((k) => (k.startsWith('lightkey-app-') && k !== APP_CACHE) || k.startsWith('lumiere-') || k === 'lightkey-runtime')
+            .map((k) => caches.delete(k)),
+        ),
       )
       .then(() => self.clients.claim()),
   )
@@ -48,17 +58,16 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  const sameOrigin = url.origin === self.location.origin
-  if (!sameOrigin && !CDN_HOSTS.includes(url.hostname)) return
+  if (url.origin !== self.location.origin) return
 
   event.respondWith(
     caches.match(req).then(
       (hit) =>
         hit ||
         fetch(req).then((res) => {
-          if (res.ok && (res.type === 'basic' || res.type === 'cors')) {
+          if (res.ok && res.type === 'basic') {
             const copy = res.clone()
-            caches.open(sameOrigin ? APP_CACHE : RUNTIME_CACHE).then((c) => c.put(req, copy))
+            caches.open(APP_CACHE).then((c) => c.put(req, copy))
           }
           return res
         }),

@@ -234,6 +234,29 @@ exploded view. Callouts facing away from the camera or removed by the section ar
   hidden in the main view but restored inside the mirror pass (`reflectionHooks`), the product with
   ground layers hidden (raster or final engine) — and written with ag-psd, with a flattened composite.
 
+## Robustness and security (`validate.ts`, `components/Dialogs.tsx`)
+
+- **Validation**: `cleanSettings` checks every value read from a file (project, library, auto-save,
+  studio look) against the store's initial state: same type, finite numbers, `#rrggbb` colours,
+  known enum values (`ENUMS`), length-limited text; list items are checked against templates
+  (`ITEMS`), optional and nullable fields have their own templates. Materials (`cleanMaterial`),
+  per-node data and duplicates (`cleanDoc`) and cameras are checked the same way.
+- **Replacing the scene**: imports first load and validate the file (`validateGeometry` drops meshes
+  with no or non-finite vertices), then `confirmReplace` asks when `hasUnsavedWork` and returns a
+  `snapshotScene` that the message's "Cancel" button restores.
+- **Crashes**: `RootErrorBoundary` shows "Reload / Reset the session" and stops the auto-save;
+  `ViewportErrorBoundary` + `gpuLost` handle WebGL context loss (the canvas is remounted if the
+  context does not come back).
+- **Network**: model loaders map every URI to the dropped files (`setURLModifier`), anything else
+  becomes `data:,`; the Draco decoder and the outdoor HDRI are served with the app.
+
+## Exported web viewer (`src/viewer/runtime.ts`)
+
+Built separately (`vite.viewer.config.ts` → `public/viewer/runtime.js`, three.js included) and
+inlined by `exportViewer` into the .html with three data blocks: `#data` (JSON with `<`, `>`, `&`
+escaped), `#glb` and optionally `#hdr` (base64). A CSP meta forbids network access. Section caps use
+the stencil technique (back faces +1, front faces −1, cap plane where ≠ 0, cleared per part).
+
 ## Installable app (PWA)
 
 `vite.config.ts` contains a small plugin that injects the manifest / icon tags into `index.html` and,

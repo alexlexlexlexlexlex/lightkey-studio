@@ -4,6 +4,74 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.14.0] - 2026-12-02
+
+Robustness, security, offline and accessibility release (fixes from an external audit).
+
+### Security
+- Exported web viewers can no longer run code hidden in a text (callout, variant, view, option
+  name): the data is written as escaped JSON and never executed. Colours are validated.
+- Exported viewers are fully self-contained: three.js is bundled in the file (no CDN), the outdoor
+  HDRI is embedded, and a Content-Security-Policy forbids any network access.
+- Opening a glTF / OBJ never contacts another site: only the files you drop (and data: URIs) are
+  loaded; missing or external companion files are reported.
+- Every imported file is validated (.lightkey projects, .lkmat libraries, the auto-save): unknown
+  keys are dropped, types / colours / enums / numbers are checked against the app's defaults, sizes
+  are limited (decompressed projects ≤ 2 GB).
+- Material-rule patterns are matched without regular expressions (no freeze on crafted patterns).
+- The outdoor HDRI and the Draco decoder are served with the app (no third-party servers).
+
+### Fixed
+- Importing a model, opening a project or loading the demo no longer replaces unsaved work
+  silently: a confirmation is asked, and the previous scene can be restored from the message.
+- An invalid file never replaces the scene (meshes with invalid coordinates are removed; a file
+  with no usable geometry is refused with a clear message).
+- A malformed file can no longer crash the interface; if the interface ever crashes, an error
+  screen offers "Reload" and "Reset the session", and the broken state is not saved.
+- Losing the WebGL context (sleep, graphics switch, driver reset) no longer blanks the app: the
+  view waits, recovers, or offers "Restart the display".
+- Offline mode: the service worker's file list is generated from the build output (it listed
+  deleted files, so installation failed); CI checks every precached file.
+- The ground shadow was invisible (empty contact shadow): it shows again in the view, in final
+  renders on an environment or photo background, and in the shadow pass of the compositing zip.
+- "Frame" (F), preset views and the ortho lens fit the export frame, not only the window.
+- Exploded views stay in the frame: in the app, in the exported viewer and in turntable videos.
+- The view redraws after the outdoor HDRI loads (with a loading indicator) and after the side
+  panels are shown / hidden.
+- The line style gives back the previous background when you leave it.
+- The demo button resets the camera, environment and settings, with a confirmation and a message.
+- The parts / triangles counter follows copies and removals.
+- Long callouts wrap (3 lines max, "…") on a soft background, in the view and in exports; the
+  PDF board cuts texts with "…" and prints symbols outside Latin-1 (→, ≤, Greek…) readably.
+- Video "1080p" is 1920 × 1080: with the "View" framing, videos use 16:9.
+- Compositing passes: the beauty pass has no callouts; materials are listed with their displayed
+  name and colour.
+- GLB export: identical finishes share one material, named as in the app.
+- STEP import: no superfluous "Group" level in the tree; the converter is kept between imports
+  (faster), with a Cancel button and a 15-minute timeout.
+- Clear messages instead of raw technical errors; "Unsupported format" lists STEP / IGES; dropping
+  an image explains where images are used; empty tree searches say so.
+- The demo model, its parts and the browser tab title follow the interface language.
+
+### Changed
+- New "Material" tab in the right panel (material editor and labels); the "Scene" tab links to it.
+- The right panel's tabs are on two rows (readable labels).
+- Tablets and small windows: the side panels float over the 3D view; first start below 1280 px
+  opens with more room for the view; phones get a clear notice and larger touch targets.
+- Accessibility: tree with roles and per-part labels (F2 renames), labelled sliders, lists and
+  colour pickers, keyboard-reachable material swatches, ARIA tabs and toggles, announced messages,
+  modal dialogs with focus trap and Esc; single-key shortcuts can be turned off (Help → ?).
+- Shortcuts: Ctrl+D duplicates only when something is selected (otherwise the browser keeps it),
+  Shift+D also duplicates, the performance meter moved from F3 to Shift+P, Space no longer starts
+  the timeline when a button has the focus, shortcuts show ⌘ ⇧ ⌥ on a Mac.
+- The app shows its version and licences (Help → About), the status bar says when a demo session
+  is not saved, auto-save errors (full storage) are reported and the browser is asked to keep the
+  saved session (persistent storage).
+- The auto-save database is renamed (former auto-saves are moved automatically).
+- Faster start: the English dictionary, the PDF, GLB / viewer and 360° exporters load on demand.
+- App page: English metadata and Open Graph tags; manifest: English description, opens .lkmat,
+  .hdr and .exr files.
+
 ## [0.13.0] - 2026-12-01
 
 ### Added

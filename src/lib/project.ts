@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { useStore, viewportApi } from '../store'
-import { setModelObject } from './actions'
-import { createDemoModel, ext, loadHdrFile, loadModelFiles } from './model'
+import { confirmReplace, replacedNotice, setModelObject } from './actions'
+import { createDemoModel, ext, loadHdrFile, loadModelFiles, localizeNames, validateGeometry } from './model'
 import { applyMaterialState, contentOf, materialState, stableNodes } from './nodes'
 import { applyDoc, captureDoc, currentSettings, SETTINGS_KEYS, type DocJSON, type DupJSON, type NodeJSON, type Settings } from './doc'
 import { downloadBlob } from './render'
@@ -10,6 +10,7 @@ import { t } from '../i18n'
 import { extFor, getAsset, listAssets, onAssetsChange, referencedAssets, registerAsset } from './assets'
 import { applyRules } from './library'
 import type { Anchor } from '../store'
+import { cleanCamera, cleanDoc, cleanSettings } from './validate'
 
 /* ---------------- Sources (what is needed to rebuild the scene) ---------------- */
 
@@ -73,7 +74,28 @@ export function serializeProject(): ProjectJSON {
 }
 
 /** Rebuilds a scene from a project description and its source files. */
-async function applyProject(json: ProjectJSON, files: File[], hdr: File | null) {
+/** Checks a project read from a file or the auto-save: unknown or malformed values are dropped. */
+function cleanProject(raw: ProjectJSON): ProjectJSON {
+  const doc = cleanDoc(raw.nodes, raw.dups)
+  const model = raw.model && raw.model.kind === 'files' && Array.isArray(raw.model.files) ? { kind: 'files' as const, files: raw.model.files.filter((f) => typeof f === 'string') } : { kind: 'demo' as const }
+  return {
+    app: 'lightkey-studio',
+    version: 1,
+    model,
+    modelName: typeof raw.modelName === 'string' ? raw.modelName.replace(/\s*\((démo|demo)\)$/i, '').slice(0, 200) : '',
+    hdr: typeof raw.hdr === 'string' ? raw.hdr : null,
+    nodes: doc.nodes,
+    dups: doc.dups,
+    settings: cleanSettings(raw.settings) as Settings,
+    camera: cleanCamera(raw.camera),
+    assets: Array.isArray(raw.assets)
+      ? raw.assets.filter((a) => a && typeof a.id === 'string' && typeof a.name === 'string' && typeof a.type === 'string' && typeof a.file === 'string')
+      : [],
+  }
+}
+
+async function applyProject(raw: ProjectJSON, files: File[], hdr: File | null) {
+  const json = cleanProject(raw)
   const st = useStore.getState()
   st.set({ loading: true })
   try {
@@ -81,11 +103,13 @@ async function applyProject(json: ProjectJSON, files: File[], hdr: File | null) 
     const name = json.modelName
     if (json.model.kind === 'files') {
       const r = await loadModelFiles(files)
+      validateGeometry(r.object, name)
       object = r.object
       if (!json.settings.fileUnit) json.settings.fileUnit = r.unit
       setModelSource({ kind: 'files', files })
     } else {
       object = createDemoModel()
+      localizeNames(object)
       setModelSource({ kind: 'demo' })
     }
 
@@ -114,6 +138,48 @@ async function applyProject(json: ProjectJSON, files: File[], hdr: File | null) 
   }
 }
 
+/* ---------------- replacing the scene safely ---------------- */
+
+let lastSaved: string | null = null
+const docKey = () => {
+  const d = captureDoc(true)
+  return JSON.stringify([d.nodes, d.dups, d.settings])
+}
+
+/** Would replacing the scene lose work that is not in a saved .lightkey file? */
+export function hasUnsavedWork() {
+  const st = useStore.getState()
+  if (!st.model) return false
+  const key = docKey()
+  if (key === lastSaved) return false
+  if (modelSource.kind === 'files') return true
+  const d = captureDoc(true)
+  const defaults = useStore.getInitialState()
+  const changed = SETTINGS_KEYS.some((k) => JSON.stringify(d.settings![k]) !== JSON.stringify(defaults[k]))
+  return d.nodes.length > 0 || d.dups.length > 0 || changed
+}
+
+export interface SceneSnapshot {
+  json: ProjectJSON
+  source: ModelSource
+  hdr: File | null
+}
+/** What is needed to bring the current scene back after it has been replaced. */
+export function snapshotScene(): SceneSnapshot | null {
+  if (!useStore.getState().model) return null
+  return { json: serializeProject(), source: modelSource, hdr: hdrFile }
+}
+export async function restoreScene(s: SceneSnapshot) {
+  try {
+    await applyProject(s.json, s.source.kind === 'files' ? s.source.files : [], s.hdr)
+    if (!s.hdr) setHdrSource(null)
+    useStore.getState().notify('info', t('Scène précédente rétablie.'))
+  } catch (err) {
+    console.error(err)
+    useStore.getState().notify('error', t('Impossible de rétablir la scène précédente.'))
+  }
+}
+
 /* ---------------- .lightkey files (zip: project.json + model files + HDRI) ---------------- */
 
 export async function saveProjectFile() {
@@ -128,17 +194,39 @@ export async function saveProjectFile() {
   const zipped = zipSync(entries, { level: 6 })
   const base = (st.modelName || 'projet').replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N}-]+/gu, '_').replace(/^_+|_+$/g, '')
   downloadBlob(new Blob([zipped as BlobPart], { type: 'application/zip' }), `${base || 'projet'}.lightkey`)
+  lastSaved = docKey()
   st.notify('info', t('Projet enregistré (.lightkey) — modèle, matériaux, vues et réglages inclus.'))
 }
 
 export async function openProjectFile(file: File) {
   const st = useStore.getState()
   try {
-    const data = unzipSync(new Uint8Array(await file.arrayBuffer()))
+    // refuse archives that would fill the memory once decompressed
+    let total = 0
+    let count = 0
+    let data: Record<string, Uint8Array>
+    try {
+      data = unzipSync(new Uint8Array(await file.arrayBuffer()), {
+        filter: (f) => {
+          total += f.originalSize
+          count++
+          if (count > 5000 || total > MAX_PROJECT_BYTES) throw new Error(t('projet trop volumineux une fois décompressé (plus de {n} Go)', { n: MAX_PROJECT_BYTES / 1e9 }))
+          return true
+        },
+      })
+    } catch (e) {
+      if (e instanceof Error && /zip|unexpected|invalid/i.test(e.message)) throw new Error(t('fichier .lightkey endommagé ou incomplet'))
+      throw e
+    }
     const raw = data['project.json']
-    if (!raw) throw new Error('project.json manquant')
-    const json = JSON.parse(strFromU8(raw)) as ProjectJSON
-    if (!isOurApp(json.app)) throw new Error(t("ce n'est pas un projet Lightkey Studio"))
+    if (!raw) throw new Error(t('fichier project.json absent : ce n’est pas un projet Lightkey Studio'))
+    let json: ProjectJSON
+    try {
+      json = JSON.parse(strFromU8(raw)) as ProjectJSON
+    } catch {
+      throw new Error(t('description du projet illisible'))
+    }
+    if (!json || !isOurApp(json.app)) throw new Error(t("ce n'est pas un projet Lightkey Studio"))
     const files: File[] = []
     let hdr: File | null = null
     for (const [path, bytes] of Object.entries(data)) {
@@ -150,14 +238,19 @@ export async function openProjectFile(file: File) {
       const bytes = data[a.file]
       if (bytes) registerAsset(a.id, a.name, a.type, new Blob([bytes as BlobPart], { type: a.type }))
     }
+    const snap = await confirmReplace()
+    if (snap === false) return
     await applyProject(json, files, hdr)
     if (!hdr) setHdrSource(null)
-    st.notify('info', t('Projet ouvert : {name}', { name: file.name }))
+    lastSaved = docKey()
+    replacedNotice(t('Projet ouvert : {name}', { name: file.name }), snap)
   } catch (err) {
     console.error(err)
     st.notify('error', t("Impossible d'ouvrir le projet : {e}", { e: err instanceof Error ? err.message : String(err) }))
   }
 }
+
+const MAX_PROJECT_BYTES = 2e9
 
 // `.lumiere` = files saved before the app was renamed
 export const isProjectFile = (f: File) => ['lightkey', 'lumiere'].includes(ext(f.name))
@@ -165,16 +258,87 @@ const isOurApp = (app: unknown) => app === 'lightkey-studio' || app === 'lumiere
 
 /* ---------------- Autosave (IndexedDB, survives reloads) ---------------- */
 
+const DB_NAME = 'lightkey-studio'
+const OLD_DB_NAME = 'lumiere-studio' // the app's former name
+const AUTOSAVE_KEYS = ['state', 'sources', 'assets']
 let dbPromise: Promise<IDBDatabase> | null = null
-function db() {
-  dbPromise ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open('lumiere-studio', 1) // historic name, kept so existing auto-saves survive
-    req.onupgradeneeded = () => req.result.createObjectStore('kv')
+const openDb = (name: string, onCreate?: () => void) =>
+  new Promise<IDBDatabase>((resolve, reject) => {
+    const req = indexedDB.open(name, 1)
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore('kv')
+      onCreate?.()
+    }
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
   })
+const readAll = (d: IDBDatabase) =>
+  new Promise<Record<string, unknown>>((resolve) => {
+    const out: Record<string, unknown> = {}
+    const tx = d.transaction('kv')
+    for (const k of AUTOSAVE_KEYS) {
+      const r = tx.objectStore('kv').get(k)
+      r.onsuccess = () => r.result !== undefined && (out[k] = r.result)
+    }
+    tx.oncomplete = () => resolve(out)
+    tx.onerror = () => resolve(out)
+  })
+function db() {
+  dbPromise ??= (async () => {
+    let fresh = false
+    const d = await openDb(DB_NAME, () => (fresh = true))
+    if (fresh) {
+      // move an auto-save left under the former name
+      try {
+        let existed = true
+        const old = await openDb(OLD_DB_NAME, () => (existed = false))
+        const data = existed ? await readAll(old) : {}
+        old.close()
+        indexedDB.deleteDatabase(OLD_DB_NAME)
+        if (Object.keys(data).length)
+          await new Promise<void>((res) => {
+            const tx = d.transaction('kv', 'readwrite')
+            for (const [k, v] of Object.entries(data)) tx.objectStore('kv').put(v, k)
+            tx.oncomplete = () => res()
+            tx.onerror = () => res()
+          })
+      } catch {
+        /* nothing to migrate */
+      }
+    }
+    return d
+  })()
   return dbPromise
 }
+
+/** Erases the auto-saved session (used by "Reset the session"). */
+export async function clearAutosave() {
+  persist = false
+  clearTimeout(timer)
+  try {
+    const d = await db()
+    await new Promise<void>((res) => {
+      const tx = d.transaction('kv', 'readwrite')
+      for (const k of AUTOSAVE_KEYS) tx.objectStore('kv').delete(k)
+      tx.oncomplete = () => res()
+      tx.onerror = () => res()
+    })
+  } catch {
+    indexedDB.deleteDatabase(DB_NAME)
+  }
+  indexedDB.deleteDatabase(OLD_DB_NAME)
+}
+
+/** Stops the auto-save (the interface crashed: never save a state that cannot be displayed). */
+export function suspendAutosave() {
+  persist = false
+  clearTimeout(timer)
+}
+
+/** Is the session saved in the browser? (false in an isolated ?demo session) */
+export const isPersistent = () => persist
+
+let saveWarned = false
 async function idbSet(key: string, value: unknown) {
   try {
     const d = await db()
@@ -183,9 +347,22 @@ async function idbSet(key: string, value: unknown) {
       tx.objectStore('kv').put(value, key)
       tx.oncomplete = () => res()
       tx.onerror = () => rej(tx.error)
+      tx.onabort = () => rej(tx.error)
     })
   } catch (err) {
     console.warn('Autosave indisponible', err)
+    if (!saveWarned) {
+      saveWarned = true
+      const full = err instanceof DOMException && err.name === 'QuotaExceededError'
+      useStore
+        .getState()
+        .notify(
+          'error',
+          full
+            ? t('Sauvegarde automatique impossible : l’espace de stockage du navigateur est plein. Enregistrez votre projet (.lightkey) pour ne rien perdre.')
+            : t('Sauvegarde automatique indisponible dans ce navigateur. Enregistrez votre projet (.lightkey) pour ne rien perdre.'),
+        )
+    }
   }
 }
 async function idbGet<T>(key: string): Promise<T | undefined> {
@@ -214,6 +391,8 @@ export function scheduleAutosave() {
 
 export function initAutosave() {
   persist = true
+  // ask the browser not to purge the saved session (Safari drops site data after 7 days otherwise)
+  void navigator.storage?.persist?.().catch(() => {})
   onAssetsChange(() => void idbSet('assets', listAssets().map((a) => ({ id: a.id, name: a.name, type: a.type, blob: a.blob }))))
   return useStore.subscribe((s, prev) => {
     if (s.matVersion !== prev.matVersion || s.model !== prev.model || SETTINGS_KEYS.some((k) => s[k] !== prev[k])) {

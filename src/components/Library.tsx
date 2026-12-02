@@ -21,8 +21,8 @@ import { t } from '../i18n'
 export default function Library() {
   const [tab, setTab] = useState<'materials' | 'environments'>('materials')
   return (
-    <aside className="flex w-full min-w-0 flex-col border-r border-zinc-800 bg-zinc-900/95">
-      <div className="flex gap-1 border-b border-zinc-800 p-2">
+    <div className="flex w-full min-w-0 flex-col border-r border-zinc-800 bg-zinc-900/95">
+      <div className="flex gap-1 border-b border-zinc-800 p-2" role="tablist" aria-label={t('Bibliothèque')}>
         {(
           [
             ['materials', t('Matériaux')],
@@ -31,6 +31,8 @@ export default function Library() {
         ).map(([id, label]) => (
           <button
             key={id}
+            role="tab"
+            aria-selected={tab === id}
             onClick={() => setTab(id)}
             className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition ${
               tab === id ? 'bg-zinc-700 text-zinc-50' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
@@ -40,8 +42,10 @@ export default function Library() {
           </button>
         ))}
       </div>
-      <div className="scroll-thin flex-1 overflow-y-auto">{tab === 'materials' ? <Materials /> : <Environments />}</div>
-    </aside>
+      <div className="scroll-thin flex-1 overflow-y-auto" role="tabpanel">
+        {tab === 'materials' ? <Materials /> : <Environments />}
+      </div>
+    </div>
   )
 }
 
@@ -133,6 +137,19 @@ function LibCard({ item }: { item: LibMaterial }) {
         e.dataTransfer.setData(MATERIAL_MIME, `lib:${item.id}`)
         e.dataTransfer.effectAllowed = 'copy'
       }}
+      role="button"
+      tabIndex={0}
+      aria-label={t('Appliquer {name} à la sélection', { name: item.name })}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          ;(e.currentTarget as HTMLElement).click()
+        } else if (e.key === 'F2') {
+          e.preventDefault()
+          setRenaming(true)
+        }
+      }}
       onClick={() => {
         const meshes = selectedMeshes()
         if (!meshes.length) return notify('info', t('Sélectionnez une ou plusieurs pièces (clic, Ctrl+clic) ou glissez « {name} » dessus.', { name: item.name }))
@@ -210,6 +227,7 @@ function Rules() {
               {r.pattern.trim() ? ruleMatches(r.pattern) : ''}
             </span>
             <select
+              aria-label={t('Matériau appliqué par la règle « {p} »', { p: r.pattern })}
               value={r.target}
               onChange={(e) => patch(r.id, { target: e.target.value })}
               className="w-24 min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-800 px-1 py-1 text-[11px] text-zinc-200"
@@ -269,6 +287,14 @@ function MaterialCard({ preset }: { preset: Preset }) {
         e.dataTransfer.effectAllowed = 'copy'
       }}
       onClick={() => applyPresetToSelection(preset.id)}
+      role="button"
+      tabIndex={0}
+      aria-label={t('Appliquer {name} à la sélection', { name: t(preset.name) })}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
+        e.preventDefault()
+        applyPresetToSelection(preset.id)
+      }}
       title={t('{name} — clic : appliquer à la sélection · glisser : déposer sur une pièce', { name: t(preset.name) })}
       className="group relative flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-800/40 px-2 pb-2.5 pt-3 transition hover:border-zinc-600 hover:bg-zinc-800 active:scale-[.97]"
     >
@@ -300,6 +326,7 @@ function Environments() {
       {ENVIRONMENTS.map((env) => (
         <button
           key={env.id}
+          aria-pressed={envId === env.id}
           onClick={() => pick(env.id)}
           className={`flex w-full items-center gap-3 rounded-lg border p-2 text-left transition ${
             envId === env.id ? 'border-accent bg-sky-950/40' : 'border-zinc-800 bg-zinc-800/40 hover:border-zinc-600'

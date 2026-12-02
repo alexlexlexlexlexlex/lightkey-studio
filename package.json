@@ -1,7 +1,7 @@
 {
   "name": "lightkey-studio",
   "private": true,
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Free, open-source product visualization in the browser: STEP/glTF/OBJ import, PBR materials, exploded views, cross-sections, annotations, video and PDF export.",
   "license": "MIT",
   "repository": {
@@ -32,12 +32,13 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev": "npm run viewer && vite",
+    "build": "tsc --noEmit && npm run viewer && vite build",
     "preview": "vite preview",
-    "copy-occt": "node -e \"const fs=require('fs');fs.mkdirSync('public/occt',{recursive:true});for(const f of ['occt-import-js.js','occt-import-js.wasm','license.occt-import-js.txt','license.occt.txt'])fs.copyFileSync('node_modules/occt-import-js/dist/'+f,'public/occt/'+f)\"",
+    "copy-occt": "node scripts/copy-vendor.mjs",
     "postinstall": "npm run copy-occt",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "viewer": "vite build --config vite.viewer.config.ts --logLevel warn"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore, viewportApi } from '../store'
 import {
   copyMaterial,
@@ -20,6 +20,7 @@ import {
 } from '../lib/selection'
 import { Segmented } from './ui'
 import { t } from '../i18n'
+import { useDialog } from './Dialogs'
 
 /** Right-click menu of the viewport (opened by Viewport on a right click without drag). */
 export default function ContextMenu() {
@@ -126,7 +127,7 @@ export function PatternDialog() {
   )
   return (
     <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/40 backdrop-blur-sm" onPointerDown={() => set({ patternFor: null })}>
-      <div className="w-80 space-y-3.5 rounded-xl bg-zinc-900 p-5 shadow-2xl ring-1 ring-white/10" onPointerDown={(e) => e.stopPropagation()}>
+      <PatternFrame onClose={() => set({ patternFor: null })}>
         <div className="text-sm font-medium text-zinc-100">{t("Réseau de copies")}</div>
         <Segmented<'linear' | 'circular'>
           value={o.kind}
@@ -163,7 +164,7 @@ export function PatternDialog() {
             {t('Créer {n} copie(s)', { n: o.count - 1 })}
           </button>
         </div>
-      </div>
+      </PatternFrame>
     </div>
   )
 }
@@ -171,3 +172,21 @@ export function PatternDialog() {
 export const Kbd = ({ children }: { children: ReactNode }) => (
   <kbd className="rounded border border-zinc-600 bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-200">{children}</kbd>
 )
+
+/** Dialog box of the pattern tool: role=dialog, focus kept inside, Esc closes. */
+function PatternFrame({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useDialog(ref, onClose)
+  return (
+    <div
+      ref={ref}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('Réseau de copies')}
+      className="w-80 space-y-3.5 rounded-xl bg-zinc-900 p-5 shadow-2xl ring-1 ring-white/10"
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      {children}
+    </div>
+  )
+}

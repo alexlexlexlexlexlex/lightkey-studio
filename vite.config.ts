@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -8,17 +8,34 @@ import tailwindcss from '@tailwindcss/vite'
 const base = process.env.BASE_PATH ?? '/'
 
 /**
- * Installable app (PWA): injects the manifest / icon tags and, at build time, emits sw.js with the
- * list of files to precache (hashed bundles + public files such as the OpenCascade wasm).
+ * Installable app (PWA): injects the manifest / icon tags and, once the build is written, emits
+ * sw.js with the list of files to precache, read from the output folder itself (so it can never
+ * list a file that does not exist). Landing-page images and large on-demand files (AI denoiser
+ * weights, outdoor HDRI) are left out: they are cached the first time they are used.
  */
 function pwa(): Plugin {
-  const publicFiles = (dir = 'public'): string[] =>
+  let outDir = 'dist'
+  const list = (dir: string): string[] =>
     readdirSync(dir).flatMap((f) => {
       const p = join(dir, f)
-      return statSync(p).isDirectory() ? publicFiles(p) : [relative('public', p).replace(/\\/g, '/')]
+      return statSync(p).isDirectory() ? list(p) : [relative(outDir, p).replace(/\\/g, '/')]
     })
+  const skip = (f: string) =>
+    f === 'sw.js' ||
+    f.endsWith('.map') ||
+    f.endsWith('.txt') ||
+    f.endsWith('.xml') ||
+    f.startsWith('media/') ||
+    f.startsWith('oidn/') ||
+    f.startsWith('hdri/') ||
+    /(^|\/)draco_/.test(f) || // compressed-mesh decoder: cached when a Draco file is opened
+    f.endsWith('/index.html') ||
+    f === 'index.html'
   return {
     name: 'lightkey-pwa',
+    configResolved(c) {
+      outDir = resolve(c.root, c.build.outDir)
+    },
     transformIndexHtml: {
       order: 'post',
       handler: () => [
@@ -28,19 +45,23 @@ function pwa(): Plugin {
         { tag: 'meta', attrs: { name: 'theme-color', content: '#18181b' }, injectTo: 'head' },
       ],
     },
-    generateBundle(_, bundle) {
-      const files = ['./', './app/', './fr/', ...Object.keys(bundle), ...publicFiles().filter((f) => !f.endsWith('.txt'))]
-      const unique = [...new Set(files)].filter((f) => f !== 'sw.js' && !f.endsWith('.map'))
+    closeBundle() {
+      if (!existsSync(outDir)) return
+      // pages are cached by their URL ("./app/"), the other files by their path
+      const files = ['./', './app/', './fr/', ...list(outDir).filter((f) => !skip(f))]
       const sw = readFileSync('pwa/sw-template.js', 'utf8')
         .replace('__VERSION__', Date.now().toString(36))
-        .replace('__PRECACHE__', JSON.stringify(unique))
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source: sw })
+        .replace('__PRECACHE__', JSON.stringify(files))
+      writeFileSync(join(outDir, 'sw.js'), sw)
     },
   }
 }
 
+const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
+
 export default defineConfig({
   base,
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [react(), tailwindcss(), pwa()],
   build: {
     // landing pages (static, indexable) + the app itself under /app/

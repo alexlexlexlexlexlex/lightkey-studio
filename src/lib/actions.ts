@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { useStore } from '../store'
+import { askConfirm, useStore } from '../store'
 import { PRESET_BY_ID, type PresetId } from './materials'
 import {
   applyPreset,
@@ -11,12 +11,16 @@ import {
   MODEL_EXT,
   prepareModel,
   resetMaterial,
+  validateGeometry,
+  localizeNames,
 } from './model'
-import { isProjectFile, openProjectFile, setHdrSource, setModelSource } from './project'
+import { hasUnsavedWork, isPersistent, isProjectFile, openProjectFile, restoreScene, setHdrSource, setModelSource, snapshotScene, type SceneSnapshot } from './project'
+import { focalToFov, viewportApi } from '../store'
 import { selectedMeshes } from './selection'
 import { restoreOriginalValues } from './nodes'
 import { importLibrary } from './library'
 import { t } from '../i18n'
+import { SETTINGS_KEYS } from './doc'
 
 function disposeObject(root: THREE.Object3D) {
   root.traverse((o) => {
@@ -40,12 +44,72 @@ export function setModelObject(object: THREE.Object3D, name: string) {
   return prepared
 }
 
-export function loadDemo() {
-  setModelSource({ kind: 'demo' })
-  useStore.getState().setExplode({ amount: 0, level: 0 })
-  useStore.getState().set({ fileUnit: 'm', upAxis: 'y', annotations: [], measures: [], variants: [], flows: [], flowEditId: null, labels: [], labelEditId: null })
-  setModelObject(createDemoModel(), t('Gourde isotherme (démo)'))
+/**
+ * Before the scene is replaced (import, project, demo): asks for confirmation when it holds work that
+ * is not in a saved file. Returns a snapshot to bring it back, or false when the user cancels.
+ */
+export async function confirmReplace(): Promise<SceneSnapshot | null | false> {
+  if (hasUnsavedWork()) {
+    const ok = await askConfirm({
+      title: t('Remplacer la scène actuelle ?'),
+      text: t('Elle contient des modifications qui ne sont dans aucun fichier .lightkey. Vous pourrez la rétablir juste après avec « Annuler » dans le message qui s’affichera.'),
+      ok: t('Remplacer'),
+      danger: true,
+    })
+    if (!ok) return false
+  }
+  return snapshotScene()
 }
+
+/** Message after a scene was replaced, with a button to bring the previous one back. */
+export function replacedNotice(text: string, snap: SceneSnapshot | null) {
+  const st = useStore.getState()
+  const demoWarning = !isPersistent() && new URLSearchParams(location.search).has('demo') ? ' ' + t('(Session de démonstration : rien n’est sauvegardé dans le navigateur.)') : ''
+  st.notify('info', text + demoWarning, snap ? { label: t('Annuler'), run: () => void restoreScene(snap) } : undefined)
+}
+
+/** Settings of a fresh scene: everything back to the defaults (camera, environment, styles…). */
+export function resetSceneSettings() {
+  const d = useStore.getInitialState()
+  useStore.getState().set({
+    // the project library, rules and style presets are the user's tools: they stay
+    ...Object.fromEntries(SETTINGS_KEYS.filter((k) => k !== 'matLib' && k !== 'matRules' && k !== 'stylePresets').map((k) => [k, d[k]])),
+    interaction: 'select',
+    pendingMeasure: null,
+    flowEditId: null,
+    labelEditId: null,
+    highlightFor: null,
+    animSelected: null,
+    animTime: 0,
+    animPlaying: false,
+    finalPreview: false,
+  })
+  viewportApi.pendingCamera = undefined
+  // the camera's lens follows (the new model is then framed with it)
+  const cam = viewportApi.ctx?.camera
+  if (cam) {
+    cam.fov = focalToFov(d.focal)
+    cam.updateProjectionMatrix()
+  }
+}
+
+export async function loadDemo(opts: { ask?: boolean } = {}) {
+  let snap: SceneSnapshot | null = null
+  if (opts.ask) {
+    const r = await confirmReplace()
+    if (r === false) return
+    snap = r
+  }
+  setModelSource({ kind: 'demo' })
+  setHdrSource(null)
+  resetSceneSettings()
+  const demo = createDemoModel()
+  localizeNames(demo)
+  setModelObject(demo, t('Gourde isotherme'))
+  if (opts.ask) replacedNotice(t('Démo chargée.'), snap)
+}
+
+const IMAGE_EXT = ['png', 'jpg', 'jpeg', 'webp', 'ktx2']
 
 export async function importFiles(files: File[]) {
   const st = useStore.getState()
@@ -57,7 +121,10 @@ export async function importFiles(files: File[]) {
   const hdr = files.find((f) => HDR_EXT.includes(ext(f.name)))
   const hasModel = files.some((f) => MODEL_EXT.includes(ext(f.name)))
   if (!hdr && !hasModel) {
-    st.notify('error', t('Format non pris en charge. Utilisez .glb, .gltf, .obj, une HDRI .hdr/.exr ou un projet .lightkey.'))
+    if (files.every((f) => IMAGE_EXT.includes(ext(f.name))))
+      st.notify('info', t('Les images servent de textures, d’étiquettes ou de fond : ajoutez-les depuis le panneau Matériau (textures), Annoter (étiquettes) ou Lumière (fond / photo).'))
+    else
+      st.notify('error', t('Format non pris en charge. Utilisez un modèle .step/.stp, .iges/.igs, .glb, .gltf ou .obj, une HDRI .hdr/.exr, un projet .lightkey ou une bibliothèque .lkmat.'))
     return
   }
 
@@ -71,12 +138,20 @@ export async function importFiles(files: File[]) {
       if (!hasModel) st.notify('info', t('HDRI chargée : {name}', { name: hdr.name }))
     }
     if (hasModel) {
+      // read and check the file first: an unreadable file never replaces the current scene
       const { object, name, unit } = await loadModelFiles(files)
-      useStore.getState().setExplode({ amount: 0, level: 0 })
-      useStore.getState().set({ fileUnit: unit, upAxis: 'y', annotations: [], measures: [], variants: [], flows: [], flowEditId: null, pendingMeasure: null, labels: [], labelEditId: null })
+      const removed = validateGeometry(object, name)
+      useStore.getState().set({ loading: false })
+      const snap = await confirmReplace()
+      if (snap === false) return
+      useStore.getState().set({ loading: true })
+      resetSceneSettings()
+      useStore.getState().set({ fileUnit: unit, upAxis: 'y' })
       setModelObject(object, name)
       setModelSource({ kind: 'files', files })
-      useStore.getState().notify('info', t('{name} importé — {n} pièce(s)', { name, n: useStore.getState().parts.length }))
+      let msg = t('{name} importé — {n} pièce(s)', { name, n: useStore.getState().parts.length })
+      if (removed) msg += ' ' + t('({n} élément(s) sans géométrie valide ignoré(s))', { n: removed })
+      replacedNotice(msg, snap)
     }
   } catch (err) {
     console.error(err)
@@ -125,5 +200,20 @@ export function resetPart(partId: string) {
   resetMaterial(part.mesh)
   if (part.mesh.userData.edited) restoreOriginalValues(part.mesh)
   part.mesh.userData.edited = false
+  st.bump()
+}
+
+/** Interface language changed: the demo model's names follow it. */
+export function relocalizeDemo() {
+  const st = useStore.getState()
+  if (!st.model) return
+  let demo = false
+  st.model.traverse((o) => o.userData.demo && (demo = true))
+  if (!demo) return
+  localizeNames(st.model)
+  st.set({
+    modelName: t('Gourde isotherme'),
+    parts: st.parts.map((p) => (typeof p.mesh.userData.i18n === 'string' && !p.mesh.userData.customName ? { ...p, name: t(p.mesh.userData.i18n) } : p)),
+  })
   st.bump()
 }

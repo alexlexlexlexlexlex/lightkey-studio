@@ -32,6 +32,8 @@ export function Slider({
         step={step}
         value={value}
         style={{ ['--fill' as string]: `${fill}%` }}
+        aria-label={label}
+        aria-valuetext={format(value)}
         onChange={(e) => onChange(parseFloat(e.target.value))}
       />
     </label>
@@ -44,7 +46,7 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
       <span className="text-xs text-zinc-400">{label}</span>
       <div className="flex items-center gap-2">
         <span className="font-mono text-[11px] uppercase text-zinc-400">{value}</span>
-        <input type="color" className="swatch h-7 w-10" value={value} onChange={(e) => onChange(e.target.value)} />
+        <input type="color" className="swatch h-7 w-10" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
       </div>
     </div>
   )
@@ -54,11 +56,13 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex w-full items-center justify-between py-0.5 text-xs text-zinc-300"
+      className="flex w-full items-center justify-between gap-3 py-0.5 text-left text-xs text-zinc-300"
     >
       {label}
-      <span className={`relative h-5 w-9 rounded-full transition ${checked ? 'bg-accent-strong' : 'bg-zinc-700'}`}>
+      <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${checked ? 'bg-accent-strong' : 'bg-zinc-700'}`}>
         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${checked ? 'left-4.5' : 'left-0.5'}`} />
       </span>
     </button>
@@ -68,9 +72,9 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
 export function Section({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
   return (
     <section className="border-b border-zinc-800 px-4 py-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{title}</h3>
-        {right}
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="min-w-0 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{title}</h3>
+        {right && <div className="shrink-0">{right}</div>}
       </div>
       <div className="space-y-3.5">{children}</div>
     </section>
@@ -87,11 +91,12 @@ export function Segmented<T extends string | number>({
   onChange: (v: T) => void
 }) {
   return (
-    <div className="flex rounded-md bg-zinc-800/80 p-0.5">
+    <div className="flex rounded-md bg-zinc-800/80 p-0.5" role="group">
       {options.map((o) => (
         <button
           key={String(o.value)}
           type="button"
+          aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
           className={`flex-1 rounded px-2 py-1 text-xs transition ${
             o.value === value ? 'bg-zinc-600 text-zinc-50 shadow' : 'text-zinc-400 hover:text-zinc-200'

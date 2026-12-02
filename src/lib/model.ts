@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
+import { DRACO_GLTF_CONFIG, DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
 import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
@@ -43,11 +43,22 @@ export async function loadModelFiles(files: File[]): Promise<{ object: THREE.Obj
     byName.set(f.name.toLowerCase(), url)
   }
 
+  // Only the files given by the user (and data: URIs) are loaded: a model must never make the app
+  // contact another site (that would tell its sender when and from where it was opened).
+  const blocked = new Set<string>()
   const manager = new THREE.LoadingManager()
   manager.setURLModifier((url) => {
-    if (url.startsWith('data:')) return url
-    const base = decodeURIComponent(url.split(/[\\/]/).pop() ?? '').toLowerCase()
-    return byName.get(base) ?? url
+    if (url.startsWith('data:') || url.startsWith('blob:')) return url
+    let base = url.split(/[?#]/)[0].split(/[\\/]/).pop() ?? ''
+    try {
+      base = decodeURIComponent(base)
+    } catch {
+      /* keep it as is */
+    }
+    const local = byName.get(base.toLowerCase())
+    if (local) return local
+    blocked.add(base || url)
+    return 'data:,'
   })
   const mainUrl = byName.get(main.name.toLowerCase())!
   const type = ext(main.name)
@@ -61,18 +72,79 @@ export async function loadModelFiles(files: File[]): Promise<{ object: THREE.Obj
       loader.setMaterials(materials)
     }
     const object = await loader.loadAsync(mainUrl)
+    warnMissing(blocked)
     // Fusion 360 writes OBJ in centimetres
     return { object, name: main.name, unit: 'cm' }
   }
 
   const loader = new GLTFLoader(manager)
   const draco = new DRACOLoader()
-  draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/')
+  draco.setDecoderPath(DRACO_GLTF_CONFIG) // decoder bundled with the app (works offline, no third-party server)
   loader.setDRACOLoader(draco)
   loader.setMeshoptDecoder(MeshoptDecoder)
-  const gltf = await loader.loadAsync(mainUrl)
-  draco.dispose()
-  return { object: gltf.scene, name: main.name, unit: 'm' }
+  try {
+    const gltf = await loader.loadAsync(mainUrl)
+    warnMissing(blocked)
+    return { object: gltf.scene, name: main.name, unit: 'm' }
+  } catch (err) {
+    if (blocked.size)
+      throw new Error(
+        t('{name} : fichiers liés absents ou situés sur un autre site ({list}). Déposez-les avec le modèle ; les adresses externes ne sont jamais chargées.', {
+          name: main.name,
+          list: [...blocked].slice(0, 4).join(', '),
+        }),
+      )
+    throw new Error(readableLoadError(err, main.name))
+  } finally {
+    draco.dispose()
+  }
+}
+
+/** Companion files referenced by the model but not provided (or on another site). */
+function warnMissing(blocked: Set<string>) {
+  if (!blocked.size) return
+  const list = [...blocked].slice(0, 4).join(', ')
+  setTimeout(() => notifyMissing(t('Fichiers liés non fournis (textures, .bin…) : {list}. Déposez-les avec le modèle ; les adresses externes ne sont jamais chargées.', { list })), 0)
+}
+let notifyMissing: (text: string) => void = () => {}
+export const onMissingFiles = (f: (text: string) => void) => (notifyMissing = f)
+
+/** Technical loader errors → a message the user can act on. */
+export function readableLoadError(err: unknown, name: string) {
+  const msg = err instanceof Error ? err.message : String(err)
+  if (/JSON content not found|Unexpected token|JSON/i.test(msg)) return t('{name} n’est pas un fichier glTF valide (contenu illisible).', { name })
+  if (/Unsupported asset|version/i.test(msg)) return t('{name} : version de glTF non prise en charge (glTF 2.0 attendu).', { name })
+  if (/fetch|Failed to load|404/i.test(msg)) return t('{name} : un fichier lié (.bin, texture) est manquant. Déposez-le avec le modèle.', { name })
+  return t('{name} est illisible ou endommagé.', { name })
+}
+
+/**
+ * Checks the geometry of a loaded model: meshes without vertices or with invalid coordinates (NaN,
+ * infinity) are removed. Throws when nothing usable is left — the current scene is then kept.
+ */
+export function validateGeometry(object: THREE.Object3D, name: string) {
+  const bad: THREE.Object3D[] = []
+  let good = 0
+  object.traverse((o) => {
+    const mesh = o as THREE.Mesh
+    if (!mesh.isMesh && !(o as THREE.Line).isLine && !(o as THREE.Points).isPoints) return
+    const pos = mesh.geometry?.attributes?.position
+    let ok = !!pos && pos.count > 0
+    if (ok) {
+      const a = pos.array as ArrayLike<number>
+      for (let i = 0; i < a.length; i++) {
+        if (!Number.isFinite(a[i])) {
+          ok = false
+          break
+        }
+      }
+    }
+    if (ok && mesh.isMesh) good++
+    else bad.push(o)
+  })
+  for (const o of bad) o.parent?.remove(o)
+  if (!good) throw new Error(t('{name} ne contient aucune géométrie exploitable (fichier vide, coupé ou mal formé).', { name }))
+  return bad.length
 }
 
 /* ---------- STEP / IGES (Fusion 360, SolidWorks...) through OpenCascade in a worker ---------- */
@@ -98,15 +170,43 @@ interface OcctResult {
 /** "Module v3:1" -> "Module" (CAD version / instance suffixes) */
 const cleanCadName = (n: string) => n.replace(/\s+v\d+(?=:|$)/i, '').replace(/:\d+$/, '').trim()
 
+/* The converter worker is kept between imports: the 7 MB WebAssembly module is compiled once. */
+let cadWorker: Worker | null = null
+let cadCancel: (() => void) | null = null
+const CAD_TIMEOUT = 15 * 60_000
+
+/** Stops a STEP / IGES conversion in progress. */
+export function cancelCadImport() {
+  cadCancel?.()
+}
+export const cadImportRunning = () => !!cadCancel
+
 async function loadCadFile(file: File): Promise<THREE.Object3D> {
   const buffer = await file.arrayBuffer()
   const format = ['iges', 'igs'].includes(ext(file.name)) ? 'iges' : 'step'
-  const worker = new Worker(`${import.meta.env.BASE_URL}occt/worker.js`)
+  cadWorker ??= new Worker(`${import.meta.env.BASE_URL}occt/worker.js`)
+  const worker = cadWorker
+  const kill = () => {
+    worker.terminate()
+    if (cadWorker === worker) cadWorker = null
+  }
   let res: OcctResult
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
     res = await new Promise<OcctResult>((resolve, reject) => {
+      cadCancel = () => {
+        kill()
+        reject(new Error(t('import annulé')))
+      }
+      timer = setTimeout(() => {
+        kill()
+        reject(new Error(t('conversion trop longue (plus de 15 min) : le fichier est peut-être trop lourd ou endommagé')))
+      }, CAD_TIMEOUT)
       worker.onmessage = (e) => resolve(e.data as OcctResult)
-      worker.onerror = (e) => reject(new Error(e.message || t('Le convertisseur STEP a échoué')))
+      worker.onerror = (e) => {
+        kill()
+        reject(new Error(e.message || t('Le convertisseur STEP a échoué')))
+      }
       worker.postMessage(
         {
           format,
@@ -122,7 +222,8 @@ async function loadCadFile(file: File): Promise<THREE.Object3D> {
       )
     })
   } finally {
-    worker.terminate()
+    clearTimeout(timer)
+    cadCancel = null
   }
   if (!res.ok || !res.result?.success) throw new Error(res.error ?? t('Fichier {f} illisible', { f: format.toUpperCase() }))
 
@@ -167,10 +268,9 @@ async function loadCadFile(file: File): Promise<THREE.Object3D> {
     return g
   }
   const obj = build(root)
-  const wrapper = new THREE.Group()
-  wrapper.name = cleanCadName(root.name || file.name.replace(/\.[^.]+$/, ''))
-  wrapper.add(obj)
-  return wrapper
+  // the assembly root takes the file's name when it has none (no extra "Group" level in the tree)
+  obj.name = cleanCadName(root.name || file.name.replace(/\.[^.]+$/, ''))
+  return obj
 }
 
 export async function loadHdrFile(file: File): Promise<THREE.Texture> {
@@ -298,17 +398,21 @@ function shellProfile(o: { rOut: number; rIn: number; bottom: number; base: numb
 
 export function createDemoModel(): THREE.Object3D {
   const root = new THREE.Group()
-  root.name = t('Gourde isotherme')
+  root.name = 'Gourde isotherme'
+  root.userData.i18n = root.name
+  root.userData.demo = true
 
   const mesh = (name: string, geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D) => {
     const m = new THREE.Mesh(geo, mat)
     m.name = name
+    m.userData.i18n = name
     parent.add(m)
     return m
   }
   const group = (name: string, parent: THREE.Object3D, y = 0) => {
     const g = new THREE.Group()
     g.name = name
+    g.userData.i18n = name
     g.position.y = y
     parent.add(g)
     return g
@@ -320,9 +424,9 @@ export function createDemoModel(): THREE.Object3D {
   const PAD = 0.003
 
   // --- body: outer skin, vacuum gap, inner stainless skin, liquid, sleeve, foot pad
-  const body = group(t('Corps'), root)
+  const body = group('Corps', root)
   mesh(
-    t('Paroi extérieure'),
+    'Paroi extérieure',
     new THREE.LatheGeometry(
       shellProfile({ rOut: 0.04, rIn: 0.0375, base: PAD, bottom: PAD + 0.0035, body: 0.215, neckOut: 0.027, neckIn: 0.0245, top: 0.248, neckY: 0.236 }),
       96,
@@ -331,7 +435,7 @@ export function createDemoModel(): THREE.Object3D {
     body,
   )
   const inner = mesh(
-    t('Paroi intérieure'),
+    'Paroi intérieure',
     new THREE.LatheGeometry(
       shellProfile({ rOut: 0.035, rIn: 0.0335, base: PAD + 0.008, bottom: PAD + 0.0095, body: 0.209, neckOut: 0.0245, neckIn: 0.0225, top: 0.246, neckY: 0.231 }),
       96,
@@ -341,21 +445,21 @@ export function createDemoModel(): THREE.Object3D {
   )
   offset(inner, 0.85, 0, 0)
   const liquid = mesh(
-    t('Liquide'),
+    'Liquide',
     new THREE.CylinderGeometry(0.033, 0.033, 0.15, 64),
     tinted('glass', '#ffffff', { attenuationColor: new THREE.Color('#2f8fd8'), attenuationDistance: 0.04, thickness: 0.02 }),
     body,
   )
   liquid.position.y = PAD + 0.0095 + 0.075
   offset(liquid, 0.85, 0, 0)
-  const sleeve = mesh(t('Manchon'), new THREE.LatheGeometry(ringProfile(0.0402, 0.0428, 0.07, 0.03), 96), tinted('rubber', '#b4532a', { roughness: 0.8 }), body)
+  const sleeve = mesh('Manchon', new THREE.LatheGeometry(ringProfile(0.0402, 0.0428, 0.07, 0.03), 96), tinted('rubber', '#b4532a', { roughness: 0.8 }), body)
   offset(sleeve, -0.75, 0, 0)
-  const pad = mesh(t('Patin'), new THREE.CylinderGeometry(0.036, 0.036, PAD, 64), createPresetMaterial('rubber'), body)
+  const pad = mesh('Patin', new THREE.CylinderGeometry(0.036, 0.036, PAD, 64), createPresetMaterial('rubber'), body)
   pad.position.y = PAD / 2
   offset(pad, 0, -0.25, 0)
 
   // --- lid: cap, gasket, handle, straw
-  const lid = group(t('Bouchon'), root)
+  const lid = group('Bouchon', root)
   const capPts = [
     new THREE.Vector2(0, 0.268),
     new THREE.Vector2(0.0265, 0.268),
@@ -368,16 +472,23 @@ export function createDemoModel(): THREE.Object3D {
     ...shoulder(0.03, 0.27, 0.025, 0.276, 6),
     new THREE.Vector2(0, 0.276),
   ]
-  mesh(t('Capuchon'), new THREE.LatheGeometry(capPts, 96), createPresetMaterial('aluminium'), lid)
-  const gasket = mesh(t('Joint'), new THREE.TorusGeometry(0.0245, 0.0016, 12, 64), createPresetMaterial('rubber'), lid)
+  mesh('Capuchon', new THREE.LatheGeometry(capPts, 96), createPresetMaterial('aluminium'), lid)
+  const gasket = mesh('Joint', new THREE.TorusGeometry(0.0245, 0.0016, 12, 64), createPresetMaterial('rubber'), lid)
   gasket.rotation.x = Math.PI / 2
   gasket.position.y = 0.2475
   offset(gasket, 0, -0.18, 0)
-  const handle = mesh(t('Poignée'), new THREE.TorusGeometry(0.016, 0.0038, 14, 48, Math.PI), tinted('plastic-matte', '#1f2328'), lid)
+  const handle = mesh('Poignée', new THREE.TorusGeometry(0.016, 0.0038, 14, 48, Math.PI), tinted('plastic-matte', '#1f2328'), lid)
   handle.position.y = 0.2755
-  const straw = mesh(t('Paille'), new THREE.CylinderGeometry(0.0035, 0.0035, 0.24, 24), tinted('plastic-gloss', '#e5e7eb'), lid)
+  const straw = mesh('Paille', new THREE.CylinderGeometry(0.0035, 0.0035, 0.24, 24), tinted('plastic-gloss', '#e5e7eb'), lid)
   straw.position.set(0.012, 0.03 + 0.12, 0)
   offset(straw, 0.45, 0.25, 0)
 
   return root
+}
+
+/** Names of the demo model in the interface language (French names are the translation keys). */
+export function localizeNames(root: THREE.Object3D) {
+  root.traverse((o) => {
+    if (typeof o.userData.i18n === 'string') o.name = t(o.userData.i18n)
+  })
 }

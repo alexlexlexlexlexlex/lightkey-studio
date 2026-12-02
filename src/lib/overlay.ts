@@ -99,6 +99,58 @@ export function drawOverlay(g: CanvasRenderingContext2D, camera: THREE.Perspecti
     g.fill()
   }
 
+  /** Splits a text into lines no wider than `maxW` (current font), at most `maxLines`, "…" when cut. */
+  const wrap = (txt: string, maxW: number, maxLines: number) => {
+    const words = txt.replace(/\s+/g, ' ').trim().split(' ')
+    const lines: string[] = []
+    let cur = ''
+    const fit = (w: string) => {
+      // a single word longer than the line: cut it
+      let out = w
+      while (out.length > 1 && g.measureText(out).width > maxW) out = out.slice(0, -1)
+      return out
+    }
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i]
+      const next = cur ? cur + ' ' + w : w
+      if (g.measureText(next).width <= maxW) cur = next
+      else {
+        if (cur) lines.push(cur)
+        cur = g.measureText(w).width > maxW ? fit(w) : w
+      }
+      if (lines.length === maxLines) {
+        cur = ''
+        break
+      }
+    }
+    if (cur) lines.push(cur)
+    const cut = lines.length > maxLines || lines.join(' ').length < txt.replace(/\s+/g, ' ').trim().length
+    const out = lines.slice(0, maxLines)
+    if (cut && out.length) {
+      let last = out[out.length - 1]
+      while (last.length > 1 && g.measureText(last + '…').width > maxW) last = last.slice(0, -1)
+      out[out.length - 1] = last.trimEnd() + '…'
+    }
+    return out.length ? out : ['']
+  }
+  /** Multi-line label on a soft background pill (readable on dark and light parts). */
+  const labelBlock = (lines: string[], x: number, y: number, align: 'left' | 'right', size: number) => {
+    const lh = size * 1.25
+    g.font = `500 ${size}px ${FONT}`
+    const w = Math.max(...lines.map((l) => g.measureText(l).width))
+    const h = lines.length * lh
+    const pad = 4 * k
+    const left = align === 'left' ? x - pad : x - w - pad
+    g.save()
+    g.globalAlpha = 0.72
+    g.fillStyle = halo
+    g.beginPath()
+    g.roundRect(left, y - h / 2 - pad * 0.6, w + pad * 2, h + pad * 1.2, 5 * k)
+    g.fill()
+    g.restore()
+    lines.forEach((l, i) => text(l, x, y - h / 2 + lh * (i + 0.5), align, size))
+  }
+
   /** Dimension line between two screen points, pushed `off` px along unit vector (ox, oy). */
   const dimension = (
     A: { x: number; y: number },
@@ -231,7 +283,8 @@ export function drawOverlay(g: CanvasRenderingContext2D, camera: THREE.Perspecti
     const rowH = 18 * k
     const pad = 10 * k
     g.font = `500 ${12 * k}px ${FONT}`
-    const rows = st.annotations.map((a, i) => ({ n: i + 1, t: a.text }))
+    const rowMax = Math.max(120 * k, f.w * 0.42)
+    const rows = st.annotations.map((a, i) => ({ n: i + 1, t: wrap(a.text, rowMax, 1)[0] }))
     const w = Math.max(140 * k, ...rows.map((r) => g.measureText(r.t).width + 40 * k)) + pad
     const h = pad * 2 + 20 * k + rows.length * rowH
     const pos = st.annotStyle.legendPos
@@ -274,11 +327,14 @@ export function drawOverlay(g: CanvasRenderingContext2D, camera: THREE.Perspecti
     const gap = 28 * k
     const fontSize = 13 * k
     g.font = `500 ${fontSize}px ${FONT}`
-    const labelW = (t: string) => (st.annotStyle.mode === 'labels' ? g.measureText(t).width + 8 * k : 0)
+    const maxLabel = Math.max(90 * k, Math.min(260 * k, f.w * 0.28))
+    const lines = new Map(items.map((it) => [it, st.annotStyle.mode === 'labels' ? wrap(it.text, maxLabel, 3) : []]))
+    const labelW = (it: Item) => (st.annotStyle.mode === 'labels' ? Math.max(0, ...lines.get(it)!.map((l) => g.measureText(l).width)) + 14 * k : 0)
+    const lineH = fontSize * 1.25
     for (const side of ['l', 'r'] as const) {
       const col = items.filter((it) => it.side === side).sort((a, b) => a.ay - b.ay)
       if (!col.length) continue
-      const maxW = Math.max(...col.map((c) => labelW(c.text)))
+      const maxW = Math.max(...col.map((c) => labelW(c)))
       const margin = 14 * k + R + maxW
       let x = side === 'l' ? minX - 46 * k : maxX + 46 * k
       x = side === 'l' ? Math.max(x, f.x + margin) : Math.min(x, f.x + f.w - margin)
@@ -293,11 +349,14 @@ export function drawOverlay(g: CanvasRenderingContext2D, camera: THREE.Perspecti
           else top = legend.y + legend.h + 10 * k
         }
       }
-      // de-overlap vertically
+      // de-overlap vertically (multi-line labels need more room)
       let prev = -Infinity
+      let prevH = 0
       for (const c of col) {
-        c.y = Math.max(c.ay, prev + gap, top)
+        const hgt = Math.max(1, lines.get(c)!.length) * lineH
+        c.y = Math.max(c.ay, prev + Math.max(gap, (prevH + hgt) / 2 + 6 * k), top + hgt / 2)
         prev = c.y
+        prevH = hgt
       }
       const overflow = prev - bottom
       if (overflow > 0) for (const c of col) c.y -= overflow
@@ -325,7 +384,7 @@ export function drawOverlay(g: CanvasRenderingContext2D, camera: THREE.Perspecti
         g.textBaseline = 'middle'
         g.fillText(String(c.num), bx, by + 0.5 * k)
         if (st.annotStyle.mode === 'labels') {
-          text(c.text, side === 'l' ? bx - R - 6 * k : bx + R + 6 * k, by, side === 'l' ? 'right' : 'left', fontSize)
+          labelBlock(lines.get(c)!, side === 'l' ? bx - R - 8 * k : bx + R + 8 * k, by, side === 'l' ? 'right' : 'left', fontSize)
         }
       }
     }

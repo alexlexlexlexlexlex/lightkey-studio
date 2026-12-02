@@ -59,6 +59,13 @@ Construit avec [three.js](https://threejs.org), [React Three Fiber](https://r3f.
 - **Export GLB** de l'état affiché, en mètres réels (Twinmotion, Unreal, Blender…).
 - **Projets** `.lightkey` (modèle, matériaux, vues et réglages réunis) et sauvegarde automatique dans le navigateur.
 
+### Fiable et sûr
+
+Rien ne quitte votre ordinateur. Les fichiers importés sont vérifiés avant d'être utilisés, un
+modèle ne va jamais chercher de ressources sur Internet, votre travail non enregistré n'est jamais
+remplacé sans confirmation (et peut être rétabli), et les visionneuses envoyées aux clients sont des
+fichiers autonomes qui ne peuvent pas exécuter de code injecté.
+
 ## Installer comme une application
 
 Ouvrez <https://alexlexlexlexlexlex.github.io/lightkey-studio/app/> dans **Chrome** ou **Edge** et cliquez **« Installer l'application »** dans la barre du

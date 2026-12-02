@@ -53,3 +53,30 @@ input[type="color"].swatch::-moz-color-swatch { border: 1px solid #52525b; borde
 :root[data-theme='light'] input[type='range'].slider {
   background: linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) var(--fill, 50%), #d4d4d8 var(--fill, 50%), #d4d4d8 100%);
 }
+
+/* Labels drawn over the 3D view keep the dark palette in both themes (readable on any render) */
+:root[data-theme='light'] .keep-dark {
+  --color-zinc-50: oklch(98.5% 0 0);
+  --color-zinc-100: oklch(96.7% 0.001 286.375);
+  --color-zinc-200: oklch(92% 0.004 286.32);
+  --color-zinc-300: oklch(87.1% 0.006 286.286);
+  --color-zinc-400: oklch(70.5% 0.015 286.067);
+  --color-zinc-500: oklch(55.2% 0.016 285.938);
+  --color-zinc-600: oklch(44.2% 0.017 285.786);
+  --color-zinc-700: oklch(37% 0.013 285.805);
+  --color-zinc-800: oklch(27.4% 0.006 286.033);
+  --color-zinc-900: oklch(21% 0.006 285.885);
+  --color-zinc-950: oklch(14.1% 0.005 285.823);
+  --color-amber-300: oklch(87.9% 0.169 91.605);
+  --color-sky-200: oklch(90.1% 0.058 230.902);
+  --color-sky-300: oklch(82.8% 0.111 230.318);
+  color-scheme: dark;
+}
+
+/* Touch screens: controls large enough to be hit with a finger */
+@media (pointer: coarse) {
+  button, select, [role='tab'], [role='button'] { min-height: 32px; min-width: 32px; }
+  input[type='range'].slider { height: 6px; }
+  input[type='range'].slider::-webkit-slider-thumb { width: 22px; height: 22px; }
+  input[type='checkbox'] { width: 18px; height: 18px; }
+}

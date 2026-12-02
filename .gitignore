@@ -7,6 +7,8 @@ dist/
 # OpenCascade runtime is copied from node_modules by `npm install` (postinstall)
 public/occt/*
 !public/occt/worker.js
+# exported-viewer runtime, built by `npm run viewer`
+public/viewer/
 
 # editor / OS / local tooling
 .claude/

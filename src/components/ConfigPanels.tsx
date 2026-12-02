@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { addChoice, addMaterialGroup, addPartsGroup, applyChoice, applyStudio, captureStudio, choiceSwatch, renderAllStudios } from '../lib/options'
-import { exportTurntable } from '../lib/turntable'
 import { Section, Segmented } from './ui'
 import { t } from '../i18n'
 
@@ -187,7 +186,7 @@ export function TurntableSection() {
       </div>
       <button
         disabled={!model}
-        onClick={() => void exportTurntable({ frames, size, quality: 0.86 })}
+        onClick={() => void import('../lib/turntable').then((m) => m.exportTurntable({ frames, size, quality: 0.86 }))}
         className="w-full rounded-md border border-zinc-700 py-2 text-sm text-zinc-200 transition hover:bg-zinc-800 disabled:opacity-40"
       >
         {t('Exporter le tour 360° (.html)')}

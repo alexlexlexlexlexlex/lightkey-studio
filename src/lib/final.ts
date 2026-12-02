@@ -8,7 +8,7 @@ import { installLensShift } from './post'
 import { realScale } from './overlay'
 import { lightFrame } from './lighting'
 import { getAsset } from './assets'
-import { hideNonProduct } from './scenefilter'
+import { hideNonProduct, withShadowsOnly } from './scenefilter'
 import { aiDenoiserSupported, denoiseHDR, loadDenoiser } from './denoise'
 
 /**
@@ -402,6 +402,19 @@ export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ 
   if (ownsProgress) st.set({ exporting: { label: t('Préparation de la scène…'), done: 0, total: target } })
   await new Promise((r) => setTimeout(r, 60)) // let React drop outlines / paint the progress
   const restoreOutput = beginOutput(w, h, crop, st.transparentCapture)
+  // ground shadow without a traced floor (environment or photo background): the viewport's soft
+  // shadow is rendered on its own and multiplied over the traced image
+  let shadowLayer: HTMLCanvasElement | null = null
+  if (st.groundShadow && !st.transparentCapture && !wantsSweep()) {
+    shadowLayer = withShadowsOnly(scene, () => {
+      gl.render(scene, camera)
+      const c = document.createElement('canvas')
+      c.width = w
+      c.height = h
+      c.getContext('2d')!.drawImage(gl.domElement, 0, 0, w, h)
+      return c
+    })
+  }
   const restoreScene = prepareScene(scene, camera, st.transparentCapture)
   let canvas: HTMLCanvasElement | null = null
   try {
@@ -468,6 +481,12 @@ export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ 
     present(gl, st.transparentCapture, denoised ?? undefined)
     denoised?.dispose()
     canvas = composite(w, h, crop)
+    if (shadowLayer) {
+      const g = canvas.getContext('2d')!
+      g.globalCompositeOperation = 'multiply'
+      g.drawImage(shadowLayer, 0, 0, canvas.width, canvas.height)
+      g.globalCompositeOperation = 'source-over'
+    }
   } catch (err) {
     console.error(err)
     st.notify('error', t('Le rendu final a échoué : {e}', { e: err instanceof Error ? err.message : String(err) }))

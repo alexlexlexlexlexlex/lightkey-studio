@@ -18,12 +18,10 @@ import { hideSelection, nodeLabel, selectedMeshes, showAll, toggleGhostSelection
 import { formatLength, realScale, visibleBox } from '../lib/overlay'
 import { applyVariant, captureVariant, importRevision, reloadModel } from '../lib/project'
 import { exportVariants } from '../lib/variants'
-import { exportBoard } from '../lib/board'
-import { exportGLB, exportViewer } from '../lib/exporters'
 import type { FileUnit } from '../lib/model'
 import { getRestBox, levelOptions, unitData, unitOfPart } from '../lib/explode'
 import { partSectionMode, type PartSectionMode } from '../lib/section'
-import { captureImage, cropRect, exportVideo, imageDims, togglePreview, videoDims } from '../lib/render'
+import { captureImage, cropRect, exportVideo, imageDims, togglePreview, videoCrop, videoDims } from '../lib/render'
 import { ColorField, Section, Segmented, Slider, Toggle } from './ui'
 import { LabelsSection, MaterialEditor } from './MaterialPanels'
 import { DofSection, ImageStyleSection, LightingPanel, ShiftSection } from './LightPanels'
@@ -33,25 +31,57 @@ import { PhotoSection } from './PhotoPanel'
 import { MODEL_EXT } from '../lib/model'
 import { t } from '../i18n'
 
+/** On the Scene tab: one click to the selected part's material. */
+function MaterialShortcut() {
+  const sel = useStore((s) => s.selection.length)
+  const set = useStore((s) => s.set)
+  return (
+    <div className="border-b border-zinc-800 px-4 py-3">
+      <button
+        className="w-full rounded-md border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800"
+        onClick={() => set({ rightTab: 'material' })}
+      >
+        {sel ? t('Modifier le matériau de la sélection →') : t('Matériaux et étiquettes →')}
+      </button>
+    </div>
+  )
+}
+
 export default function Inspector() {
   const tab = useStore((s) => s.rightTab)
   const set = useStore((s) => s.set)
   const tabs: [RightTab, string][] = [
     ['scene', t('Scène')],
+    ['material', t('Matériau')],
     ['tech', t('Technique')],
     ['annotate', t('Annoter')],
     ['camera', t('Caméra')],
     ['light', t('Lumière')],
     ['export', 'Export'],
   ]
+  // arrow keys move between tabs (ARIA tabs pattern)
+  const onKey = (e: React.KeyboardEvent) => {
+    const i = tabs.findIndex(([id]) => id === tab)
+    const k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (!k) return
+    e.preventDefault()
+    const next = tabs[(i + k + tabs.length) % tabs.length][0]
+    set({ rightTab: next })
+    requestAnimationFrame(() => document.getElementById(`tab-${next}`)?.focus())
+  }
   return (
-    <aside className="flex w-full min-w-0 flex-col border-l border-zinc-800 bg-zinc-900/95">
-      <div className="flex gap-0.5 border-b border-zinc-800 p-2">
+    <div className="flex w-full min-w-0 flex-col border-l border-zinc-800 bg-zinc-900/95">
+      <div className="grid grid-cols-4 gap-0.5 border-b border-zinc-800 p-2" role="tablist" aria-label={t('Réglages')} onKeyDown={onKey}>
         {tabs.map(([id, label]) => (
           <button
             key={id}
+            id={`tab-${id}`}
+            role="tab"
+            aria-selected={tab === id}
+            aria-controls="inspector-panel"
+            tabIndex={tab === id ? 0 : -1}
             onClick={() => set({ rightTab: id })}
-            className={`flex-1 rounded-md px-1 py-1.5 text-[11px] font-medium transition ${
+            className={`min-w-0 truncate rounded-md px-1 py-1.5 text-[11px] font-medium transition ${
               tab === id ? 'bg-zinc-700 text-zinc-50' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
             }`}
           >
@@ -59,15 +89,20 @@ export default function Inspector() {
           </button>
         ))}
       </div>
-      <div className="scroll-thin flex-1 overflow-y-auto">
+      <div id="inspector-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="scroll-thin flex-1 overflow-y-auto">
         {tab === 'scene' && (
           <>
             <ModelSection />
             <SceneTree />
-            <MaterialEditor />
-            <LabelsSection />
+            <MaterialShortcut />
             <VariantsSection />
             <OptionsSection />
+          </>
+        )}
+        {tab === 'material' && (
+          <>
+            <MaterialEditor />
+            <LabelsSection />
           </>
         )}
         {tab === 'tech' && <TechPanel />}
@@ -76,7 +111,7 @@ export default function Inspector() {
         {tab === 'light' && <LightingPanel />}
         {tab === 'export' && <ExportPanel />}
       </div>
-    </aside>
+    </div>
   )
 }
 
@@ -169,10 +204,10 @@ function SceneTree() {
       title={t('Arborescence ({n} pièces)', { n: parts.length })}
       right={
         <div className="flex gap-2 text-[11px]">
-          <button onClick={() => expandAll(true)} className="text-zinc-400 hover:text-zinc-50" title={t("Tout déplier")}>
+          <button onClick={() => expandAll(true)} className="text-zinc-400 hover:text-zinc-50" title={t("Tout déplier")} aria-label={t("Tout déplier")}>
             ⊞
           </button>
-          <button onClick={() => expandAll(false)} className="text-zinc-400 hover:text-zinc-50" title={t("Tout replier")}>
+          <button onClick={() => expandAll(false)} className="text-zinc-400 hover:text-zinc-50" title={t("Tout replier")} aria-label={t("Tout replier")}>
             ⊟
           </button>
         </div>
@@ -183,6 +218,8 @@ function SceneTree() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t("Rechercher une pièce…")}
+          aria-label={t("Rechercher une pièce…")}
+          type="search"
           className="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-zinc-100 placeholder:text-zinc-500"
         />
         <button
@@ -196,7 +233,12 @@ function SceneTree() {
           {t("Tout voir")}
         </button>
       </div>
-      <ul className="scroll-thin -mx-2 max-h-80 overflow-y-auto">
+      {query && rows.length === 0 && (
+        <p role="status" className="text-[11px] text-zinc-500">
+          {t('Aucune pièce ne contient « {q} ».', { q: q.trim() })}
+        </p>
+      )}
+      <ul className="scroll-thin -mx-2 max-h-80 overflow-y-auto" role="tree" aria-label={t('Arborescence du modèle')} aria-multiselectable="true">
         {rows.map(({ o, depth, kids }) => {
           const id = o.uuid
           const isMesh = partIds.has(id)
@@ -206,6 +248,10 @@ function SceneTree() {
           return (
             <li
               key={id}
+              role="treeitem"
+              aria-level={depth + 1}
+              aria-selected={selected.has(id)}
+              aria-expanded={kids.length ? open.has(id) || !!query : undefined}
               onMouseEnter={() => isMesh && st().set({ hoveredId: id })}
               onMouseLeave={() => isMesh && st().set({ hoveredId: null })}
               className={`group flex items-center gap-1 rounded-md py-[3px] pr-1.5 text-xs ${
@@ -215,12 +261,17 @@ function SceneTree() {
             >
               <button
                 onClick={() => kids.length && toggleOpen(id)}
+                aria-label={open.has(id) || query ? t('Replier {name}', { name: label }) : t('Déplier {name}', { name: label })}
+                tabIndex={kids.length ? 0 : -1}
+                aria-hidden={kids.length ? undefined : true}
                 className={`w-3.5 shrink-0 text-[9px] text-zinc-500 ${kids.length ? 'hover:text-zinc-50' : 'invisible'}`}
               >
                 {open.has(id) || query ? '▼' : '▶'}
               </button>
               <button
                 title={hidden ? t('Afficher') : t('Masquer')}
+                aria-label={hidden ? t('Afficher {name}', { name: label }) : t('Masquer {name}', { name: label })}
+                aria-pressed={hidden}
                 onClick={() => {
                   o.userData.hidden = !hidden
                   st().bump()
@@ -237,6 +288,7 @@ function SceneTree() {
               {renaming === id ? (
                 <input
                   autoFocus
+                  aria-label={t('Nouveau nom')}
                   defaultValue={label}
                   onBlur={(e) => {
                     const v = e.target.value.trim()
@@ -258,7 +310,14 @@ function SceneTree() {
                 <button
                   onClick={(e) => click(e, o)}
                   onDoubleClick={() => setRenaming(id)}
-                  title={t("Clic : sélectionner · Ctrl/Maj : sélection multiple · double-clic : renommer")}
+                  onKeyDown={(e) => {
+                    if (e.key === 'F2') {
+                      e.preventDefault()
+                      setRenaming(id)
+                    }
+                  }}
+                  aria-label={label}
+                  title={t("Clic : sélectionner · Ctrl/Maj : sélection multiple · double-clic ou F2 : renommer")}
                   className="min-w-0 flex-1 truncate text-left"
                 >
                   {label}
@@ -666,7 +725,7 @@ function ExportPanel() {
   const crop = cropRect(vp.w, vp.h, aspect)
   const full = imageDims(crop, imageSize)
   const img = region ? { w: Math.round(full.w * region.w), h: Math.round(full.h * region.h) } : full
-  const vid = videoDims(crop, video.quality)
+  const vid = videoDims(videoCrop(vp.w, vp.h, aspect), video.quality)
   const anim = useStore((s) => s.animation)
   const frames = Math.round((video.source === 'timeline' ? anim.duration : video.duration) * video.fps)
 
@@ -803,6 +862,7 @@ function ExportPanel() {
         </div>
         <div className="text-[11px] text-zinc-500">
           {t("Sortie :")}{' '}<span className="tabular-nums text-zinc-300">{vid.w} × {vid.h}</span> · {frames} images
+          {(aspect === 'view' || aspect === 'photo') && ` · ${t('cadrage 16:9 (choisissez un format ci-dessus pour un autre cadrage)')}`}
           {video.format === 'png' && ` · ${t('séquence PNG (dossier ou .zip)')}`}
         </div>
         <div className="flex gap-2">
@@ -979,15 +1039,26 @@ function VariantsSection() {
 
 /* ================= Technique: render style ================= */
 
+/** Background before switching to the line style (restored when leaving it). */
+let lineBackup: { showEnvBackground: boolean; bgColor: string; groundShadow: boolean } | null = null
+
 function StyleSection() {
   const style = useStore((s) => s.renderStyle)
   const xray = useStore((s) => s.xrayOpacity)
   const lineWidth = useStore((s) => s.lineWidth)
   const set = useStore((s) => s.set)
   const pick = (v: RenderStyle) => {
-    // a line drawing reads best on white paper
-    if (v === 'line') set({ renderStyle: v, showEnvBackground: false, bgColor: '#ffffff', groundShadow: false })
-    else set({ renderStyle: v })
+    const st = useStore.getState()
+    if (v === st.renderStyle) return
+    // a line drawing reads best on white paper; leaving it gives back the previous background
+    if (v === 'line') {
+      lineBackup = { showEnvBackground: st.showEnvBackground, bgColor: st.bgColor, groundShadow: st.groundShadow }
+      set({ renderStyle: v, showEnvBackground: false, bgColor: '#ffffff', groundShadow: false })
+    } else if (st.renderStyle === 'line' && lineBackup) {
+      const untouched = !st.showEnvBackground && st.bgColor === '#ffffff' && !st.groundShadow
+      set({ renderStyle: v, ...(untouched ? lineBackup : {}) })
+      lineBackup = null
+    } else set({ renderStyle: v })
   }
   return (
     <Section title={t("Style de rendu")}>
@@ -1044,6 +1115,8 @@ function AnnotatePanel() {
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-[10px] font-bold text-zinc-900">{i + 1}</span>
                 <input
                   value={a.text}
+                  maxLength={200}
+                  aria-label={t('Texte de l’annotation {n}', { n: i + 1 })}
                   onChange={(e) => st.set({ annotations: annotations.map((x) => (x.id === a.id ? { ...x, text: e.target.value } : x)) })}
                   className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1.5 py-1 text-xs text-zinc-200 hover:border-zinc-700 focus:border-zinc-600 focus:outline-none"
                 />
@@ -1357,7 +1430,7 @@ function BoardSection() {
         disabled={busy}
         onClick={async () => {
           setBusy(true)
-          await exportBoard()
+          await (await import('../lib/board')).exportBoard()
           setBusy(false)
         }}
         className="w-full rounded-md bg-accent-strong py-2 text-sm font-medium text-white shadow transition hover:bg-sky-400 disabled:opacity-50"
@@ -1385,7 +1458,7 @@ function ShareSection() {
       <Section title={t("Visionneuse et configurateur web")}>
         <button
           disabled={!!busy}
-          onClick={() => run('viewer', exportViewer)}
+          onClick={() => run('viewer', async () => (await import('../lib/exporters')).exportViewer())}
           className="w-full rounded-md border border-zinc-700 py-2 text-sm text-zinc-100 transition hover:bg-zinc-800 disabled:opacity-50"
         >
           {busy === 'viewer' ? t('Export…') : t('Exporter la visionneuse (.html)')}
@@ -1398,7 +1471,7 @@ function ShareSection() {
         {hasFlows && <Toggle label={t("Inclure les flux (tubes)")} checked={flows} onChange={setFlows} />}
         <button
           disabled={!!busy}
-          onClick={() => run('glb', () => exportGLB(flows))}
+          onClick={() => run('glb', async () => (await import('../lib/exporters')).exportGLB(flows))}
           className="w-full rounded-md border border-zinc-700 py-2 text-sm text-zinc-100 transition hover:bg-zinc-800 disabled:opacity-50"
         >
           {busy === 'glb' ? t('Export…') : t("Exporter l'état actuel (.glb)")}

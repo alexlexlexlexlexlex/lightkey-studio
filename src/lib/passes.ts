@@ -4,11 +4,13 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js'
 import { useStore, viewportApi } from '../store'
 import { t } from '../i18n'
-import { beginOutput, downloadBlob, exportCancelled, fileBase, outputFrame, renderStill, resetCancel } from './render'
+import { beginOutput, downloadBlob, exportCancelled, fileBase, outputFrame, renderStill, resetCancel, withoutOverlay } from './render'
 import { hideNonProduct } from './scenefilter'
 import { lightFrame } from './lighting'
 import { realMaterials } from './display'
 import { stableNodes } from './nodes'
+import { PRESET_BY_ID, type PresetId } from './materials'
+import { withShadowsOnly } from './scenefilter'
 
 /**
  * Compositing passes, all at the export frame / region and size, zipped as PNGs:
@@ -85,9 +87,14 @@ function materialKey(mesh: THREE.Mesh) {
   // same project material, or same preset + colour = same finish
   return (m.userData.lib as string) || (m.userData.presetId ? `${m.userData.presetId}:${colour}` : '') || m.name || m.uuid
 }
+/** Name shown in the CSV: the material's name as in the app, with its colour for presets. */
 function materialLabel(mesh: THREE.Mesh) {
   const m = realMaterials(mesh)[0]
-  return (m.userData.customName as string) || (m.userData.presetId as string) || m.name || t('Matériau d’origine')
+  if (m.userData.customName) return m.userData.customName as string
+  const preset = PRESET_BY_ID[m.userData.presetId as PresetId]
+  const colour = (m as THREE.MeshStandardMaterial).color?.getHexString()
+  if (preset) return colour ? `${t(preset.name)} #${colour}` : t(preset.name)
+  return m.name || t('Matériau d’origine')
 }
 
 export async function exportPasses() {
@@ -105,7 +112,8 @@ export async function exportPasses() {
     // 1. beauty (current engine, with annotations)
     step(0, t('Passe : beauté'))
     await new Promise((r) => setTimeout(r, 60))
-    const beauty = await renderStill()
+    // beauty: the image itself, without annotations / dimensions (they are not a render pass)
+    const beauty = await withoutOverlay(() => renderStill())
     if (!beauty || exportCancelled()) return
     files['01_beauty.png'] = new Uint8Array(await beauty.blob.arrayBuffer())
 
@@ -131,41 +139,14 @@ export async function exportPasses() {
       }
     }
 
-    // 3. shadow layer: everything but the product (shadows, floor) on white
+    // 3. shadow layer: ground shadows only, on white (multiply it over a background)
     step(2, t('Passe : ombres'))
     {
       const restore = out(false)
-      const undo: (() => void)[] = []
-      for (const p of useStore.getState().parts) {
-        for (const m of [p.mesh.material].flat()) {
-          const cw = m.colorWrite
-          const dw = m.depthWrite
-          m.colorWrite = false
-          m.depthWrite = false
-          undo.push(() => ((m.colorWrite = cw), (m.depthWrite = dw)))
-        }
-        for (const c of p.mesh.children) {
-          if (c.userData.labelHelper || c.userData.displayHelper) {
-            const v = c.visible
-            c.visible = false
-            undo.push(() => (c.visible = v))
-          }
-        }
-      }
-      scene.traverse((o) => {
-        if (o.userData.captureHidden && o.visible) {
-          o.visible = false
-          undo.push(() => (o.visible = true))
-        }
-      })
-      const bg = scene.background
-      scene.background = new THREE.Color('#ffffff')
       try {
-        gl.render(scene, camera)
+        withShadowsOnly(scene, () => gl.render(scene, camera))
         files['03_shadow.png'] = await canvasPng(gl.domElement)
       } finally {
-        scene.background = bg
-        undo.reverse().forEach((f) => f())
         restore()
       }
     }

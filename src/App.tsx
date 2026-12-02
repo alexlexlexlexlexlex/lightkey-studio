@@ -4,14 +4,19 @@ import Library from './components/Library'
 import Inspector from './components/Inspector'
 import Timeline from './components/Timeline'
 import { useStore, viewportApi } from './store'
-import { importFiles, loadDemo } from './lib/actions'
+import { importFiles, loadDemo, relocalizeDemo } from './lib/actions'
 import { captureImage } from './lib/render'
 import { initAutosave, restoreAutosave, saveProjectFile } from './lib/project'
 import { initHistory, redo, undo } from './lib/history'
-import { handleShortcut, SHORTCUTS } from './lib/shortcuts'
+import { handleShortcut, keyLabel, SHORTCUTS } from './lib/shortcuts'
 import { nodeLabel, selectedNodes } from './lib/selection'
 import type { GizmoMode } from './store'
-import { fmtNumber, t } from './i18n'
+import { ensureLang, fmtNumber, t } from './i18n'
+import { ConfirmDialog, Modal } from './components/Dialogs'
+import { isPersistent } from './lib/project'
+import { onMissingFiles } from './lib/model'
+
+onMissingFiles((text) => useStore.getState().notify('info', text))
 
 let booted = false
 let bootDone: Promise<void> = Promise.resolve()
@@ -79,36 +84,119 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = ui.theme
   }, [ui.theme])
+  useEffect(() => {
+    document.documentElement.lang = ui.lang
+    relocalizeDemo()
+  }, [ui.lang])
+  const modelName = useStore((s) => s.modelName)
+  useEffect(() => {
+    document.title = modelName ? `${modelName.replace(/\.[^.]+$/, '')} — Lightkey Studio` : 'Lightkey Studio'
+  }, [modelName])
 
   const timelineOpen = useStore((s) => s.timelineOpen)
+  const width = useWindowWidth()
+  // small screens: the side panels float over the 3D view instead of squeezing it
+  const overlay = width < 1100
+  const setUi = useStore((s) => s.setUi)
+  useEffect(() => {
+    // first start on a smaller screen: give the room to the 3D view
+    if (innerWidth < 1280 && !localStorage.getItem('lightkey-ui-layout')) {
+      setUi({ leftOpen: false, rightOpen: innerWidth >= 900 })
+      try {
+        localStorage.setItem('lightkey-ui-layout', '1')
+      } catch {
+        /* private mode */
+      }
+    }
+  }, [setUi])
+  const panelW = (w: number) => Math.min(w, Math.max(260, width - 48))
   return (
     <div className="flex h-full flex-col bg-zinc-950 text-zinc-100 select-none">
       <TopBar key={'top' + ui.lang} />
-      <div className="flex min-h-0 flex-1">
+      {width < 700 && <SmallScreenNotice />}
+      <div className="relative flex min-h-0 flex-1">
         {ui.leftOpen && (
           <>
-            <div className="flex shrink-0" style={{ width: ui.leftWidth }}>
+            <aside
+              aria-label={t('Bibliothèque')}
+              className={overlay ? 'absolute inset-y-0 left-0 z-40 flex shadow-2xl' : 'flex shrink-0'}
+              style={{ width: overlay ? panelW(ui.leftWidth) : ui.leftWidth }}
+            >
               <Library key={'lib' + ui.lang} />
-            </div>
-            <Splitter side="left" />
+            </aside>
+            {!overlay && <Splitter side="left" />}
           </>
         )}
-        <div className="flex min-w-0 flex-1 flex-col">
+        <main className="flex min-w-0 flex-1 flex-col">
           <Viewport />
           {timelineOpen && <Timeline key={'tl' + ui.lang} />}
-        </div>
+        </main>
         {ui.rightOpen && (
           <>
-            <Splitter side="right" />
-            <div className="flex shrink-0" style={{ width: ui.rightWidth }}>
+            {!overlay && <Splitter side="right" />}
+            <aside
+              aria-label={t('Réglages')}
+              className={overlay ? 'absolute inset-y-0 right-0 z-40 flex shadow-2xl' : 'flex shrink-0'}
+              style={{ width: overlay ? panelW(ui.rightWidth) : ui.rightWidth }}
+            >
               <Inspector key={'insp' + ui.lang} />
-            </div>
+            </aside>
           </>
+        )}
+        {overlay && (ui.leftOpen || ui.rightOpen) && (
+          <button
+            aria-label={t('Fermer le panneau')}
+            className="absolute inset-0 z-30 bg-black/30"
+            onClick={() => setUi({ leftOpen: false, rightOpen: false })}
+          />
         )}
       </div>
       <StatusBar key={'status' + ui.lang} />
       <Toast />
       <ShortcutsHelp key={'help' + ui.lang} />
+      <ConfirmDialog />
+    </div>
+  )
+}
+
+function useWindowWidth() {
+  const [w, setW] = useState(() => innerWidth)
+  useEffect(() => {
+    const f = () => setW(innerWidth)
+    addEventListener('resize', f)
+    return () => removeEventListener('resize', f)
+  }, [])
+  return w
+}
+
+/** Phones: say clearly what to expect instead of a broken-looking interface. */
+function SmallScreenNotice() {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return sessionStorage.getItem('lightkey-small-ok') === '1'
+    } catch {
+      return false
+    }
+  })
+  if (hidden) return null
+  return (
+    <div role="note" className="flex items-start gap-2 border-b border-amber-500/30 bg-amber-950/60 px-3 py-2 text-xs text-amber-100">
+      <span className="flex-1">
+        {t('Lightkey Studio est conçu pour un ordinateur (souris, écran large). Sur téléphone, vous pouvez regarder et tourner le modèle ; les deux premiers boutons en haut à gauche ouvrent les panneaux.')}
+      </span>
+      <button
+        className="shrink-0 rounded border border-amber-400/40 px-2 py-0.5"
+        onClick={() => {
+          setHidden(true)
+          try {
+            sessionStorage.setItem('lightkey-small-ok', '1')
+          } catch {
+            /* ignore */
+          }
+        }}
+      >
+        {t('Compris')}
+      </button>
     </div>
   )
 }
@@ -147,6 +235,8 @@ function IconButton({ title, onClick, active, disabled, children }: { title: str
   return (
     <button
       title={title}
+      aria-label={title}
+      aria-pressed={active === undefined ? undefined : active}
       onClick={onClick}
       disabled={disabled}
       className={`flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-xs transition disabled:opacity-30 ${
@@ -182,10 +272,15 @@ function ToolBar() {
       <IconButton title={t("Bibliothèque (T)")} active={ui.leftOpen} onClick={() => setUi({ leftOpen: !ui.leftOpen })}>
         <Svg d="M4 5h16v14H4zM9 5v14" />
       </IconButton>
-      <IconButton title={t("Annuler (Ctrl+Z)")} disabled={!history.canUndo} onClick={undo}>
+      <span className="lg:hidden">
+        <IconButton title={t('Panneau de droite (N)')} active={ui.rightOpen} onClick={() => setUi({ rightOpen: !ui.rightOpen })}>
+          <Svg d="M4 5h16v14H4zM15 5v14" />
+        </IconButton>
+      </span>
+      <IconButton title={keyLabel(t("Annuler (Ctrl+Z)"))} disabled={!history.canUndo} onClick={undo}>
         <Svg d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3" />
       </IconButton>
-      <IconButton title={t("Rétablir (Ctrl+Y)")} disabled={!history.canRedo} onClick={redo}>
+      <IconButton title={keyLabel(t("Rétablir (Ctrl+Y)"))} disabled={!history.canRedo} onClick={redo}>
         <Svg d="m15 14 5-5-5-5M20 9H9a5 5 0 0 0 0 10h3" />
       </IconButton>
       <div className="mx-1 h-5 w-px bg-zinc-800" />
@@ -207,15 +302,17 @@ function TopBar() {
   const input = useRef<HTMLInputElement>(null)
   const modelName = useStore((s) => s.modelName)
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-zinc-800 bg-zinc-900 px-3">
+    <header className="scroll-thin flex h-12 shrink-0 items-center gap-3 overflow-x-auto overflow-y-hidden border-b border-zinc-800 bg-zinc-900 px-3 [&_button]:whitespace-nowrap">
       <div className="flex items-center gap-2 pr-2">
         <div className="h-6 w-6 rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff,#7dd3fc_35%,#0369a1_80%)] shadow-[0_0_12px_rgba(56,189,248,.45)]" />
-        <span className="text-sm font-semibold tracking-tight">Lightkey Studio</span>
+        <span className="hidden text-sm font-semibold tracking-tight whitespace-nowrap sm:inline">Lightkey Studio</span>
       </div>
       <div className="h-5 w-px bg-zinc-800" />
       <ToolBar />
       <div className="h-5 w-px bg-zinc-800" />
-      <span className="min-w-0 truncate text-xs text-zinc-400">{modelName}</span>
+      <span className="min-w-12 max-w-64 truncate text-xs text-zinc-400" title={modelName}>
+        {modelName}
+      </span>
       <div className="ml-auto flex items-center gap-2">
         <InstallButton />
         <button
@@ -234,7 +331,8 @@ function TopBar() {
         </button>
         <div className="h-5 w-px bg-zinc-800" />
         <button
-          onClick={loadDemo}
+          onClick={() => void loadDemo({ ask: true })}
+          title={t('Recharge le modèle de démonstration (la scène actuelle peut être rétablie)')}
           className="rounded-md px-3 py-1.5 text-xs text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-200"
         >
           {t("Démo")}
@@ -282,39 +380,85 @@ function TopBar() {
 
 function StatusBar() {
   const parts = useStore((s) => s.parts.length)
-  const tris = useStore((s) => s.triangles)
+  // counted from the current parts (copies and removals included)
+  const tris = useStore((s) =>
+    Math.round(
+      s.parts.reduce((n, p) => {
+        const g = p.mesh.geometry
+        return n + (g.index ? g.index.count : (g.attributes.position?.count ?? 0)) / 3
+      }, 0),
+    ),
+  )
   useStore((s) => s.selection)
   useStore((s) => s.matVersion)
   const isolated = useStore((s) => s.isolated)
   const nodes = selectedNodes()
   const selected = nodes.length > 1 ? t('{n} éléments', { n: nodes.length }) : nodes[0] ? nodeLabel(nodes[0]) : null
   return (
-    <footer className="flex h-7 shrink-0 items-center gap-4 border-t border-zinc-800 bg-zinc-900 px-3 text-[11px] text-zinc-500">
+    <footer className="flex h-7 shrink-0 items-center gap-4 overflow-hidden whitespace-nowrap border-t border-zinc-800 bg-zinc-900 px-3 text-[11px] text-zinc-500">
       <span>{t('{n} pièce(s)', { n: parts })}</span>
-      <span>{fmtNumber(tris)} triangles</span>
+      <span className="hidden sm:inline">{fmtNumber(tris)} triangles</span>
       {selected && (
         <span>
           {t("Sélection :")}{' '}<span className="text-sky-300">{selected}</span>
         </span>
       )}
       {isolated && <span className="text-amber-300">{t("Isolement actif (Maj+H pour quitter)")}</span>}
-      <span className="ml-auto">{t("Sauvegarde automatique ·")}{' '}<kbd className="text-zinc-300">?</kbd>{' '}{t("raccourcis clavier")}</span>
+      <span className="ml-auto">
+        {isPersistent() ? (
+          t('Sauvegarde automatique')
+        ) : (
+          <a className="text-amber-300 underline-offset-2 hover:underline" href={location.pathname} title={t('Quitter la démonstration et retrouver votre session sauvegardée')}>
+            {t('Démonstration : rien n’est sauvegardé')}
+          </a>
+        )}
+        <span className="hidden md:inline">
+          {' · '}
+          <kbd className="text-zinc-300">?</kbd> {t('raccourcis et à propos')}
+          {' · '}v{__APP_VERSION__}
+        </span>
+      </span>
     </footer>
   )
 }
 
 function Toast() {
   const toast = useStore((s) => s.toast)
-  if (!toast) return null
+  // the live regions stay in the page so screen readers announce every message
   return (
-    <div className="pointer-events-none fixed bottom-10 left-1/2 z-50 -translate-x-1/2">
-      <div
-        className={`rounded-lg px-4 py-2 text-sm shadow-2xl ring-1 backdrop-blur ${
-          toast.kind === 'error' ? 'bg-red-950/90 text-red-100 ring-red-500/40' : 'bg-zinc-800/95 text-zinc-100 ring-white/10'
-        }`}
-      >
-        {toast.text}
+    <div className="pointer-events-none fixed bottom-10 left-1/2 z-50 flex max-w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 justify-center">
+      <div role="status" aria-live="polite" className="contents">
+        {toast && toast.kind !== 'error' && <ToastBody toast={toast} />}
       </div>
+      <div role="alert" aria-live="assertive" className="contents">
+        {toast && toast.kind === 'error' && <ToastBody toast={toast} />}
+      </div>
+    </div>
+  )
+}
+function ToastBody({ toast }: { toast: NonNullable<ReturnType<typeof useStore.getState>['toast']> }) {
+  return (
+    <div
+      className={`pointer-events-auto flex items-center gap-3 rounded-lg px-4 py-2 text-sm shadow-2xl ring-1 backdrop-blur ${
+        toast.kind === 'error' ? 'bg-red-950/90 text-red-100 ring-red-500/40' : 'bg-zinc-800/95 text-zinc-100 ring-white/10'
+      }`}
+    >
+      <span>{toast.text}</span>
+      {toast.action && (
+        <button
+          className="shrink-0 rounded-md border border-white/20 px-2 py-0.5 text-xs font-medium hover:bg-white/10"
+          onClick={() => {
+            const run = toast.action!.run
+            useStore.getState().set({ toast: null })
+            run()
+          }}
+        >
+          {toast.action.label}
+        </button>
+      )}
+      <button className="shrink-0 px-1 text-xs opacity-60 hover:opacity-100" aria-label={t('Fermer')} onClick={() => useStore.getState().set({ toast: null })}>
+        ×
+      </button>
     </div>
   )
 }
@@ -360,7 +504,10 @@ function ThemeAndHelp() {
       </IconButton>
       <IconButton
         title={ui.lang === 'fr' ? 'Switch to English' : 'Passer en français'}
-        onClick={() => setUi({ lang: ui.lang === 'fr' ? 'en' : 'fr' })}
+        onClick={() => {
+          const lang = ui.lang === 'fr' ? 'en' : 'fr'
+          void ensureLang(lang).then(() => setUi({ lang }))
+        }}
       >
         <span className="text-[10px] font-semibold tracking-wide">{ui.lang === 'fr' ? 'EN' : 'FR'}</span>
       </IconButton>
@@ -374,14 +521,56 @@ function ThemeAndHelp() {
   )
 }
 
+function ShortcutPrefs() {
+  const singleKeys = useStore((s) => s.ui.singleKeys !== false)
+  const setUi = useStore((s) => s.setUi)
+  return (
+    <label className="mt-4 flex items-center gap-2 text-xs text-zinc-300">
+      <input type="checkbox" checked={singleKeys} onChange={(e) => setUi({ singleKeys: e.target.checked })} />
+      {t('Raccourcis à une seule touche (lettres, chiffres, ?) — à désactiver si vous utilisez la saisie vocale ou un lecteur d’écran')}
+    </label>
+  )
+}
+
+function About() {
+  const base = import.meta.env.BASE_URL
+  const repo = 'https://github.com/alexlexlexlexlexlex/lightkey-studio'
+  return (
+    <div className="mt-5 border-t border-zinc-800 pt-4 text-[11px] leading-relaxed text-zinc-400">
+      <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{t('À propos')}</h3>
+      <p>
+        Lightkey Studio v{__APP_VERSION__} — {t('logiciel libre sous licence MIT')} ·{' '}
+        <a className="text-sky-300 hover:underline" href={repo} target="_blank" rel="noreferrer">
+          {t('code source')}
+        </a>{' '}
+        ·{' '}
+        <a className="text-sky-300 hover:underline" href={`${repo}/blob/main/THIRD_PARTY_NOTICES.md`} target="_blank" rel="noreferrer">
+          {t('composants tiers et licences')}
+        </a>
+      </p>
+      <p>
+        {t('Import STEP / IGES : OpenCascade via occt-import-js, sous licence LGPL-2.1 —')}{' '}
+        <a className="text-sky-300 hover:underline" href={`${base}occt/license.occt.txt`} target="_blank" rel="noreferrer">
+          {t('licence OpenCascade')}
+        </a>{' '}
+        ·{' '}
+        <a className="text-sky-300 hover:underline" href={`${base}occt/license.occt-import-js.txt`} target="_blank" rel="noreferrer">
+          {t('licence occt-import-js')}
+        </a>
+        . {t('Débruiteur : Intel Open Image Denoise (Apache-2.0).')}
+      </p>
+    </div>
+  )
+}
+
 function ShortcutsHelp() {
   const show = useStore((s) => s.showShortcuts)
   const set = useStore((s) => s.set)
   if (!show) return null
   const groups = [...new Set(SHORTCUTS.map((s) => s.group))]
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6 backdrop-blur-sm" onClick={() => set({ showShortcuts: false })}>
-      <div className="max-h-full w-full max-w-3xl overflow-y-auto rounded-xl bg-zinc-900 p-6 shadow-2xl ring-1 ring-white/10" onClick={(e) => e.stopPropagation()}>
+    <Modal label={t('Raccourcis clavier')} wide onClose={() => set({ showShortcuts: false })}>
+      <div>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-semibold text-zinc-100">{t("Raccourcis clavier")}</h2>
           <button onClick={() => set({ showShortcuts: false })} className="text-sm text-zinc-400 hover:text-zinc-100">
@@ -396,7 +585,7 @@ function ShortcutsHelp() {
                 {SHORTCUTS.filter((s) => s.group === g).map((s) => (
                   <li key={s.keys + s.label} className="flex items-center justify-between gap-4 text-xs">
                     <span className="text-zinc-300">{t(s.label)}</span>
-                    <kbd className="shrink-0 rounded border border-zinc-700 bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-200">{t(s.keys)}</kbd>
+                    <kbd className="shrink-0 rounded border border-zinc-700 bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-200">{keyLabel(t(s.keys))}</kbd>
                   </li>
                 ))}
               </ul>
@@ -406,7 +595,9 @@ function ShortcutsHelp() {
         <p className="mt-5 text-[11px] text-zinc-500">
           {t("Les chiffres fonctionnent aussi sur le pavé numérique et en AZERTY. Le manipulateur n'est disponible qu'avec l'éclatement à 0 %.")}
         </p>
+        <ShortcutPrefs />
+        <About />
       </div>
-    </div>
+    </Modal>
   )
 }

@@ -96,6 +96,10 @@ and studios (`studios`: `{ id, name, camera: { position, target, fov }, look: { 
 choices: { groupId: choiceId } }`), the project material library (`matLib`: `{ id, name, mat: <material state> }`) and assignment rules
 (`matRules`: `{ id, pattern, target: "preset:<id>" | "lib:<id>" }`).
 
+Files are validated when they are opened: unknown keys are ignored, values of the wrong type,
+non-finite numbers, invalid colours or unknown options fall back to the defaults, and decompressed
+projects are limited to 2 GB.
+
 A `.lkmat` file (material library export) is JSON:
 `{ "app": "lightkey-studio", "kind": "materials", "version": 1, "materials": [...], "rules": [...], "assets": [{ id, name, type, data: <data URL> }] }`.
 

@@ -3,9 +3,11 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
 import { useStore, viewportApi } from '../store'
 import { applyExplode, unitDeltas } from './explode'
 import { MM_PER_UNIT } from './model'
+import { PRESET_BY_ID, type PresetId } from './materials'
 import { nodeAt, type MaterialJSON } from './nodes'
 import { downloadBlob, fileBase } from './render'
 import { getLang, t } from '../i18n'
+import { isHex } from './validate'
 
 /**
  * Prepares the live model for glTF export and runs `fn`, then puts everything back:
@@ -31,6 +33,56 @@ async function withExportableModel<T>(extras: (o: THREE.Object3D) => Record<stri
       undo.push(() => (mesh.material = shown))
     }
   })
+  // identical finishes share one material in the file (glTF viewers list each material once),
+  // named as in the app
+  const shared = new Map<string, THREE.Material>()
+  const keyOf = (m: THREE.Material) => {
+    const p = m as THREE.MeshPhysicalMaterial
+    const tex = (x: THREE.Texture | null | undefined) => x?.uuid ?? ''
+    return JSON.stringify([
+      m.type,
+      displayName(m),
+      p.color?.getHexString(),
+      p.roughness,
+      p.metalness,
+      p.transmission,
+      p.ior,
+      p.clearcoat,
+      p.clearcoatRoughness,
+      p.sheen,
+      p.iridescence,
+      p.thickness,
+      p.emissive?.getHexString(),
+      p.emissiveIntensity,
+      m.opacity,
+      m.transparent,
+      m.side,
+      tex(p.map),
+      tex(p.normalMap),
+      tex(p.roughnessMap),
+      tex(p.metalnessMap),
+      tex(p.bumpMap),
+      tex(p.alphaMap),
+      p.normalScale?.x,
+    ])
+  }
+  model.traverse((o) => {
+    const mesh = o as THREE.Mesh
+    if (!mesh.isMesh || !mesh.visible) return
+    const before = mesh.material
+    const one = (m: THREE.Material) => {
+      const k = keyOf(m)
+      const hit = shared.get(k)
+      if (hit) return hit
+      const prevName = m.name
+      m.name = displayName(m)
+      undo.push(() => (m.name = prevName))
+      shared.set(k, m)
+      return m
+    }
+    mesh.material = Array.isArray(before) ? before.map(one) : one(before)
+    undo.push(() => (mesh.material = before))
+  })
   // userData last (the steps above read it)
   model.traverse((o) => {
     const ud = o.userData
@@ -43,6 +95,12 @@ async function withExportableModel<T>(extras: (o: THREE.Object3D) => Record<stri
     undo.reverse().forEach((f) => f())
     model.updateMatrixWorld(true)
   }
+}
+
+/** Material name as shown in the app (custom / library name, preset name, file name). */
+function displayName(m: THREE.Material) {
+  const preset = PRESET_BY_ID[m.userData.presetId as PresetId]
+  return (m.userData.customName as string) || (preset ? t(preset.name) : '') || m.name || t('Matériau')
 }
 
 /* ---------------- GLB for Twinmotion (real-world metres, current state baked) ---------------- */
@@ -91,8 +149,6 @@ export async function exportGLB(includeFlows: boolean) {
 }
 
 /* ---------------- Stand-alone web viewer (single .html file) ---------------- */
-
-const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.187.0'
 
 function toBase64(buf: ArrayBuffer) {
   const bytes = new Uint8Array(buf)
@@ -176,7 +232,7 @@ export async function exportViewer() {
       env: st.envId === 'custom' ? 'studio-light' : st.envId,
       intensity: st.envIntensity,
       rotation: st.envRotation,
-      bg: st.showEnvBackground ? null : st.bgColor,
+      bg: st.showEnvBackground || !isHex(st.bgColor) ? null : st.bgColor,
       blur: st.bgBlur,
       tone: st.toneMapping,
       camera: {
@@ -203,7 +259,7 @@ export async function exportViewer() {
         ...st.views.map((v) => ({ name: v.name, position: v.position, target: v.target, fov: v.fov })),
       ],
     }
-    const html = viewerHtml(data, toBase64(glb))
+    const html = await viewerHtml(data, toBase64(glb))
     downloadBlob(new Blob([html], { type: 'text/html' }), `${fileBase()}_${st.options.length ? t('configurateur') : t('visionneuse')}.html`)
     st.notify('info', t('Visionneuse exportée ({n} Mo) — un seul fichier .html à envoyer ou héberger.', { n: (html.length / 1e6).toFixed(1) }))
   } catch (err) {
@@ -236,12 +292,40 @@ function simpleMaterial(m: MaterialJSON) {
   }
 }
 
-function viewerHtml(data: Record<string, unknown> & { title: string }, glbBase64: string) {
+/** JSON safe inside an HTML <script> block (no "</script>", no HTML comment, no line separators). */
+const scriptJson = (x: unknown) =>
+  JSON.stringify(x).replace(/[<>&\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))
+
+async function fetchText(url: string) {
+  const r = await fetch(url)
+  if (!r.ok) throw new Error(`${url}: ${r.status}`)
+  return r.text()
+}
+
+async function viewerHtml(data: Record<string, unknown> & { title: string; env: string }, glbBase64: string) {
+  const base = import.meta.env.BASE_URL
+  // the viewer runtime (three.js included) is inlined: the file never loads code from another site
+  const runtime = (await fetchText(`${base}viewer/runtime.js`)).replace(/<\/script/gi, '<\\/script')
+  let hdr = ''
+  if (data.env === 'outdoor') {
+    const r = await fetch(`${base}hdri/rooitou_park_1k.hdr`)
+    if (r.ok) hdr = toBase64(await r.arrayBuffer())
+  }
+  const txt = {
+    variants: t('Variantes'),
+    views: t('Vues'),
+    section: t('Coupe'),
+    on: t('Activer la coupe'),
+    axis: t('Axe de coupe'),
+    position: t('Position de la coupe'),
+    error: t('Impossible de lire le modèle :'),
+  }
   return `<!doctype html>
 <html lang="${getLang()}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src data: blob:; worker-src blob:" />
 <title>${esc(data.title)} — ${esc(t('visionneuse 3D'))}</title>
 <style>
   :root { --ink:#f4f4f5; --muted:#a1a1aa; --panel:rgba(20,20,24,.72); --accent:#38bdf8; }
@@ -257,8 +341,8 @@ function viewerHtml(data: Record<string, unknown> & { title: string }, glbBase64
   .bar input[type=range] { width:150px; accent-color:var(--accent); }
   .lbl { position:fixed; left:0; top:0; display:flex; align-items:center; gap:6px; pointer-events:none; white-space:nowrap; font-size:13px; transform:translate(-11px,-11px); }
   .lbl b { display:inline-flex; width:22px; height:22px; border-radius:50%; background:#111; color:#fff; align-items:center; justify-content:center; font-size:12px; box-shadow:0 0 0 2px rgba(255,255,255,.85); }
-  .lbl span { background:rgba(255,255,255,.88); color:#111; padding:2px 7px; border-radius:6px; }
-  .hint { position:fixed; left:16px; top:42px; color:var(--muted); font-size:12px; }
+  .lbl span { background:rgba(255,255,255,.92); color:#111; padding:2px 7px; border-radius:6px; white-space:normal; max-width:240px; overflow-wrap:anywhere; }
+  .hint { position:fixed; left:16px; top:44px; color:var(--ink); font-size:12px; background:var(--panel); backdrop-filter:blur(10px); padding:4px 9px; border-radius:8px; }
   #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:var(--muted); }
   .side { position:fixed; right:16px; top:50px; width:220px; max-height:calc(100vh - 130px); overflow:auto; background:var(--panel); backdrop-filter:blur(10px); border-radius:12px; padding:10px 12px; box-sizing:border-box; }
   .side:empty { display:none; }
@@ -274,7 +358,6 @@ function viewerHtml(data: Record<string, unknown> & { title: string }, glbBase64
   @media (max-width:700px) { .side { top:auto; bottom:70px; right:8px; left:8px; width:auto; max-height:35vh; } }
   @media (max-width:600px) { .hint { display:none } .bar input[type=range] { width:110px } }
 </style>
-<script type="importmap">{ "imports": { "three": "${THREE_CDN}/build/three.module.js", "three/addons/": "${THREE_CDN}/examples/jsm/" } }</script>
 </head>
 <body>
 <div id="loading">${esc(t('Chargement du modèle…'))}</div>
@@ -283,192 +366,14 @@ function viewerHtml(data: Record<string, unknown> & { title: string }, glbBase64
 <div class="side" id="side"></div>
 <div class="bar" id="bar">
   ${data.explode ? `<label>${esc(t('Vue éclatée'))} <input id="explode" type="range" min="0" max="1" step="0.005" value="0" /></label>` : ''}
-  ${(data.annotations as unknown[]).length ? `<button id="ann" class="on">${esc(t('Annotations'))}</button>` : ''}
-  <button id="spin">${esc(t('Rotation auto'))}</button>
+  ${(data.annotations as unknown[]).length ? `<button id="ann" class="on" aria-pressed="true">${esc(t('Annotations'))}</button>` : ''}
+  <button id="spin" aria-pressed="false">${esc(t('Rotation auto'))}</button>
   <button id="reset">${esc(t('Vue initiale'))}</button>
 </div>
+<script id="data" type="application/json">${scriptJson({ ...data, txt })}</script>
 <script id="glb" type="application/octet-stream">${glbBase64}</script>
-<script type="module">
-import * as THREE from 'three'
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
-const DATA = ${JSON.stringify(data)}
-const TXT = ${JSON.stringify({ variants: t('Variantes'), views: t('Vues'), section: t('Coupe'), on: t('Activer') })}
-
-const renderer = new THREE.WebGLRenderer({ antialias: true })
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-renderer.setSize(innerWidth, innerHeight)
-renderer.localClippingEnabled = true
-renderer.toneMapping = { agx: THREE.AgXToneMapping, aces: THREE.ACESFilmicToneMapping, neutral: THREE.NeutralToneMapping }[DATA.tone] ?? THREE.AgXToneMapping
-document.body.prepend(renderer.domElement)
-const scene = new THREE.Scene()
-const camera = new THREE.PerspectiveCamera(DATA.camera.fov, innerWidth / innerHeight, 0.01, 1000)
-const controls = new OrbitControls(camera, renderer.domElement)
-controls.enableDamping = true
-const home = () => { camera.position.fromArray(DATA.camera.position); controls.target.fromArray(DATA.camera.target); camera.fov = DATA.camera.fov; camera.updateProjectionMatrix(); controls.update() }
-home()
-
-// --- lighting: same studio set-ups as the app
-const pmrem = new THREE.PMREMGenerator(renderer)
-function studio(dark) {
-  const s = new THREE.Scene()
-  s.background = new THREE.Color(dark ? '#030304' : '#b9bcc2')
-  const panel = (i, pos, sc, color = '#ffffff') => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(i), side: THREE.DoubleSide }))
-    m.position.set(...pos); m.scale.set(...sc, 1); m.lookAt(0, 0, 0); s.add(m)
-  }
-  if (dark) { panel(1.6, [0, 6, 0], [4, 4]); panel(6, [-4.5, 1.5, -1.5], [0.6, 8]); panel(6, [4.5, 1.5, -1.5], [0.6, 8]); panel(0.6, [0, 1, 6], [6, 2]); panel(3, [0, 3, -7], [2.5, 2.5]) }
-  else { panel(2.4, [0, 6, 0], [10, 10]); panel(2.2, [-6, 1.5, 1], [2.5, 12]); panel(2.2, [6, 1.5, 1], [2.5, 12]); panel(1.6, [3, 2.5, 6], [5, 3]); panel(1, [0, 2, -8], [16, 6]); panel(0.5, [0, -5, 0], [14, 14], '#e8e4dc') }
-  return pmrem.fromScene(s, 0.02).texture
-}
-async function environment() {
-  if (DATA.env === 'outdoor') {
-    try {
-      const t = await new HDRLoader().loadAsync('https://raw.githack.com/pmndrs/drei-assets/456060a26bbeb8fdf79326f224b6d99b8bcce736/hdri/rooitou_park_1k.hdr')
-      t.mapping = THREE.EquirectangularReflectionMapping
-      return t
-    } catch { return studio(false) }
-  }
-  return studio(DATA.env === 'studio-dark')
-}
-environment().then((env) => {
-  scene.environment = env
-  scene.background = DATA.bg ? new THREE.Color(DATA.bg) : env
-  scene.backgroundBlurriness = DATA.blur
-  scene.environmentIntensity = DATA.intensity
-  scene.backgroundIntensity = DATA.bg ? 1 : DATA.intensity
-  scene.environmentRotation.y = scene.backgroundRotation.y = THREE.MathUtils.degToRad(DATA.rotation)
-})
-
-// soft ground shadow
-const sh = document.createElement('canvas'); sh.width = sh.height = 128
-const g = sh.getContext('2d'); const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64)
-grd.addColorStop(0, 'rgba(0,0,0,.45)'); grd.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = grd; g.fillRect(0, 0, 128, 128)
-const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sh), transparent: true, depthWrite: false }))
-shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.001; scene.add(shadow)
-
-// --- model
-const bin = Uint8Array.from(atob(document.getElementById('glb').textContent.trim()), (c) => c.charCodeAt(0))
-const exploding = []
-const labels = []
-new GLTFLoader().parse(bin.buffer, '', (gltf) => {
-  const root = gltf.scene
-  scene.add(root)
-  root.traverse((o) => {
-    if (o.userData.lightkeyExplode) exploding.push({ o, rest: o.position.clone(), d: new THREE.Vector3().fromArray(o.userData.lightkeyExplode) })
-    if (o.userData.lightkeyAnnotation) {
-      const a = DATA.annotations.find((x) => x.n === o.userData.lightkeyAnnotation)
-      const el = document.createElement('div'); el.className = 'lbl'
-      el.innerHTML = '<b>' + a.n + '</b><span></span>'; el.querySelector('span').textContent = a.text
-      document.body.appendChild(el); labels.push({ o, el })
-    }
-  })
-  root.traverse((o) => { if (o.userData.lightkeyNode !== undefined) nodes.set(o.userData.lightkeyNode, o) })
-  for (const i of DATA.hidden) { const n = nodes.get(i); if (n) n.visible = false }
-  root.traverse((o) => { if (o.isMesh) meshes.push(o) })
-  buildSide()
-  const box = new THREE.Box3().setFromObject(root); const size = box.getSize(new THREE.Vector3())
-  modelBox.copy(box)
-  shadow.scale.set(size.x * 1.8 + 0.2, size.z * 1.8 + 0.2, 1); shadow.position.x = (box.min.x + box.max.x) / 2; shadow.position.z = (box.min.z + box.max.z) / 2
-  document.getElementById('loading').remove()
-}, (e) => { document.getElementById('loading').textContent = ${JSON.stringify(t('Impossible de lire le modèle : '))} + e })
-
-// --- configuration (options, variants), views and section
-const nodes = new Map(), meshes = [], modelBox = new THREE.Box3()
-function makeMat(m, old) {
-  const p = new THREE.MeshPhysicalMaterial({
-    color: m.color, roughness: m.roughness, metalness: m.metalness, transmission: m.transmission, ior: m.ior,
-    clearcoat: m.clearcoat, clearcoatRoughness: m.clearcoatRoughness, sheen: m.sheen, sheenColor: m.sheenColor,
-    iridescence: m.iridescence, opacity: m.opacity, transparent: m.opacity < 1, thickness: m.thickness,
-    attenuationColor: m.attenuationColor, attenuationDistance: m.attenuationDistance === null ? Infinity : m.attenuationDistance,
-    emissive: m.emissive, emissiveIntensity: m.emissiveIntensity,
-  })
-  p.side = old.side; p.clippingPlanes = old.clippingPlanes
-  return p
-}
-function setMat(i, m) {
-  const n = nodes.get(i); if (!n || !m) return
-  n.traverse((x) => { if (x.isMesh) x.material = Array.isArray(x.material) ? x.material.map((o) => makeMat(m, o)) : makeMat(m, x.material) })
-}
-function chooseOption(g, ci) {
-  const c = g.choices[ci]; g.current = ci
-  if (g.kind === 'parts') {
-    const shown = new Set(c.nodes)
-    for (const o of g.choices) for (const i of o.nodes) { const n = nodes.get(i); if (n) n.visible = shown.has(i) }
-  } else for (const i of g.targets) setMat(i, c.mat)
-}
-function applyVariant(v) { for (const n of v.nodes) { const o = nodes.get(n.i); if (!o) continue; o.visible = !n.hidden; if (n.mat) setMat(n.i, n.mat) } }
-let fly = null
-function goTo(v) { fly = { p0: camera.position.clone(), p1: new THREE.Vector3().fromArray(v.position), t0: controls.target.clone(), t1: new THREE.Vector3().fromArray(v.target), f0: camera.fov, f1: v.fov, k: 0 } }
-const plane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)
-let sectionOn = false, axis = 'z', cut = 0.5
-function updateSection() {
-  const n = { x: [-1, 0, 0], y: [0, -1, 0], z: [0, 0, -1] }[axis]
-  plane.normal.set(...n)
-  const min = modelBox.min[axis], max = modelBox.max[axis]
-  plane.constant = min + (max - min) * cut
-  for (const m of meshes) for (const mat of [m.material].flat()) { mat.clippingPlanes = sectionOn ? [plane] : null; mat.side = sectionOn ? THREE.DoubleSide : THREE.FrontSide; mat.needsUpdate = true }
-  shadow.visible = !sectionOn || axis !== 'y'
-}
-function chips(title, items, onPick, current) {
-  const side = document.getElementById('side')
-  const h = document.createElement('h2'); h.textContent = title; side.appendChild(h)
-  const box = document.createElement('div'); box.className = 'chips'; side.appendChild(box)
-  items.forEach((it, i) => {
-    const b = document.createElement('button')
-    if (it.swatch) { const s = document.createElement('i'); s.style.background = it.swatch; b.appendChild(s) }
-    b.appendChild(document.createTextNode(it.name))
-    if (i === current) b.classList.add('on')
-    b.onclick = () => { onPick(i); if (current !== undefined) [...box.children].forEach((x, k) => x.classList.toggle('on', k === i)) }
-    box.appendChild(b)
-  })
-}
-function buildSide() {
-  for (const g of DATA.options) {
-    chooseOption(g, g.current)
-    chips(g.name, g.choices.map((c) => ({ name: c.name, swatch: c.mat ? c.mat.color : null })), (i) => chooseOption(g, i), g.current)
-  }
-  if (DATA.variants.length) chips(TXT.variants, DATA.variants, (i) => applyVariant(DATA.variants[i]), -1)
-  if (DATA.views.length) chips(TXT.views, DATA.views, (i) => goTo(DATA.views[i]))
-  const side = document.getElementById('side')
-  const h = document.createElement('h2'); h.textContent = TXT.section; side.appendChild(h)
-  const row = document.createElement('div'); row.className = 'sec'
-  row.innerHTML = '<input type="checkbox" id="secOn" title="' + TXT.on + '"><select id="secAxis"><option value="x">X</option><option value="y">Y</option><option value="z" selected>Z</option></select><input type="range" id="secPos" min="0" max="1" step="0.005" value="0.5">'
-  side.appendChild(row)
-  document.getElementById('secOn').onchange = (e) => { sectionOn = e.target.checked; updateSection() }
-  document.getElementById('secAxis').onchange = (e) => { axis = e.target.value; updateSection() }
-  document.getElementById('secPos').oninput = (e) => { cut = +e.target.value; if (!sectionOn) { sectionOn = true; document.getElementById('secOn').checked = true } updateSection() }
-}
-
-// --- UI
-let spin = false, showAnn = true
-const ex = document.getElementById('explode')
-ex?.addEventListener('input', () => { const t = +ex.value; for (const e of exploding) e.o.position.copy(e.rest).addScaledVector(e.d, t) })
-document.getElementById('spin').onclick = (e) => { spin = !spin; controls.autoRotate = spin; e.currentTarget.classList.toggle('on', spin) }
-document.getElementById('reset').onclick = () => { home(); if (ex) { ex.value = 0; ex.dispatchEvent(new Event('input')) } }
-const annBtn = document.getElementById('ann')
-if (annBtn) annBtn.onclick = () => { showAnn = !showAnn; annBtn.classList.toggle('on', showAnn) }
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) })
-
-const v = new THREE.Vector3()
-renderer.setAnimationLoop(() => {
-  if (fly) {
-    fly.k = Math.min(1, fly.k + 0.03); const e = 1 - Math.pow(1 - fly.k, 3)
-    camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e)
-    camera.fov = fly.f0 + (fly.f1 - fly.f0) * e; camera.updateProjectionMatrix()
-    if (fly.k >= 1) fly = null
-  }
-  controls.update()
-  renderer.render(scene, camera)
-  for (const { o, el } of labels) {
-    o.getWorldPosition(v); v.project(camera)
-    const vis = showAnn && v.z < 1
-    el.style.display = vis ? 'flex' : 'none'
-    if (vis) el.style.left = ((v.x + 1) / 2) * innerWidth + 'px', el.style.top = ((1 - v.y) / 2) * innerHeight + 'px'
-  }
-})
-</script>
+${hdr ? `<script id="hdr" type="application/octet-stream">${hdr}</script>` : ''}
+<script>${runtime}</script>
 </body>
 </html>
 `

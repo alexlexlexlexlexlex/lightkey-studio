@@ -5,10 +5,11 @@ import { ContactShadows, Environment, Lightformer, OrbitControls, Outlines, Tran
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { focalToFov, fovToFocal, useStore, viewportApi } from '../store'
 import { applyPresetToPart, importFiles } from '../lib/actions'
+import { cadImportRunning, cancelCadImport } from '../lib/model'
 import { PRESET_BY_ID, type PresetId } from '../lib/materials'
 import { applyExplode, buildUnits } from '../lib/explode'
 import { attachScene, HELPER_LAYER, partSectionMode, plane, setHatchScale, syncSection, updatePlane } from '../lib/section'
-import { cancelExport, cropRect } from '../lib/render'
+import { cancelExport, cropRect, fitDistance } from '../lib/render'
 import { scheduleAutosave } from '../lib/project'
 import { applyDisplay, setLineResolution, setLineWidth } from '../lib/display'
 import { drawOverlay, realScale, visibleBox } from '../lib/overlay'
@@ -26,6 +27,7 @@ import { dirFrom, ENV_RADIUS, placeHighlight, RIGS } from '../lib/lighting'
 import { focusDistance, installLensShift, setLensShift } from '../lib/post'
 import { GroundReflection, PostRenderer, SceneLights } from './Lights'
 import PhotoOverlay from './PhotoOverlay'
+import { ViewportErrorBoundary } from './Dialogs'
 import { photoEnvironment } from '../lib/photo'
 
 export const MATERIAL_MIME = 'application/x-lightkey-material'
@@ -39,6 +41,20 @@ export default function Viewport() {
   const set = useStore((s) => s.set)
   const ref = useRef<HTMLDivElement>(null)
   const rightDown = useRef<{ x: number; y: number } | null>(null)
+  // remounting the canvas creates a new WebGL context (after a crash or a context that never came back)
+  const [canvasKey, setCanvasKey] = useState(0)
+  const gpuLost = useStore((s) => s.gpuLost)
+  const [lostLong, setLostLong] = useState(false)
+  useEffect(() => {
+    if (!gpuLost) return setLostLong(false)
+    const id = setTimeout(() => setLostLong(true), 4000)
+    return () => clearTimeout(id)
+  }, [gpuLost])
+  const relaunch = () => {
+    useStore.getState().set({ gpuLost: false, gpuEpoch: useStore.getState().gpuEpoch + 1 })
+    void import('../lib/final').then((m) => m.resetTracer())
+    setCanvasKey((k) => k + 1)
+  }
 
   const onDragOver = (e: React.DragEvent) => {
     const types = Array.from(e.dataTransfer.types)
@@ -104,6 +120,7 @@ export default function Viewport() {
         set({ contextMenu: { x: Math.max(4, x), y: Math.max(4, y), nodeId: part ? part.id : null } })
       }}
     >
+      <ViewportErrorBoundary key={canvasKey} onRetry={relaunch}>
       <Canvas
         camera={{ position: [3.4, 2.4, 4.6], fov: focalToFov(50), near: 0.05, far: 200 }}
         dpr={[1, 1.5]}
@@ -113,10 +130,16 @@ export default function Viewport() {
           gl.localClippingEnabled = true
           gl.shadowMap.enabled = true
           gl.shadowMap.type = THREE.PCFSoftShadowMap
-          // after a GPU reset (driver timeout, sleep…) rebuild what lived only on the GPU
+          // GPU reset (driver timeout, sleep, graphics switch): stop drawing and wait for the context
+          gl.domElement.addEventListener('webglcontextlost', (e) => {
+            e.preventDefault() // lets the browser restore it
+            useStore.getState().set({ gpuLost: true })
+          })
+          // after a GPU reset rebuild what lived only on the GPU
           gl.domElement.addEventListener('webglcontextrestored', () => {
             const st = useStore.getState()
-            st.set({ gpuEpoch: st.gpuEpoch + 1 })
+            st.set({ gpuEpoch: st.gpuEpoch + 1, gpuLost: false })
+            viewportApi.invalidate?.()
             st.bump()
             void import('../lib/final').then((m) => m.resetTracer())
             st.notify('info', t('Le processeur graphique a été réinitialisé : l’éclairage a été reconstruit.'))
@@ -144,6 +167,21 @@ export default function Viewport() {
         <HudMeter />
         <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.05} maxDistance={5000} onEnd={scheduleAutosave} />
       </Canvas>
+      </ViewportErrorBoundary>
+      {gpuLost && (
+        <div role="alert" className="absolute inset-0 z-20 flex items-center justify-center bg-zinc-950/70 p-6">
+          <div className="max-w-sm rounded-xl bg-zinc-900/95 p-5 text-center shadow-2xl ring-1 ring-white/10">
+            <p className="mb-3 text-sm text-zinc-200">{t('Affichage 3D interrompu par la carte graphique (veille, changement de carte ou pilote redémarré). Votre travail est intact.')}</p>
+            {lostLong ? (
+              <button className="rounded-md bg-accent-strong px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-400" onClick={relaunch}>
+                {t('Relancer l’affichage')}
+              </button>
+            ) : (
+              <p className="text-xs text-zinc-400">{t('Reprise en cours…')}</p>
+            )}
+          </div>
+        </div>
+      )}
 
       <canvas
         ref={(c) => {
@@ -164,11 +202,9 @@ export default function Viewport() {
       <ContextMenu />
       <PatternDialog />
 
-      <div className="pointer-events-none absolute left-3 top-3 rounded-md bg-black/45 px-2.5 py-1.5 text-[11px] text-zinc-300 backdrop-blur">
-        {t("Clic : sélectionner · Glisser un matériau sur une pièce ·")}{' '}<kbd className="text-zinc-100">F</kbd>{' '}{t("recadrer")}
-      </div>
+      <ViewHint />
       {(hovered || dropTarget) && (
-        <div className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-black/55 px-2.5 py-1 text-xs text-zinc-100 backdrop-blur">
+        <div className="keep-dark pointer-events-none absolute bottom-3 left-3 rounded-md bg-black/55 px-2.5 py-1 text-xs text-zinc-100 backdrop-blur">
           {dropTarget ? (
             <>
               {t("Appliquer sur")}{' '}<b className="text-amber-300">{dropTarget}</b>
@@ -188,13 +224,19 @@ export default function Viewport() {
         </div>
       )}
       {loading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/40 backdrop-blur-sm" role="status" aria-live="polite">
           <div className="flex items-center gap-3 rounded-lg bg-zinc-900/90 px-4 py-3 text-sm text-zinc-100 shadow-xl">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-600 border-t-accent" />
             {t("Chargement…")}
+            {cadImportRunning() && (
+              <button className="ml-2 rounded-md border border-zinc-600 px-2 py-0.5 text-xs hover:bg-zinc-800" onClick={cancelCadImport}>
+                {t('Annuler')}
+              </button>
+            )}
           </div>
         </div>
       )}
+      <EnvBadge />
       <ExportOverlay />
     </div>
   )
@@ -323,6 +365,31 @@ function RegionSelector({ frame }: { frame: { x: number; y: number; w: number; h
 }
 
 /** Progress of the live final-quality preview. */
+/** Help bubble at the top of the view (hidden while a tool shows its own instructions). */
+function ViewHint() {
+  useStore((s) => s.ui.lang)
+  const mode = useStore((s) => s.interaction)
+  if (mode !== 'select') return null
+  return (
+    <div className="keep-dark pointer-events-none absolute left-3 top-3 max-w-[calc(100%-1.5rem)] rounded-md bg-black/55 px-2.5 py-1.5 text-[11px] text-zinc-200 backdrop-blur">
+      {t("Clic : sélectionner · Glisser un matériau sur une pièce ·")} <kbd className="text-zinc-50">F</kbd> {t("recadrer")}
+    </div>
+  )
+}
+
+/** The outdoor environment is downloading. */
+function EnvBadge() {
+  useStore((s) => s.ui.lang)
+  const on = useStore((s) => s.envLoading)
+  if (!on) return null
+  return (
+    <div role="status" className="keep-dark absolute right-3 top-3 z-10 flex items-center gap-2 rounded-full bg-zinc-900/85 px-3 py-1 text-[11px] text-zinc-200 shadow-lg ring-1 ring-white/10">
+      <span className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-600 border-t-accent" />
+      {t('Chargement de l’environnement…')}
+    </div>
+  )
+}
+
 function FinalBadge() {
   useStore((s) => s.ui.lang)
   const on = useStore((s) => s.finalPreview)
@@ -411,7 +478,15 @@ function SceneBridge() {
     useStore.getState().set({ viewportSize: { w: size.width, h: size.height } })
     const db = gl.getDrawingBufferSize(new THREE.Vector2())
     setLineResolution(db.x, db.y, gl.getPixelRatio())
-  }, [size.width, size.height, gl])
+    // panels shown / hidden, window resized: redraw at the new size right away
+    invalidate()
+    const id = requestAnimationFrame(() => invalidate())
+    const id2 = setTimeout(() => invalidate(), 150)
+    return () => {
+      cancelAnimationFrame(id)
+      clearTimeout(id2)
+    }
+  }, [size.width, size.height, gl, invalidate])
 
   const lensShift = useStore((s) => s.lensShift)
   useEffect(() => {
@@ -496,6 +571,29 @@ function SceneBridge() {
     } else frameAlong(VIEW_DIR.clone(), true)
   }, [model, controls])
 
+  // Exploded view: when the parts spread out of the frame, step back so they stay visible
+  const explodeAmount = useStore((s) => s.explode.amount)
+  const lastAmount = useRef(explodeAmount)
+  useEffect(() => {
+    const grew = explodeAmount > lastAmount.current
+    lastAmount.current = explodeAmount
+    const st = useStore.getState()
+    if (!grew || !controls || !st.model || st.exporting || tween.current) return
+    const sphere = visibleBox().getBoundingSphere(new THREE.Sphere())
+    if (sphere.isEmpty()) return
+    const crop = cropRect(size.width, size.height, st.aspect)
+    // the camera aims at its target, not at the parts' centre: that offset counts too
+    const reach = sphere.radius + sphere.center.distanceTo(controls.target)
+    const need = fitDistance(reach, camera.fov, crop, size.width, size.height, 1.03)
+    const off = camera.position.clone().sub(controls.target)
+    if (off.length() < need) {
+      off.setLength(need)
+      camera.position.copy(controls.target).add(off)
+      controls.update()
+      invalidate()
+    }
+  }, [explodeAmount, camera, controls, size.width, size.height, invalidate])
+
   // Focal change: dolly so the subject keeps the same size on screen (pseudo-orthographic at long focals)
   useEffect(() => {
     if (skipDolly.current) {
@@ -553,9 +651,11 @@ function SceneBridge() {
     if (box.isEmpty()) box.setFromObject(model)
     for (const o of viewportApi.frameExtras ?? []) if (o.visible) box.expandByObject(o)
     const sphere = box.getBoundingSphere(new THREE.Sphere())
-    const vFov = THREE.MathUtils.degToRad(camera.fov) / 2
-    const hFov = Math.atan(Math.tan(vFov) * camera.aspect)
-    const dist = (sphere.radius / Math.sin(Math.min(vFov, hFov))) * 1.05
+    // fit the export frame (crop), not only the window: what is framed is what gets exported
+    const { viewportSize: vp, aspect } = useStore.getState()
+    const w = vp.w || size.width
+    const h = vp.h || size.height
+    const dist = fitDistance(sphere.radius, camera.fov, cropRect(w, h, aspect), w, h, 1.05)
     viewportApi.goTo?.(sphere.center.clone().addScaledVector(dir, dist), sphere.center, camera.fov, instant)
   }
 
@@ -716,13 +816,14 @@ function EnvironmentLayer() {
   if (envId === 'outdoor')
     return (
       <EnvErrorBoundary>
-        <Suspense fallback={null}>
+        <Suspense fallback={<EnvLoading />}>
+          <Redraw />
           {withExtra ? (
-            <Environment key={gpuEpoch} preset="park" resolution={512} {...common}>
+            <Environment key={gpuEpoch} files={OUTDOOR_HDR} resolution={512} {...common}>
               {extra}
             </Environment>
           ) : (
-            <Environment key={gpuEpoch} preset="park" {...common} />
+            <Environment key={gpuEpoch} files={OUTDOOR_HDR} {...common} />
           )}
         </Suspense>
       </EnvErrorBoundary>
@@ -737,6 +838,32 @@ function EnvironmentLayer() {
       {extra}
     </Environment>
   )
+}
+
+/** Outdoor HDRI, hosted with the app (works offline, no third-party server). */
+const OUTDOOR_HDR = `${import.meta.env.BASE_URL}hdri/rooitou_park_1k.hdr`
+
+/** Shown while an environment downloads; asks for a frame once it is there. */
+function EnvLoading() {
+  useEffect(() => {
+    useStore.getState().set({ envLoading: true })
+    return () => useStore.getState().set({ envLoading: false })
+  }, [])
+  return null
+}
+/** Mounted when a suspended branch has loaded: redraw (the view only renders on demand). */
+function Redraw() {
+  const invalidate = useThree((s) => s.invalidate)
+  useEffect(() => {
+    invalidate()
+    const id = requestAnimationFrame(() => invalidate())
+    const id2 = setTimeout(() => invalidate(), 120)
+    return () => {
+      cancelAnimationFrame(id)
+      clearTimeout(id2)
+    }
+  }, [invalidate])
+  return null
 }
 
 class EnvErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -754,6 +881,13 @@ class EnvErrorBoundary extends Component<{ children: ReactNode }, { failed: bool
   }
 }
 
+/**
+ * Contact shadow height: slightly BELOW the ground. drei's ContactShadows blurs its texture with a
+ * plane at the world origin seen by its own camera, which sits at this height looking up: above
+ * the origin, the blur plane is behind the camera and the shadow comes out empty.
+ */
+const CONTACT_Y: [number, number, number] = [0, -0.001, 0]
+
 function GroundShadow() {
   const show = useStore((s) => s.groundShadow)
   const photo = useStore((s) => s.backplate.on && !!s.backplate.asset && !s.showEnvBackground)
@@ -761,7 +895,7 @@ function GroundShadow() {
   if (!show) return null
   return photo ? (
     <ContactShadows
-      position={[0, 0.0005, 0]}
+      position={CONTACT_Y}
       scale={10}
       blur={1 + pm.shadowSoftness * 3}
       opacity={pm.shadowOpacity}
@@ -771,7 +905,7 @@ function GroundShadow() {
       userData={{ groundLayer: true }}
     />
   ) : (
-    <ContactShadows position={[0, 0.0005, 0]} scale={10} blur={2.2} opacity={0.65} far={3} resolution={1024} color="#000000" userData={{ groundLayer: true }} />
+    <ContactShadows position={CONTACT_Y} scale={10} blur={2.2} opacity={0.65} far={3} resolution={1024} color="#000000" userData={{ groundLayer: true }} />
   )
 }
 

@@ -16,7 +16,6 @@ import { getLang, t } from '../i18n'
 const A3 = { w: 420, h: 297 }
 const M = 12 // margin (mm)
 
-const pdfSafe = (t: string) => t.replace(/[   ]/g, ' ').replace(/[‘’]/g, "'")
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -119,20 +118,25 @@ export async function exportBoard() {
 
   // ---- PDF layout
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3' })
-  // standard PDF fonts (WinAnsi) have no narrow no-break space: French number formatting uses it
+  // the PDF's built-in fonts only know Western characters: make every text printable
   const rawText = doc.text.bind(doc)
-  doc.text = ((t: string | string[], ...rest: unknown[]) =>
-    rawText(
-      (Array.isArray(t) ? t.map(pdfSafe) : pdfSafe(t)) as string,
-      ...(rest as [number, number]),
-    )) as typeof doc.text
+  doc.text = ((text: string | string[], ...rest: unknown[]) =>
+    (rawText as (...a: unknown[]) => unknown)(Array.isArray(text) ? text.map(pdfSafe) : pdfSafe(text), ...rest)) as typeof doc.text
+  /** First line of a text that fits `width` mm, with "…" when it was cut. */
+  const oneLine = (text: string, width: number) => {
+    const lines = doc.splitTextToSize(pdfSafe(text), width) as string[]
+    if (lines.length <= 1) return lines[0] ?? ''
+    let l = lines[0]
+    while (l.length > 1 && doc.getTextWidth(l + '…') > width) l = l.slice(0, -1)
+    return l.trimEnd() + '…'
+  }
   const ink = [24, 24, 27] as const
   const muted = [113, 113, 122] as const
   doc.setTextColor(...ink)
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(22)
   const title = b.title || st.modelName.replace(/\.[^.]+$/, '')
-  doc.text(title, M, M + 9)
+  doc.text(oneLine(title, A3.w - 2 * M - 70), M, M + 9)
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(11)
   doc.setTextColor(...muted)
@@ -184,7 +188,7 @@ export async function exportBoard() {
       doc.setFont('helvetica', 'bold')
       doc.text(String(i + 1), cx, cy)
       doc.setFont('helvetica', 'normal')
-      doc.text(doc.splitTextToSize(a.text, 56)[0], cx + 6, cy)
+      doc.text(oneLine(a.text, 56), cx + 6, cy)
     })
   } else {
     doc.setTextColor(...muted)
@@ -195,7 +199,7 @@ export async function exportBoard() {
   col(mx, t('Matériaux & finitions'))
   materialsList()
     .slice(0, Math.floor((bh - 8) / 4.6))
-    .forEach((n, i) => doc.text(doc.splitTextToSize(n, 100)[0], mx, by + 10 + i * 4.6))
+    .forEach((n, i) => doc.text(oneLine(n, 100), mx, by + 10 + i * 4.6))
   // dimensions + info
   const dx = M + 305
   col(dx, t('Encombrement'))
@@ -216,4 +220,28 @@ export async function exportBoard() {
   const blob = doc.output('blob')
   downloadBlob(blob, `${fileBase()}_${t("planche_A3")}.pdf`)
   st.notify('info', t('Planche A3 exportée ({n} Mo).', { n: (blob.size / 1e6).toFixed(1) }))
+}
+
+/** Characters of the PDF standard fonts (Windows-1252). */
+const CP1252_EXTRA = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ'
+const SUBST: Record<string, string> = {
+  '→': '->', '←': '<-', '↔': '<->', '⇒': '=>', '↑': '^', '↓': 'v', '≤': '<=', '≥': '>=', '≠': '!=', '≈': '~', '∞': 'inf',
+  '−': '-', '‐': '-', '‑': '-', '⁄': '/', '∅': 'Ø', '√': 'V', '∑': 'Sum', '∆': 'Delta', '✓': 'v', '✔': 'v', '✗': 'x', '✕': 'x',
+  'α': 'alpha', 'β': 'beta', 'γ': 'gamma', 'δ': 'delta', 'ε': 'epsilon', 'θ': 'theta', 'λ': 'lambda', 'μ': 'µ', 'π': 'pi', 'ρ': 'rho', 'σ': 'sigma', 'τ': 'tau', 'φ': 'phi', 'ω': 'omega', 'Δ': 'Delta', 'Ω': 'Ohm',
+  ' ': ' ', ' ': ' ', ' ': ' ',
+}
+/** Text the standard PDF fonts can print: symbols spelled out, accents kept when possible. */
+function pdfSafe(s: string) {
+  let out = ''
+  for (const ch of String(s)) {
+    const c = ch.codePointAt(0)!
+    if (c < 0x80 || (c >= 0xa0 && c <= 0xff) || CP1252_EXTRA.includes(ch)) out += ch
+    else if (SUBST[ch] !== undefined) out += SUBST[ch]
+    else {
+      // letters with accents not in the font: keep the base letter
+      const base = ch.normalize('NFKD').replace(/[̀-ͯ]/g, '')
+      out += [...base].every((b) => b.codePointAt(0)! < 0x100) && base ? base : c > 0xffff ? '' : '?'
+    }
+  }
+  return out
 }

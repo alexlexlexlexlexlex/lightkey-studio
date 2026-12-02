@@ -44,6 +44,22 @@ export function imageDims(crop: Rect, longEdge: number) {
   return { w: Math.round(crop.w * k), h: Math.round(crop.h * k) }
 }
 
+/** Video frame: the export framing, or 16:9 when the framing follows the window ("View"). */
+export function videoCrop(vw: number, vh: number, aspect: Aspect) {
+  return cropRect(vw, vh, aspect === 'view' || aspect === 'photo' ? '16:9' : aspect)
+}
+
+/**
+ * Camera distance from the sphere's centre so that the sphere fits in the export frame `crop`
+ * (a part of the viewport of size vw × vh) with a small margin.
+ */
+export function fitDistance(radius: number, fovDeg: number, crop: Rect, vw: number, vh: number, margin = 1.06) {
+  const t = Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2)
+  const vHalf = Math.atan((t * crop.h) / Math.max(1, vh))
+  const hHalf = Math.atan((t * (vw / Math.max(1, vh)) * crop.w) / Math.max(1, vw))
+  return (radius * margin) / Math.sin(Math.min(vHalf, hHalf))
+}
+
 export function videoDims(crop: Rect, shortEdge: number) {
   const k = shortEdge / Math.min(crop.w, crop.h)
   return { w: even(crop.w * k), h: even(crop.h * k) }
@@ -107,8 +123,19 @@ export function composite(w: number, h: number, crop: Rect) {
   const g = comp.getContext('2d')!
   g.clearRect(0, 0, w, h)
   g.drawImage(gl.domElement, 0, 0)
-  drawOverlay(g, camera, { x: 0, y: 0, w, h }, w / crop.w)
+  if (!overlayOff) drawOverlay(g, camera, { x: 0, y: 0, w, h }, w / crop.w)
   return comp
+}
+
+let overlayOff = false
+/** Runs an export without the 2D overlay (annotations, dimensions): clean beauty passes. */
+export async function withoutOverlay<T>(f: () => Promise<T>): Promise<T> {
+  overlayOff = true
+  try {
+    return await f()
+  } finally {
+    overlayOff = false
+  }
 }
 
 function fileBase() {
@@ -297,7 +324,7 @@ export async function exportVideo() {
   if (!ctx || !st.model || st.exporting) return
   const { gl, scene, camera, controls, setFrameloop } = ctx
   const v = st.video
-  const crop = cropRect(st.viewportSize.w, st.viewportSize.h, st.aspect)
+  const crop = videoCrop(st.viewportSize.w, st.viewportSize.h, st.aspect)
   let { w, h } = videoDims(crop, v.quality)
   const lim = maxRenderSize(gl)
   if (Math.max(w, h) > lim) {
@@ -398,6 +425,15 @@ export async function exportVideo() {
   const startPos = camera.position.clone()
   const target = controls ? controls.target.clone() : new THREE.Vector3()
   const offset = startPos.clone().sub(target)
+  // exploded parts must stay in the frame for the whole turn: move back if needed
+  if (!useTimeline && v.explode !== 'none') {
+    applyExplode({ ...st.explode, amount: 1 })
+    const sphere = visibleBox().getBoundingSphere(new THREE.Sphere())
+    applyExplode(st.explode)
+    const reach = sphere.radius + sphere.center.distanceTo(target)
+    const need = fitDistance(reach, camera.fov, crop, st.viewportSize.w, st.viewportSize.h)
+    if (offset.length() < need) offset.setLength(need)
+  }
   const envRot = scene.environmentRotation.y
   const bgRot = scene.backgroundRotation.y
   // let React drop the selection outline before the first frame

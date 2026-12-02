@@ -41,14 +41,14 @@ Vous pouvez aussi déposer une HDRI (`.hdr`, `.exr`) ou un projet `.lightkey`.
 - **Manipulateur** : W pour déplacer, E pour tourner, Q pour revenir à la sélection simple ; L bascule
   repère global / local ; S active le magnétisme (pas en mm et en degrés). Il n'apparaît qu'avec
   l'éclatement à 0 %.
-- **Copies** : Ctrl+D duplique la sélection (le manipulateur s'active pour la placer) ; clic droit →
+- **Copies** : Ctrl+D (ou Maj+D) duplique la sélection (le manipulateur s'active pour la placer) ; clic droit →
   **Réseau** crée des copies en série, linéaires (pas en mm) ou circulaires (autour du centre du modèle).
   Suppr supprime les copies sélectionnées.
 - **Clic droit** dans la vue : isoler, masquer, rayons X, recadrer, dupliquer, réseau, copier / coller le
   matériau, réinitialiser la position.
 - **Annuler / rétablir** : Ctrl+Z / Ctrl+Y (ou les flèches de la barre du haut).
 - **Panneaux** : faites glisser leur bord pour les redimensionner (double-clic = largeur par défaut),
-  T et N pour les masquer ; ☀ / ☾ pour le thème clair ou sombre ; F3 affiche les performances.
+  T et N pour les masquer ; ☀ / ☾ pour le thème clair ou sombre ; Maj+P affiche les performances. Les raccourcis à une touche se désactivent dans l'aide (**?**), qui indique aussi la version et les licences.
 - **Langue** : l'interface suit la langue du navigateur ; le bouton **EN / FR** de la barre du haut la change
   (les exports — planche PDF, nomenclature, visionneuse — suivent la langue choisie).
 - **?** affiche la liste complète des raccourcis clavier.
@@ -58,7 +58,7 @@ Vous pouvez aussi déposer une HDRI (`.hdr`, `.exr`) ou un projet `.lightkey`.
 - Cliquez une pièce dans la vue (ou dans la liste **Scène → Pièces**), puis un matériau de la
   bibliothèque. Vous pouvez aussi **glisser** un matériau directement sur une pièce.
 - Le bouton **Tout** (au survol d'un matériau) l'applique à toutes les pièces.
-- Dans **Scène → Matériau** : couleur, rugosité, métallique et le champ **RAL** (ex. `7016`). Les groupes
+- Dans l'onglet **Matériau** (ou « Modifier le matériau de la sélection → » dans Scène) : couleur, rugosité, métallique et le champ **RAL** (ex. `7016`). Les groupes
   repliables donnent accès au reste : **Vernis et reflets** (vernis, anisotropie et sens du brossage,
   velours, irisation), **Paillettes** (peinture métallisée, taille en mm), **Transparence** (opacité,
   transmission, indice, épaisseur, teinte dans la masse) et **Émission** (pièces lumineuses, LED).
@@ -77,7 +77,7 @@ Vous pouvez aussi déposer une HDRI (`.hdr`, `.exr`) ou un projet `.lightkey`.
 
 ### Étiquettes et logos
 
-**Scène → Étiquettes et logos → + Ajouter un logo**, puis cliquez sur la pièce à l'endroit voulu. Le logo
+**Matériau → Étiquettes et logos → + Ajouter un logo**, puis cliquez sur la pièce à l'endroit voulu. Le logo
 épouse la surface (cylindres compris) et suit la vue éclatée et la coupe. Réglez largeur (mm), rotation,
 opacité et brillance ; « Déplacer » le repositionne d'un clic. Plusieurs étiquettes peuvent se superposer
 (↑ / ↓ pour l'ordre des calques). Un SVG reste net dans les rendus 4K.
@@ -238,10 +238,20 @@ captent pas la lumière), des pièces séparées et des matériaux justes font l
 
 - **Enregistrer** crée un fichier `.lightkey` (modèle, matériaux, vues, annotations, réglages).
 - Le travail est aussi **sauvegardé automatiquement** dans le navigateur et restauré à l'ouverture.
-- `/app/?demo` ouvre une session isolée avec le modèle de démonstration.
+- `/app/?demo` ouvre une session isolée avec le modèle de démonstration (rien n'y est sauvegardé, la
+  barre d'état le rappelle).
+- Avant qu'un import, un projet ou la démo remplace une scène modifiée et non enregistrée, l'application
+  demande confirmation ; le message qui suit propose **Annuler** pour rétablir la scène précédente.
+- Les fichiers ouverts sont vérifiés : un fichier illisible ou mal formé est refusé sans toucher à la
+  scène. Si l'interface affiche malgré tout un écran d'erreur, **Recharger** suffit le plus souvent ;
+  **Réinitialiser la session** efface la scène sauvegardée dans le navigateur (pas vos fichiers).
+- Si la carte graphique se réinitialise (veille, changement d'écran), la vue 3D se met en pause puis
+  reprend ; sinon, cliquez **Relancer l'affichage**. Votre travail reste intact.
+- Sur tablette, les panneaux s'ouvrent par-dessus la vue ; sur téléphone, l'application permet surtout de
+  regarder le modèle.
 
 ## Limites connues
 
 - Avec un fond transparent, le verre peut paraître laiteux à l'export.
-- L'environnement « Extérieur », le décodeur Draco et la visionneuse exportée ont besoin d'internet.
+- Les caractères hors alphabet latin (grec, symboles) sont remplacés par un équivalent dans la planche PDF.
 - Les très gros assemblages (plusieurs millions de triangles) ralentissent les styles à contours.

@@ -2,12 +2,22 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
+import { ensureLang } from './i18n'
+import { useStore } from './store'
+import { RootErrorBoundary } from './components/Dialogs'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// the interface language's dictionary is loaded before the first render
+void ensureLang(useStore.getState().ui.lang)
+  .catch(() => {})
+  .then(() =>
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <RootErrorBoundary>
+          <App />
+        </RootErrorBoundary>
+      </StrictMode>,
+    ),
+  )
 
 // Dev-only handle for debugging from the browser console
 if (import.meta.env.DEV) {

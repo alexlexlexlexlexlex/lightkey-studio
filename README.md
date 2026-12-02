@@ -70,6 +70,12 @@ Built with [three.js](https://threejs.org), [React Three Fiber](https://r3f.docs
 - **GLB export** of the current state in real metres, e.g. for Twinmotion / Unreal / Blender.
 - **Projects**: `.lightkey` files bundle the model, materials, views and settings; the session is also auto-saved in the browser.
 
+### Safe by design
+
+Nothing leaves your computer. Imported files are validated before use, models never fetch
+external resources, unsaved work is never replaced without asking (and can be restored), and the
+web viewers you send to clients are self-contained files that cannot run injected code.
+
 ## Why Lightkey Studio?
 
 - **You need product visuals, not a render farm.** Packshots, exploded views, sections and annotated
@@ -88,7 +94,7 @@ install icon in the address bar). You get:
 
 - a desktop / Start-menu icon and its own window,
 - **offline use** after the first launch (the STEP converter is cached too),
-- double-click on `.lightkey`, `.step`, `.stp`, `.iges`, `.glb`, `.gltf` and `.obj` files to open them in the app,
+- double-click on `.lightkey`, `.lkmat`, `.step`, `.stp`, `.iges`, `.glb`, `.gltf`, `.obj`, `.hdr` and `.exr` files to open them in the app (with a confirmation before your current scene is replaced),
 - automatic updates whenever a new version is published.
 
 Everything stays on your computer: files are never uploaded. The installed app keeps its own
@@ -118,6 +124,10 @@ sub-path, set `BASE_PATH` (the GitHub Pages workflow uses `/<repo>/`).
 
 Open `/app/?demo` to start an isolated session that does not read or write the auto-save.
 
+`npm run build` also builds the runtime of exported viewers (`npm run viewer`, into
+`public/viewer/`) and generates the service worker's file list from the build output;
+`node scripts/check-sw.mjs` checks that every precached file exists (run in CI).
+
 ## Supported formats
 
 | Kind | Import | Export |
@@ -133,7 +143,7 @@ Video encoding uses the WebCodecs API (Chrome, Edge, recent Firefox and Safari).
 
 ## Documentation
 
-- [User guide (French)](docs/GUIDE_UTILISATEUR.md)
+- [User guide](docs/USER_GUIDE.md) · [Guide d'utilisation (français)](docs/GUIDE_UTILISATEUR.md)
 - [Architecture](docs/ARCHITECTURE.md) — how the code is organised and the main techniques (stencil section caps, display layer, overlay compositing, frame-by-frame export)
 - [Project file format](docs/PROJECT_FORMAT.md)
 - [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)

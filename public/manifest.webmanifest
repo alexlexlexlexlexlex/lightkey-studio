@@ -2,31 +2,76 @@
   "id": "./",
   "name": "Lightkey Studio",
   "short_name": "Lightkey",
-  "description": "Studio de visualisation produit : matériaux PBR, éclairage, vues éclatées, coupes, annotations, vidéo et PDF.",
-  "lang": "fr",
+  "description": "Product visualization studio in your browser: STEP/glTF/OBJ import, PBR materials, lighting, exploded views, sections, annotations, path-traced renders, video and PDF.",
+  "lang": "en",
   "start_url": "./app/",
   "scope": "./",
   "display": "standalone",
   "background_color": "#09090b",
   "theme_color": "#18181b",
-  "categories": ["design", "graphics", "productivity"],
+  "categories": [
+    "design",
+    "graphics",
+    "productivity"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "file_handlers": [
     {
       "action": "./app/",
       "accept": {
-        "application/x-lightkey": [".lightkey", ".lumiere"],
-        "model/step": [".step", ".stp"],
-        "model/iges": [".iges", ".igs"],
-        "model/gltf-binary": [".glb"],
-        "model/gltf+json": [".gltf"],
-        "model/obj": [".obj"]
+        "application/x-lightkey": [
+          ".lightkey",
+          ".lumiere"
+        ],
+        "model/step": [
+          ".step",
+          ".stp"
+        ],
+        "model/iges": [
+          ".iges",
+          ".igs"
+        ],
+        "model/gltf-binary": [
+          ".glb"
+        ],
+        "model/gltf+json": [
+          ".gltf"
+        ],
+        "model/obj": [
+          ".obj"
+        ],
+        "application/x-lightkey-materials": [
+          ".lkmat"
+        ],
+        "image/vnd.radiance": [
+          ".hdr"
+        ],
+        "image/x-exr": [
+          ".exr"
+        ]
       }
     }
   ],
-  "launch_handler": { "client_mode": "focus-existing" }
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  }
 }

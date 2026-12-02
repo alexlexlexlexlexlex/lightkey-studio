@@ -9,7 +9,7 @@ from html import escape
 
 SITE = 'https://alexlexlexlexlexlex.github.io/lightkey-studio/'
 REPO = 'https://github.com/alexlexlexlexlexlex/lightkey-studio'
-VERSION = '0.13.0'
+VERSION = '0.14.0'
 
 CONTENT = {
     'en': {
@@ -24,7 +24,7 @@ CONTENT = {
                 'presentation boards. Import STEP files from Fusion 360, SolidWorks or Onshape, apply realistic materials '
                 'and export — no installation, no account, your files never leave your computer.',
         'cta_app': 'Open the app', 'cta_code': 'View on GitHub',
-        'note': 'Works in Chrome, Edge, Firefox and Safari · installable as a desktop app · works offline',
+        'note': 'Works in Chrome, Edge, Firefox and Safari · installable as a desktop app (Chrome, Edge) · works offline once installed',
         'hero_alt': 'Exploded view of an insulated bottle with numbered callouts, rendered in Lightkey Studio',
         'gallery_title': 'What you can make',
         'gallery_sub': 'Every image below was rendered by Lightkey Studio from the built-in demo model.',
@@ -88,7 +88,7 @@ CONTENT = {
         ],
         'footer_made': 'Lightkey Studio is an independent open-source project (MIT license).',
         'footer_tm': 'KeyShot, Fusion 360, SolidWorks, Onshape, Twinmotion, Unreal Engine and Blender are trademarks of their respective owners. Lightkey Studio is not affiliated with them.',
-        'links': [('Source code', REPO), ('Roadmap', REPO + '/blob/main/ROADMAP.md'), ('User guide (FR)', REPO + '/blob/main/docs/GUIDE_UTILISATEUR.md'), ('Report an issue', REPO + '/issues')],
+        'links': [('Source code', REPO), ('Roadmap', REPO + '/blob/main/ROADMAP.md'), ('User guide', REPO + '/blob/main/docs/USER_GUIDE.md'), ('Report an issue', REPO + '/issues')],
     },
     'fr': {
         'path': 'fr/index.html', 'url': SITE + 'fr/', 'locale': 'fr_FR', 'rel': '../',
@@ -102,7 +102,7 @@ CONTENT = {
                 'planches PDF. Importez vos STEP depuis Fusion 360, SolidWorks ou Onshape, appliquez des matériaux réalistes et '
                 'exportez — sans installation, sans compte, vos fichiers ne quittent jamais votre ordinateur.',
         'cta_app': "Ouvrir l'application", 'cta_code': 'Voir sur GitHub',
-        'note': 'Chrome, Edge, Firefox et Safari · installable comme un logiciel · fonctionne hors ligne',
+        'note': 'Chrome, Edge, Firefox et Safari · installable comme un logiciel (Chrome, Edge) · fonctionne hors ligne une fois installé',
         'hero_alt': 'Vue éclatée annotée d’une gourde isotherme, rendue avec Lightkey Studio',
         'gallery_title': 'Ce que vous pouvez produire',
         'gallery_sub': 'Toutes ces images ont été rendues par Lightkey Studio à partir du modèle de démonstration.',
@@ -203,7 +203,7 @@ def page(lang: str) -> str:
                 'image': SITE + 'media/og-image.jpg',
                 'featureList': [f[0] for f in CONTENT['en']['features']],
                 'inLanguage': ['fr', 'en'],
-                'softwareHelp': REPO + '/blob/main/docs/GUIDE_UTILISATEUR.md',
+                'softwareHelp': REPO + '/blob/main/docs/USER_GUIDE.md',
                 'sameAs': [REPO],
             },
             {

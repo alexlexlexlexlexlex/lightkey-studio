@@ -327,6 +327,7 @@ function TexturesGroup({ mat, edit }: { mat: Phys; edit: (fn: (m: Phys) => void,
             <span className="shrink-0 text-xs text-zinc-400">{t(MAP_LABELS[slot])}</span>
             <div className="flex min-w-0 items-center gap-1">
               <select
+                aria-label={t(MAP_LABELS[slot])}
                 value={own ?? ''}
                 onChange={(e) => {
                   if (e.target.value === '+') {
