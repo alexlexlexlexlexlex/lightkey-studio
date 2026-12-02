@@ -1,11 +1,4 @@
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { DRACO_GLTF_CONFIG, DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
-import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
-import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js'
-import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
-import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js'
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { createPresetMaterial, ensureUVs, PRESET_NEEDS_UV, toPBR, type PresetId } from './materials'
 import { disposeOwnedTextures, finishMaterials } from './surface'
 import { realMaterial, setRealMaterial } from './display'
@@ -64,6 +57,10 @@ export async function loadModelFiles(files: File[]): Promise<{ object: THREE.Obj
   const type = ext(main.name)
 
   if (type === 'obj') {
+    const [{ OBJLoader }, { MTLLoader }] = await Promise.all([
+      import('three/examples/jsm/loaders/OBJLoader.js'),
+      import('three/examples/jsm/loaders/MTLLoader.js'),
+    ])
     const loader = new OBJLoader(manager)
     const mtl = files.find((f) => ext(f.name) === 'mtl')
     if (mtl) {
@@ -77,6 +74,12 @@ export async function loadModelFiles(files: File[]): Promise<{ object: THREE.Obj
     return { object, name: main.name, unit: 'cm' }
   }
 
+  // loaders are downloaded when a file needs them (smaller start-up)
+  const [{ GLTFLoader }, { DRACO_GLTF_CONFIG, DRACOLoader }, { MeshoptDecoder }] = await Promise.all([
+    import('three/examples/jsm/loaders/GLTFLoader.js'),
+    import('three/examples/jsm/loaders/DRACOLoader.js'),
+    import('three/examples/jsm/libs/meshopt_decoder.module.js'),
+  ])
   const loader = new GLTFLoader(manager)
   const draco = new DRACOLoader()
   draco.setDecoderPath(DRACO_GLTF_CONFIG) // decoder bundled with the app (works offline, no third-party server)
@@ -276,7 +279,10 @@ async function loadCadFile(file: File): Promise<THREE.Object3D> {
 export async function loadHdrFile(file: File): Promise<THREE.Texture> {
   const url = URL.createObjectURL(file)
   try {
-    const tex = ext(file.name) === 'exr' ? await new EXRLoader().loadAsync(url) : await new HDRLoader().loadAsync(url)
+    const tex =
+      ext(file.name) === 'exr'
+        ? await new (await import('three/examples/jsm/loaders/EXRLoader.js')).EXRLoader().loadAsync(url)
+        : await new (await import('three/examples/jsm/loaders/HDRLoader.js')).HDRLoader().loadAsync(url)
     tex.mapping = THREE.EquirectangularReflectionMapping
     return tex
   } finally {

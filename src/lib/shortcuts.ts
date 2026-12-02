@@ -61,7 +61,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'S', label: 'Magnétisme (pas en mm / en degrés)', group: 'Outils' },
   { keys: 'Ctrl+D · Maj+D', label: 'Dupliquer la sélection', group: 'Outils' },
   { keys: 'Suppr', label: 'Supprimer les copies sélectionnées', group: 'Outils' },
-  { keys: 'Clic droit', label: 'Menu contextuel (isoler, réseau, matériau…)', group: 'Outils' },
+  { keys: 'Clic droit · Maj+F10', label: 'Menu contextuel (isoler, réseau, matériau…)', group: 'Outils' },
   { keys: 'Ctrl+Maj+C', label: 'Copier le matériau', group: 'Matériaux' },
   { keys: 'Ctrl+Maj+V', label: 'Coller le matériau sur la sélection', group: 'Matériaux' },
 ]
@@ -87,7 +87,9 @@ export function handleShortcut(e: KeyboardEvent): boolean {
   const el = e.target instanceof HTMLElement ? e.target : document.body
   if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable) return false
   const st = useStore.getState()
-  if (st.exporting || st.confirm) return false
+  if (st.exporting || st.confirm || st.textPrompt) return false
+  // the help dialog is open: only ? (toggle) — Esc is handled by the dialog itself
+  if (st.showShortcuts && e.key !== '?') return false
   // a focused button or link keeps Space and Enter (keyboard users)
   const onControl = el.tagName === 'BUTTON' || el.tagName === 'A' || el.getAttribute('role') === 'button' || el.getAttribute('role') === 'tab'
   const ctrl = e.ctrlKey || e.metaKey
@@ -114,6 +116,12 @@ export function handleShortcut(e: KeyboardEvent): boolean {
     return true
   }
   if (e.key === 'Delete' || e.key === 'Backspace') return deleteSelection(), true
+  // context menu from the keyboard (Shift+F10 or the Menu key), at the centre of the view
+  if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+    const vp = st.viewportSize
+    st.set({ contextMenu: { x: Math.max(4, vp.w / 2 - 120), y: Math.max(4, vp.h / 3), nodeId: st.selectedId } })
+    return true
+  }
   // single-key shortcuts (letters, digits, symbols) can be turned off (WCAG 2.1.4)
   if (st.ui.singleKeys === false) return false
   if (e.key === '?') return st.set({ showShortcuts: !st.showShortcuts }), true

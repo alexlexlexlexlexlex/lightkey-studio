@@ -7,6 +7,8 @@ dist/
 # OpenCascade runtime is copied from node_modules by `npm install` (postinstall)
 public/occt/*
 !public/occt/worker.js
+# DejaVu fonts for PDF boards, copied by `npm install`
+public/fonts/
 # exported-viewer runtime, built by `npm run viewer`
 public/viewer/
 

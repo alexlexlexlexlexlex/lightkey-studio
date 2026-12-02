@@ -9,7 +9,7 @@ from html import escape
 
 SITE = 'https://alexlexlexlexlexlex.github.io/lightkey-studio/'
 REPO = 'https://github.com/alexlexlexlexlexlex/lightkey-studio'
-VERSION = '0.14.0'
+VERSION = '0.14.1'
 
 CONTENT = {
     'en': {
@@ -24,6 +24,7 @@ CONTENT = {
                 'presentation boards. Import STEP files from Fusion 360, SolidWorks or Onshape, apply realistic materials '
                 'and export — no installation, no account, your files never leave your computer.',
         'cta_app': 'Open the app', 'cta_code': 'View on GitHub',
+        'mobile_note': 'Designed for a computer: on a phone you can view the demo, editing needs a mouse and a wide screen.',
         'note': 'Works in Chrome, Edge, Firefox and Safari · installable as a desktop app (Chrome, Edge) · works offline once installed',
         'hero_alt': 'Exploded view of an insulated bottle with numbered callouts, rendered in Lightkey Studio',
         'gallery_title': 'What you can make',
@@ -102,6 +103,7 @@ CONTENT = {
                 'planches PDF. Importez vos STEP depuis Fusion 360, SolidWorks ou Onshape, appliquez des matériaux réalistes et '
                 'exportez — sans installation, sans compte, vos fichiers ne quittent jamais votre ordinateur.',
         'cta_app': "Ouvrir l'application", 'cta_code': 'Voir sur GitHub',
+        'mobile_note': 'Conçu pour un ordinateur : sur téléphone vous pouvez regarder la démo, l’édition demande une souris et un grand écran.',
         'note': 'Chrome, Edge, Firefox et Safari · installable comme un logiciel (Chrome, Edge) · fonctionne hors ligne une fois installé',
         'hero_alt': 'Vue éclatée annotée d’une gourde isotherme, rendue avec Lightkey Studio',
         'gallery_title': 'Ce que vous pouvez produire',
@@ -203,7 +205,7 @@ def page(lang: str) -> str:
                 'image': SITE + 'media/og-image.jpg',
                 'featureList': [f[0] for f in CONTENT['en']['features']],
                 'inLanguage': ['fr', 'en'],
-                'softwareHelp': REPO + '/blob/main/docs/USER_GUIDE.md',
+                'softwareHelp': [REPO + '/blob/main/docs/USER_GUIDE.md', REPO + '/blob/main/docs/GUIDE_UTILISATEUR.md'],
                 'sameAs': [REPO],
             },
             {
@@ -275,6 +277,7 @@ def page(lang: str) -> str:
     <p class="lead">{escape(c["lead"])}</p>
     <div class="cta"><a class="btn primary" href="{rel}app/">{escape(c["cta_app"])} →</a><a class="btn" href="{REPO}">{escape(c["cta_code"])}</a></div>
     <p class="note">{escape(c["note"])}</p>
+    <p class="note mobile-only">{escape(c["mobile_note"])}</p>
     <figure><img src="/media/hero.jpg" alt="{escape(c["hero_alt"])}" width="1920" height="1080" fetchpriority="high" /></figure>
   </div>
   <section><div class="wrap">

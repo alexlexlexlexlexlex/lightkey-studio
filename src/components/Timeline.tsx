@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useStore, type AnimClip, type ClipKind, type Ease } from '../store'
+import { askConfirm, useStore, type AnimClip, type ClipKind, type Ease } from '../store'
 import { addClip, applyPreset, clipTargetLabel, EASES, play, PRESETS, removeClip, seek, settleParts, stopAnimation, stopPlayback, updateClip, type Preset } from '../lib/animation'
 import { fmtNumber, t } from '../i18n'
 
@@ -150,9 +150,12 @@ export default function Timeline() {
               {PRESETS.map((p) => (
                 <button
                   key={p.id}
-                  onClick={() => {
-                    if (!anim.clips.length || confirm(t('Remplacer les clips actuels par « {name} » ?', { name: t(p.name) }))) applyPreset(p.id as Preset)
+                  onClick={async () => {
                     setMenu('')
+                    const ok =
+                      !anim.clips.length ||
+                      (await askConfirm({ title: t('Remplacer les clips actuels par « {name} » ?', { name: t(p.name) }), text: t('Les clips actuels seront supprimés (Ctrl+Z pour revenir en arrière).'), ok: t('Remplacer') }))
+                    if (ok) applyPreset(p.id as Preset)
                   }}
                   className="block w-full rounded px-2 py-1.5 text-left hover:bg-zinc-800"
                 >

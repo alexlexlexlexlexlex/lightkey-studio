@@ -22,7 +22,18 @@ export default function Library() {
   const [tab, setTab] = useState<'materials' | 'environments'>('materials')
   return (
     <div className="flex w-full min-w-0 flex-col border-r border-zinc-800 bg-zinc-900/95">
-      <div className="flex gap-1 border-b border-zinc-800 p-2" role="tablist" aria-label={t('Bibliothèque')}>
+      <div
+        className="flex gap-1 border-b border-zinc-800 p-2"
+        role="tablist"
+        aria-label={t('Bibliothèque')}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+          e.preventDefault()
+          const next = tab === 'materials' ? 'environments' : 'materials'
+          setTab(next)
+          requestAnimationFrame(() => document.getElementById(`libtab-${next}`)?.focus())
+        }}
+      >
         {(
           [
             ['materials', t('Matériaux')],
@@ -31,8 +42,11 @@ export default function Library() {
         ).map(([id, label]) => (
           <button
             key={id}
+            id={`libtab-${id}`}
             role="tab"
             aria-selected={tab === id}
+            aria-controls="library-panel"
+            tabIndex={tab === id ? 0 : -1}
             onClick={() => setTab(id)}
             className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition ${
               tab === id ? 'bg-zinc-700 text-zinc-50' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
@@ -42,7 +56,7 @@ export default function Library() {
           </button>
         ))}
       </div>
-      <div className="scroll-thin flex-1 overflow-y-auto" role="tabpanel">
+      <div id="library-panel" className="scroll-thin flex-1 overflow-y-auto" role="tabpanel" aria-labelledby={`libtab-${tab}`}>
         {tab === 'materials' ? <Materials /> : <Environments />}
       </div>
     </div>

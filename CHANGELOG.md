@@ -4,6 +4,39 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.14.1] - 2026-12-02
+
+Second pass on the audit, after a point-by-point check of the code.
+
+### Added
+- PDF boards embed the DejaVu Sans font when a text needs characters outside Western European
+  ones (→, ≤, Greek, Cyrillic…): they print as typed. Boards with plain Latin text stay small.
+- "↶ Bring back the previous scene" in Scene → Model after an import, a project, the demo or a
+  revision replaced the scene (the message's Cancel button is no longer the only way back).
+- Content-Security-Policy on the published pages: nothing can be loaded from another site and no
+  injected script can run.
+- The context menu opens from the keyboard (Shift+F10 or the Menu key) and is navigated with the
+  arrow keys; the model tree is navigated with the arrow keys (→ expands, ← collapses).
+
+### Fixed
+- A file opened from the operating system at start-up could be overwritten by the restored
+  session: it now waits for the start-up scene.
+- Importing a revision checks the new geometry first and can be cancelled like other imports.
+- An HDRI dropped together with a model is applied only after the scene replacement is confirmed.
+- Values read from files are kept within sensible ranges (image size, samples, bounces, video
+  length and frame rate…); assets and the auto-save are checked before use; files larger than
+  1 GB are refused with a clear message (projects: 1.5 GB once decompressed).
+- A message arriving right after an import keeps the import's Cancel button.
+- Accessibility: names for the section / dimensions / human-scale switches and the flow colours;
+  the export progress is a modal dialog (Esc cancels); the browser's prompt / confirm boxes are
+  replaced by the app's dialogs; shortcuts are off while a dialog is open; status messages are
+  announced from regular elements; Ctrl shows as ⌘ in every hint on a Mac; library tabs work with
+  the arrow keys.
+
+### Changed
+- Faster start: the animation timeline and the model / HDRI loaders are downloaded when needed.
+- Landing page: a note tells phone visitors the editor is designed for a computer.
+
 ## [0.14.0] - 2026-12-02
 
 Robustness, security, offline and accessibility release (fixes from an external audit).

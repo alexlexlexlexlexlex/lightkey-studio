@@ -112,6 +112,44 @@ const OPTIONAL: Record<string, unknown> = {
   'animation.clips.studioId': '',
   'animation.clips.label': '',
 }
+/** Allowed ranges of numbers (a file could otherwise ask for a 100 000 px render or 10⁹ samples). */
+const RANGES: Record<string, [number, number]> = {
+  imageSize: [64, 16384],
+  envIntensity: [0, 100],
+  envRotation: [-3600, 3600],
+  bgBlur: [0, 1],
+  focal: [5, 5000],
+  xrayOpacity: [0, 1],
+  lineWidth: [0, 20],
+  'explode.amount': [0, 1],
+  'explode.strength': [0, 20],
+  'explode.level': [0, 50],
+  'section.position': [-1, 2],
+  'video.duration': [0.5, 600],
+  'video.fps': [1, 120],
+  'video.quality': [120, 4320],
+  'video.degrees': [-3600, 3600],
+  'video.motionBlur': [0, 16],
+  'final.samples': [1, 100000],
+  'final.bounces': [1, 64],
+  'final.transmissive': [0, 64],
+  'final.timeLimit': [0, 86400],
+  'final.denoise': [0, 1],
+  'final.glossyFilter': [0, 1],
+  'annotStyle.size': [0.2, 5],
+  'scaleFigure.height': [100, 5000],
+  'dof.fStop': [0.5, 64],
+  'animation.duration': [1, 120],
+  'animation.clips.start': [0, 120],
+  'animation.clips.duration': [0, 120],
+  'lights.intensity': [0, 1000],
+  'envLights.intensity': [0, 1000],
+  'flows.speed': [0, 100],
+  'flows.diameter': [0, 10000],
+  'labels.size': [0, 100000],
+  'labels.opacity': [0, 1],
+}
+
 /** Special handlers for fields that are not plain shapes. */
 const CUSTOM: Record<string, (v: unknown) => unknown> = {
   'matLib.mat': (v) => cleanMaterial(v) ?? { ...MATERIAL },
@@ -137,8 +175,11 @@ function clean(value: unknown, def: unknown, path: string): unknown {
     return out === DROP ? null : out
   }
   switch (typeof def) {
-    case 'number':
-      return typeof value === 'number' && Number.isFinite(value) ? value : def
+    case 'number': {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return def
+      const r = RANGES[path]
+      return r ? Math.min(r[1], Math.max(r[0], value)) : value
+    }
     case 'boolean':
       return typeof value === 'boolean' ? value : def
     case 'string': {

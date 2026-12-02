@@ -247,6 +247,8 @@ exploded view. Callouts facing away from the camera or removed by the section ar
 - **Crashes**: `RootErrorBoundary` shows "Reload / Reset the session" and stops the auto-save;
   `ViewportErrorBoundary` + `gpuLost` handle WebGL context loss (the canvas is remounted if the
   context does not come back).
+- **CSP**: the production pages carry a Content-Security-Policy (`vite.config.ts`, `CSP`): same-origin
+  scripts and WebAssembly only, blob: workers, no plugins, no external connections.
 - **Network**: model loaders map every URI to the dropped files (`setURLModifier`), anything else
   becomes `data:,`; the Draco decoder and the outdoor HDRI are served with the app.
 

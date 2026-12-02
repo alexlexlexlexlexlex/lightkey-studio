@@ -241,7 +241,8 @@ captent pas la lumière), des pièces séparées et des matériaux justes font l
 - `/app/?demo` ouvre une session isolée avec le modèle de démonstration (rien n'y est sauvegardé, la
   barre d'état le rappelle).
 - Avant qu'un import, un projet ou la démo remplace une scène modifiée et non enregistrée, l'application
-  demande confirmation ; le message qui suit propose **Annuler** pour rétablir la scène précédente.
+  demande confirmation ; le message qui suit propose **Annuler**, et **Scène → Modèle → ↶ Rétablir la scène
+  précédente** reste disponible ensuite.
 - Les fichiers ouverts sont vérifiés : un fichier illisible ou mal formé est refusé sans toucher à la
   scène. Si l'interface affiche malgré tout un écran d'erreur, **Recharger** suffit le plus souvent ;
   **Réinitialiser la session** efface la scène sauvegardée dans le navigateur (pas vos fichiers).
@@ -253,5 +254,4 @@ captent pas la lumière), des pièces séparées et des matériaux justes font l
 ## Limites connues
 
 - Avec un fond transparent, le verre peut paraître laiteux à l'export.
-- Les caractères hors alphabet latin (grec, symboles) sont remplacés par un équivalent dans la planche PDF.
 - Les très gros assemblages (plusieurs millions de triangles) ralentissent les styles à contours.

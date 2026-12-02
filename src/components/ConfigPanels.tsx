@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { useStore } from '../store'
+import { askText, useStore } from '../store'
 import { addChoice, addMaterialGroup, addPartsGroup, applyChoice, applyStudio, captureStudio, choiceSwatch, renderAllStudios } from '../lib/options'
 import { Section, Segmented } from './ui'
 import { t } from '../i18n'
@@ -48,8 +48,7 @@ export function OptionsSection() {
                 <button
                   onClick={() => applyChoice(g.id, c.id)}
                   onDoubleClick={() => {
-                    const name = prompt(t('Nom du choix'), c.name)
-                    if (name) renameChoice(g.id, c.id, name)
+                    void askText({ title: t('Nom du choix'), value: c.name, ok: t('Renommer') }).then((name) => name && renameChoice(g.id, c.id, name))
                   }}
                   title={t('Clic : appliquer · double-clic : renommer')}
                   className={`flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] transition ${

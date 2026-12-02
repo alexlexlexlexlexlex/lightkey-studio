@@ -16,7 +16,7 @@ import { realMaterials, type RenderStyle } from '../lib/display'
 import { contentOf, isHelper, meshesUnder, nodeChildren } from '../lib/nodes'
 import { hideSelection, nodeLabel, selectedMeshes, showAll, toggleGhostSelection, toggleIsolate } from '../lib/selection'
 import { formatLength, realScale, visibleBox } from '../lib/overlay'
-import { applyVariant, captureVariant, importRevision, reloadModel } from '../lib/project'
+import { applyVariant, captureVariant, importRevision, previousScene, reloadModel, restoreScene } from '../lib/project'
 import { exportVariants } from '../lib/variants'
 import type { FileUnit } from '../lib/model'
 import { getRestBox, levelOptions, unitData, unitOfPart } from '../lib/explode'
@@ -238,7 +238,34 @@ function SceneTree() {
           {t('Aucune pièce ne contient « {q} ».', { q: q.trim() })}
         </p>
       )}
-      <ul className="scroll-thin -mx-2 max-h-80 overflow-y-auto" role="tree" aria-label={t('Arborescence du modèle')} aria-multiselectable="true">
+      <ul
+        className="scroll-thin -mx-2 max-h-80 overflow-y-auto"
+        role="tree"
+        aria-label={t('Arborescence du modèle')}
+        aria-multiselectable="true"
+        onKeyDown={(e) => {
+          // ↑ ↓ move between parts, → expands, ← collapses (or goes to the parent), Enter / Space select
+          const items = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-tree-id]')]
+          const i = items.indexOf(document.activeElement as HTMLElement)
+          if (i < 0) return
+          const id = items[i].dataset.treeId!
+          const row = rows.find((r) => r.o.uuid === id)
+          const focus = (k: number) => items[Math.max(0, Math.min(items.length - 1, k))]?.focus()
+          if (e.key === 'ArrowDown') focus(i + 1)
+          else if (e.key === 'ArrowUp') focus(i - 1)
+          else if (e.key === 'Home') focus(0)
+          else if (e.key === 'End') focus(items.length - 1)
+          else if (e.key === 'ArrowRight' && row?.kids.length && !open.has(id)) toggleOpen(id)
+          else if (e.key === 'ArrowLeft' && row) {
+            if (row.kids.length && open.has(id)) toggleOpen(id)
+            else {
+              const parent = row.o.parent?.uuid
+              items.find((x) => x.dataset.treeId === parent)?.focus()
+            }
+          } else return
+          e.preventDefault()
+        }}
+      >
         {rows.map(({ o, depth, kids }) => {
           const id = o.uuid
           const isMesh = partIds.has(id)
@@ -308,6 +335,7 @@ function SceneTree() {
                 />
               ) : (
                 <button
+                  data-tree-id={id}
                   onClick={(e) => click(e, o)}
                   onDoubleClick={() => setRenaming(id)}
                   onKeyDown={(e) => {
@@ -394,7 +422,7 @@ function TechPanel() {
       <StyleSection />
       <SelectedPartTech />
 
-      <Section title={t("Coupe")} right={<Toggle label="" checked={section.enabled} onChange={(v) => setSection({ enabled: v })} />}>
+      <Section title={t("Coupe")} right={<Toggle label="" ariaLabel={t('Activer la coupe')} checked={section.enabled} onChange={(v) => setSection({ enabled: v })} />}>
         {section.enabled ? (
           <>
             <div>
@@ -911,6 +939,7 @@ function ModelSection() {
   const set = useStore((s) => s.set)
   useStore((s) => s.matVersion)
   const revision = useRef<HTMLInputElement>(null)
+  const hasPrevious = useStore((s) => s.hasPrevious)
   if (!model) return null
   // assembled (rest) size, whatever the exploded state
   const box = getRestBox().isEmpty() ? visibleBox() : getRestBox()
@@ -919,6 +948,17 @@ function ModelSection() {
   const fmt = (v: number) => formatLength(v / k, 'mm')
   return (
     <Section title={t("Modèle")}>
+      {hasPrevious && (
+        <button
+          className="w-full rounded-md border border-amber-500/40 px-3 py-1.5 text-xs text-amber-200 transition hover:bg-amber-950/40"
+          onClick={() => {
+            const s = previousScene()
+            if (s) void restoreScene(s)
+          }}
+        >
+          {t('↶ Rétablir la scène précédente')}
+        </button>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <label className="text-xs text-zinc-400">
           {t("Unité du fichier")}
@@ -1180,7 +1220,7 @@ function AnnotatePanel() {
         <Slider label={t("Taille")} value={annotStyle.size} min={0.6} max={2} step={0.05} format={(v) => `× ${v.toFixed(2)}`} onChange={(v) => setStyle({ size: v })} />
       </Section>
 
-      <Section title={t("Cotes")} right={<Toggle label="" checked={dims.show} onChange={(v) => setDims({ show: v })} />}>
+      <Section title={t("Cotes")} right={<Toggle label="" ariaLabel={t('Afficher les cotes')} checked={dims.show} onChange={(v) => setDims({ show: v })} />}>
         {dims.show && (
           <div className="grid grid-cols-3 gap-1.5">
             {(
@@ -1235,7 +1275,7 @@ function AnnotatePanel() {
 
       <FlowSection />
 
-      <Section title={t("Échelle humaine")} right={<Toggle label="" checked={scaleFigure.show} onChange={(v) => setFig({ show: v })} />}>
+      <Section title={t("Échelle humaine")} right={<Toggle label="" ariaLabel={t('Afficher l’échelle humaine')} checked={scaleFigure.show} onChange={(v) => setFig({ show: v })} />}>
         {scaleFigure.show ? (
           <>
             <Slider
@@ -1329,7 +1369,7 @@ function FlowSection() {
           return (
             <li key={f.id} className={`rounded-md border ${editId === f.id && editing ? 'border-amber-400/60' : 'border-zinc-800'} bg-zinc-800/30`}>
               <div className="flex items-center gap-2 px-2 py-1.5">
-                <input type="color" className="swatch h-5 w-6" value={f.color} onChange={(e) => update(f.id, { color: e.target.value })} />
+                <input type="color" className="swatch h-5 w-6" aria-label={t('Couleur du flux {name}', { name: f.name })} value={f.color} onChange={(e) => update(f.id, { color: e.target.value })} />
                 <input
                   value={f.name}
                   onChange={(e) => update(f.id, { name: e.target.value })}

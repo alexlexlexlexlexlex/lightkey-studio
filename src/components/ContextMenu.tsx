@@ -21,6 +21,7 @@ import {
 import { Segmented } from './ui'
 import { t } from '../i18n'
 import { useDialog } from './Dialogs'
+import { keyLabel } from '../lib/shortcuts'
 
 /** Right-click menu of the viewport (opened by Viewport on a right click without drag). */
 export default function ContextMenu() {
@@ -29,17 +30,40 @@ export default function ContextMenu() {
   const isolated = useStore((s) => s.isolated)
   const set = useStore((s) => s.set)
 
+  const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!menu) return
+    const before = document.activeElement as HTMLElement | null
     const close = () => set({ contextMenu: null })
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
+    // keyboard: focus the first item, arrows move, Esc / Tab close (ARIA menu pattern)
+    requestAnimationFrame(() => box.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus())
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key === 'Tab') {
+        e.preventDefault()
+        close()
+        before?.focus?.()
+        return
+      }
+      const items = [...(box.current?.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])]
+      if (!items.length) return
+      const i = items.indexOf(document.activeElement as HTMLElement)
+      const go = (k: number) => {
+        e.preventDefault()
+        e.stopPropagation()
+        items[(k + items.length) % items.length].focus()
+      }
+      if (e.key === 'ArrowDown') go(i + 1)
+      else if (e.key === 'ArrowUp') go(i - 1)
+      else if (e.key === 'Home') go(0)
+      else if (e.key === 'End') go(items.length - 1)
+    }
     window.addEventListener('pointerdown', close)
     window.addEventListener('wheel', close)
-    window.addEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
     return () => {
       window.removeEventListener('pointerdown', close)
       window.removeEventListener('wheel', close)
-      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onKey, true)
     }
   }, [menu, set])
 
@@ -52,18 +76,23 @@ export default function ContextMenu() {
   }
   const Item = ({ label, keys, onClick, danger }: { label: string; keys?: string; onClick: () => void; danger?: boolean }) => (
     <button
+      role="menuitem"
+      tabIndex={-1}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={run(onClick)}
       className={`flex w-full items-center justify-between gap-6 rounded px-2.5 py-1.5 text-left text-xs hover:bg-zinc-700/70 ${danger ? 'text-red-300' : 'text-zinc-100'}`}
     >
       <span>{label}</span>
-      {keys && <span className="font-mono text-[10px] text-zinc-500">{t(keys)}</span>}
+      {keys && <span className="font-mono text-[10px] text-zinc-500">{keyLabel(t(keys))}</span>}
     </button>
   )
-  const Sep = () => <div className="my-1 h-px bg-zinc-700/70" />
+  const Sep = () => <div role="separator" className="my-1 h-px bg-zinc-700/70" />
 
   return (
     <div
+      ref={box}
+      role="menu"
+      aria-label={t('Actions')}
       className="absolute z-30 min-w-56 rounded-lg border border-zinc-700 bg-zinc-900/95 p-1 shadow-2xl backdrop-blur"
       style={{ left: menu.x, top: menu.y }}
       onPointerDown={(e) => e.stopPropagation()}

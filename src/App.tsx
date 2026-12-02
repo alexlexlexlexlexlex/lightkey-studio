@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import Viewport from './components/Viewport'
 import Library from './components/Library'
 import Inspector from './components/Inspector'
-import Timeline from './components/Timeline'
 import { useStore, viewportApi } from './store'
 import { importFiles, loadDemo, relocalizeDemo } from './lib/actions'
 import { captureImage } from './lib/render'
@@ -12,14 +11,19 @@ import { handleShortcut, keyLabel, SHORTCUTS } from './lib/shortcuts'
 import { nodeLabel, selectedNodes } from './lib/selection'
 import type { GizmoMode } from './store'
 import { ensureLang, fmtNumber, t } from './i18n'
-import { ConfirmDialog, Modal } from './components/Dialogs'
+import { ConfirmDialog, Modal, TextPromptDialog } from './components/Dialogs'
 import { isPersistent } from './lib/project'
 import { onMissingFiles } from './lib/model'
 
 onMissingFiles((text) => useStore.getState().notify('info', text))
 
+/** The animation timeline (and its engine) is downloaded the first time it is opened. */
+const Timeline = lazy(() => import('./components/Timeline'))
+
 let booted = false
-let bootDone: Promise<void> = Promise.resolve()
+/** Resolved once the start-up scene (auto-save or demo) is in place: files opened from the OS wait for it. */
+let bootResolve: () => void = () => {}
+const bootDone = new Promise<void>((r) => (bootResolve = r))
 
 /* Installable app: Chrome / Edge fire `beforeinstallprompt` when the app can be installed */
 interface InstallPromptEvent extends Event {
@@ -56,13 +60,17 @@ export default function App() {
       booted = true
       initHistory()
       // ?demo : session isolée (démo, sans lire ni écrire la sauvegarde automatique)
-      if (new URLSearchParams(location.search).has('demo')) loadDemo()
-      else {
+      if (new URLSearchParams(location.search).has('demo')) {
+        void loadDemo()
+        bootResolve()
+      } else {
         initAutosave()
-        bootDone = restoreAutosave().then((ok) => {
-          if (ok) useStore.getState().notify('info', t('Session précédente restaurée.'))
-          else loadDemo()
-        })
+        void restoreAutosave()
+          .then(async (ok) => {
+            if (ok) useStore.getState().notify('info', t('Session précédente restaurée.'))
+            else await loadDemo()
+          })
+          .finally(bootResolve)
       }
     }
     const onKey = (e: KeyboardEvent) => {
@@ -129,7 +137,11 @@ export default function App() {
         )}
         <main className="flex min-w-0 flex-1 flex-col">
           <Viewport />
-          {timelineOpen && <Timeline key={'tl' + ui.lang} />}
+          {timelineOpen && (
+            <Suspense fallback={null}>
+              <Timeline key={'tl' + ui.lang} />
+            </Suspense>
+          )}
         </main>
         {ui.rightOpen && (
           <>
@@ -155,6 +167,7 @@ export default function App() {
       <Toast />
       <ShortcutsHelp key={'help' + ui.lang} />
       <ConfirmDialog />
+      <TextPromptDialog />
     </div>
   )
 }
@@ -427,10 +440,10 @@ function Toast() {
   // the live regions stay in the page so screen readers announce every message
   return (
     <div className="pointer-events-none fixed bottom-10 left-1/2 z-50 flex max-w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 justify-center">
-      <div role="status" aria-live="polite" className="contents">
+      <div role="status" aria-live="polite" className="flex justify-center">
         {toast && toast.kind !== 'error' && <ToastBody toast={toast} />}
       </div>
-      <div role="alert" aria-live="assertive" className="contents">
+      <div role="alert" aria-live="assertive" className="flex justify-center">
         {toast && toast.kind === 'error' && <ToastBody toast={toast} />}
       </div>
     </div>

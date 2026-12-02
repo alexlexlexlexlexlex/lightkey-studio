@@ -118,13 +118,21 @@ export async function exportBoard() {
 
   // ---- PDF layout
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3' })
-  // the PDF's built-in fonts only know Western characters: make every text printable
+  // The PDF's built-in Helvetica only knows Western European characters. When a text needs more
+  // (→, ≤, Greek, Cyrillic…), the DejaVu Sans font is embedded; if it cannot be loaded, symbols are
+  // spelled out instead. Boards with plain Latin text stay small (no embedded font).
+  const texts = [b.title, b.subtitle, b.author, st.modelName, ...st.annotations.map((a) => a.text), ...materialsList()]
+  const unicode = texts.some((s) => !isWinAnsi(s)) && (await embedUnicodeFont(doc))
+  const FONT = unicode ? 'DejaVu' : 'helvetica'
+  const clean = unicode ? (s: string) => [...String(s)].filter((c) => c.codePointAt(0)! <= 0xffff).join('') : pdfSafe
   const rawText = doc.text.bind(doc)
   doc.text = ((text: string | string[], ...rest: unknown[]) =>
-    (rawText as (...a: unknown[]) => unknown)(Array.isArray(text) ? text.map(pdfSafe) : pdfSafe(text), ...rest)) as typeof doc.text
+    (rawText as (...a: unknown[]) => unknown)(Array.isArray(text) ? text.map(clean) : clean(text), ...rest)) as typeof doc.text
+  const rawFont = doc.setFont.bind(doc)
+  doc.setFont = ((_name: string, style?: string) => rawFont(FONT, style)) as typeof doc.setFont
   /** First line of a text that fits `width` mm, with "…" when it was cut. */
   const oneLine = (text: string, width: number) => {
-    const lines = doc.splitTextToSize(pdfSafe(text), width) as string[]
+    const lines = doc.splitTextToSize(clean(text), width) as string[]
     if (lines.length <= 1) return lines[0] ?? ''
     let l = lines[0]
     while (l.length > 1 && doc.getTextWidth(l + '…') > width) l = l.slice(0, -1)
@@ -220,6 +228,36 @@ export async function exportBoard() {
   const blob = doc.output('blob')
   downloadBlob(blob, `${fileBase()}_${t("planche_A3")}.pdf`)
   st.notify('info', t('Planche A3 exportée ({n} Mo).', { n: (blob.size / 1e6).toFixed(1) }))
+}
+
+/** Can the standard PDF fonts print this text as is? */
+const isWinAnsi = (s: string) =>
+  [...String(s ?? '')].every((ch) => {
+    const c = ch.codePointAt(0)!
+    return c < 0x80 || (c >= 0xa0 && c <= 0xff) || CP1252_EXTRA.includes(ch)
+  })
+
+/** Embeds DejaVu Sans (regular and bold) in the PDF; false when the font files cannot be loaded. */
+async function embedUnicodeFont(doc: import('jspdf').jsPDF) {
+  try {
+    const load = async (f: string) => {
+      const r = await fetch(`${import.meta.env.BASE_URL}fonts/${f}`)
+      if (!r.ok) throw new Error(f)
+      const bytes = new Uint8Array(await r.arrayBuffer())
+      let bin = ''
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+      return btoa(bin)
+    }
+    const [regular, bold] = await Promise.all([load('DejaVuSans.ttf'), load('DejaVuSans-Bold.ttf')])
+    doc.addFileToVFS('DejaVuSans.ttf', regular)
+    doc.addFont('DejaVuSans.ttf', 'DejaVu', 'normal')
+    doc.addFileToVFS('DejaVuSans-Bold.ttf', bold)
+    doc.addFont('DejaVuSans-Bold.ttf', 'DejaVu', 'bold')
+    return true
+  } catch (err) {
+    console.warn('Police Unicode indisponible, symboles remplacés', err)
+    return false
+  }
 }
 
 /** Characters of the PDF standard fonts (Windows-1252). */

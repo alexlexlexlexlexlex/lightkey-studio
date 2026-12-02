@@ -13,6 +13,21 @@ const base = process.env.BASE_PATH ?? '/'
  * list a file that does not exist). Landing-page images and large on-demand files (AI denoiser
  * weights, outdoor HDRI) are left out: they are cached the first time they are used.
  */
+/** Content-Security-Policy of the published pages (WebAssembly: mesh decoders; blob: workers and files). */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "media-src 'self' data: blob:",
+  "connect-src 'self' data: blob:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+].join('; ')
+
 function pwa(): Plugin {
   let outDir = 'dist'
   const list = (dir: string): string[] =>
@@ -28,6 +43,7 @@ function pwa(): Plugin {
     f.startsWith('media/') ||
     f.startsWith('oidn/') ||
     f.startsWith('hdri/') ||
+    f.startsWith('fonts/') || // PDF font: cached the first time a board needs it
     /(^|\/)draco_/.test(f) || // compressed-mesh decoder: cached when a Draco file is opened
     f.endsWith('/index.html') ||
     f === 'index.html'
@@ -38,7 +54,10 @@ function pwa(): Plugin {
     },
     transformIndexHtml: {
       order: 'post',
-      handler: () => [
+      handler: (_html, ctx) => [
+        // production pages only (the dev server injects inline scripts): nothing may be loaded from
+        // another site, no plugins, no inline / injected scripts
+        ...(ctx.server ? [] : [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' as const }]),
         { tag: 'link', attrs: { rel: 'manifest', href: `${base}manifest.webmanifest` }, injectTo: 'head' },
         { tag: 'link', attrs: { rel: 'icon', type: 'image/png', href: `${base}icons/favicon-32.png` }, injectTo: 'head' },
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${base}icons/apple-touch-icon.png` }, injectTo: 'head' },

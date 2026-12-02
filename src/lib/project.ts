@@ -169,7 +169,16 @@ export function snapshotScene(): SceneSnapshot | null {
   if (!useStore.getState().model) return null
   return { json: serializeProject(), source: modelSource, hdr: hdrFile }
 }
+/** The scene replaced last (kept until the next replacement, see the Scene tab). */
+let previous: SceneSnapshot | null = null
+export function rememberPrevious(s: SceneSnapshot | null) {
+  previous = s
+  useStore.getState().set({ hasPrevious: !!s })
+}
+export const previousScene = () => previous
+
 export async function restoreScene(s: SceneSnapshot) {
+  rememberPrevious(null)
   try {
     await applyProject(s.json, s.source.kind === 'files' ? s.source.files : [], s.hdr)
     if (!s.hdr) setHdrSource(null)
@@ -201,6 +210,7 @@ export async function saveProjectFile() {
 export async function openProjectFile(file: File) {
   const st = useStore.getState()
   try {
+    if (file.size > MAX_FILE_BYTES) throw new Error(t('fichier trop volumineux (plus de {n} Go)', { n: MAX_FILE_BYTES / 1e9 }))
     // refuse archives that would fill the memory once decompressed
     let total = 0
     let count = 0
@@ -234,9 +244,10 @@ export async function openProjectFile(file: File) {
       if (path.startsWith('model/')) files.push(new File([bytes as BlobPart], name))
       if (path.startsWith('hdri/')) hdr = new File([bytes as BlobPart], name)
     }
-    for (const a of json.assets ?? []) {
+    for (const a of Array.isArray(json.assets) ? json.assets : []) {
+      if (!a || typeof a.id !== 'string' || typeof a.file !== 'string' || !/^image\//.test(String(a.type))) continue
       const bytes = data[a.file]
-      if (bytes) registerAsset(a.id, a.name, a.type, new Blob([bytes as BlobPart], { type: a.type }))
+      if (bytes) registerAsset(a.id.slice(0, 80), String(a.name ?? a.id).slice(0, 200), a.type, new Blob([bytes as BlobPart], { type: a.type }))
     }
     const snap = await confirmReplace()
     if (snap === false) return
@@ -250,7 +261,9 @@ export async function openProjectFile(file: File) {
   }
 }
 
-const MAX_PROJECT_BYTES = 2e9
+const MAX_PROJECT_BYTES = 1.5e9
+/** Largest file the app accepts (read entirely in memory). */
+export const MAX_FILE_BYTES = 1e9
 
 // `.lumiere` = files saved before the app was renamed
 export const isProjectFile = (f: File) => ['lightkey', 'lumiere'].includes(ext(f.name))
@@ -404,16 +417,18 @@ export function initAutosave() {
 /** Restores the last session. Returns false when there is nothing (or it fails). */
 export async function restoreAutosave(): Promise<boolean> {
   const state = await idbGet<ProjectJSON>('state')
-  if (!state || !isOurApp(state.app)) return false
+  if (!state || typeof state !== 'object' || !isOurApp(state.app)) return false
   const sources = await idbGet<{ model: ModelSource; hdr: File | null }>('sources')
-  for (const a of (await idbGet<{ id: string; name: string; type: string; blob: Blob }[]>('assets')) ?? []) {
-    registerAsset(a.id, a.name, a.type, a.blob)
+  const saved = await idbGet<{ id: string; name: string; type: string; blob: Blob }[]>('assets')
+  for (const a of Array.isArray(saved) ? saved : []) {
+    if (a && typeof a.id === 'string' && a.blob instanceof Blob && /^image\//.test(String(a.type))) registerAsset(a.id, String(a.name ?? a.id), a.type, a.blob)
   }
-  if (state.model.kind === 'files' && sources?.model.kind !== 'files') return false
+  const files = sources?.model?.kind === 'files' && Array.isArray(sources.model.files) ? sources.model.files.filter((f) => f instanceof File) : []
+  if (state.model?.kind === 'files' && !files.length) return false
   restoring = true
   try {
-    hdrFile = sources?.hdr ?? null
-    await applyProject(state, sources?.model.kind === 'files' ? sources.model.files : [], state.hdr ? hdrFile : null)
+    hdrFile = sources?.hdr instanceof File ? sources.hdr : null
+    await applyProject(state, files, state.hdr ? hdrFile : null)
     return true
   } catch (err) {
     console.warn('Restauration impossible', err)
@@ -503,6 +518,8 @@ export async function importRevision(files: File[]) {
     const oldDupSizes = ((oldRoot.userData.dups as THREE.Object3D[] | undefined) ?? []).map(subtreeSize)
 
     const { object, name } = await loadModelFiles(files)
+    validateGeometry(object, name) // an unreadable revision never replaces the model
+    const snap = snapshotScene()
     setModelObject(object, name)
     setModelSource({ kind: 'files', files })
     const root = useStore.getState().model!
@@ -583,14 +600,14 @@ export async function importRevision(files: File[]) {
     const fresh = nodes.filter((o, i) => i < now.imported && !matched.has(i) && partIds.has(o.uuid)) as THREE.Mesh[]
     const ruled = fresh.length ? applyRules(fresh) : 0
     const kept = [...map.keys()].filter((i) => i < old.imported).length
-    useStore.getState().notify(
-      'info',
+    replacedNotice(
       t('Révision importée : {kept} élément(s) retrouvé(s), {fresh} nouvelle(s) pièce(s) ({ruled} par règle), {lost} élément(s) disparu(s).', {
         kept,
         fresh: fresh.length,
         ruled,
         lost: old.imported - kept,
       }),
+      snap,
     )
   } catch (err) {
     console.error(err)

@@ -1,6 +1,7 @@
 import { Component, useEffect, useRef, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { t } from '../i18n'
+import { clearAutosave, suspendAutosave } from '../lib/project'
 
 /* ---------------- focus trap for modal dialogs ---------------- */
 
@@ -96,12 +97,48 @@ export function ConfirmDialog() {
   )
 }
 
+/** Short text asked with askText() (replaces the browser's prompt()). */
+export function TextPromptDialog() {
+  useStore((s) => s.ui.lang)
+  const p = useStore((s) => s.textPrompt)
+  if (!p) return null
+  return (
+    <Modal label={p.title} onClose={() => p.resolve(null)}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          const v = String(new FormData(e.currentTarget).get('v') ?? '').trim()
+          p.resolve(v || null)
+        }}
+      >
+        <label className="mb-4 block text-sm text-zinc-200">
+          {p.title}
+          <input
+            name="v"
+            data-autofocus
+            defaultValue={p.value}
+            maxLength={200}
+            className="mt-2 w-full rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1.5 text-sm text-zinc-100"
+          />
+        </label>
+        <div className="flex justify-end gap-2">
+          <button type="button" className="rounded-md border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800" onClick={() => p.resolve(null)}>
+            {t('Annuler')}
+          </button>
+          <button type="submit" className="rounded-md bg-accent-strong px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-400">
+            {p.ok}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
 /* ---------------- error screens ---------------- */
 
 /** Wipes the saved session (auto-save) and reloads: the way out of a state that cannot be displayed. */
 export async function resetSession() {
   try {
-    const { clearAutosave } = await import('../lib/project')
     await clearAutosave()
   } catch {
     try {
@@ -122,7 +159,7 @@ export class RootErrorBoundary extends Component<{ children: ReactNode }, { erro
   componentDidCatch(error: Error) {
     console.error(error)
     // never save a state that crashes the interface
-    void import('../lib/project').then((m) => m.suspendAutosave()).catch(() => {})
+    suspendAutosave()
   }
   render() {
     const e = this.state.error

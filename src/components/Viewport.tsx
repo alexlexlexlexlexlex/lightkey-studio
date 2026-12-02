@@ -27,7 +27,7 @@ import { dirFrom, ENV_RADIUS, placeHighlight, RIGS } from '../lib/lighting'
 import { focusDistance, installLensShift, setLensShift } from '../lib/post'
 import { GroundReflection, PostRenderer, SceneLights } from './Lights'
 import PhotoOverlay from './PhotoOverlay'
-import { ViewportErrorBoundary } from './Dialogs'
+import { useDialog, ViewportErrorBoundary } from './Dialogs'
 import { photoEnvironment } from '../lib/photo'
 
 export const MATERIAL_MIME = 'application/x-lightkey-material'
@@ -414,16 +414,22 @@ function FinalBadge() {
 function ExportOverlay() {
   useStore((s) => s.ui.lang)
   const p = useStore((s) => s.exporting)
-  if (!p) return null
+  return p ? <ExportProgressDialog p={p} /> : null
+}
+
+/** Export in progress: modal (focus on Cancel, Esc cancels), progress announced to assistive tech. */
+function ExportProgressDialog({ p }: { p: NonNullable<ReturnType<typeof useStore.getState>['exporting']> }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useDialog(ref, cancelExport)
   const pct = Math.round((p.done / p.total) * 100)
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="w-80 rounded-xl bg-zinc-900 p-5 shadow-2xl ring-1 ring-white/10">
+      <div ref={ref} role="dialog" aria-modal="true" aria-busy="true" aria-label={p.label} className="w-80 rounded-xl bg-zinc-900 p-5 shadow-2xl ring-1 ring-white/10">
         <div className="mb-1 text-sm font-medium text-zinc-100">{p.label}</div>
         <div className="mb-3 text-xs tabular-nums text-zinc-400">
           {p.unit ?? t('Image')} {p.done} / {p.total} · {pct}%
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
+        <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={p.label}>
           <div className="h-full bg-accent transition-[width]" style={{ width: `${pct}%` }} />
         </div>
         <button onClick={cancelExport} className="mt-4 w-full rounded-md border border-zinc-700 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800">

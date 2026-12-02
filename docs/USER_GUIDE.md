@@ -243,7 +243,8 @@ catch the light), separate parts and accurate materials make up most of the qual
 - `/app/?demo` opens an isolated session with the demo model (nothing is saved there; the status bar
   says so).
 - Before an import, a project or the demo replaces a modified, unsaved scene, the app asks for
-  confirmation; the message that follows offers **Cancel** to bring the previous scene back.
+  confirmation; the message that follows offers **Cancel**, and **Scene → Model → ↶ Bring back the previous
+  scene** stays available afterwards.
 - Opened files are checked: an unreadable or malformed file is refused without touching the scene. If
   the interface still shows an error screen, **Reload** is usually enough; **Reset the session** erases
   the scene saved in the browser (not your files).
@@ -254,5 +255,4 @@ catch the light), separate parts and accurate materials make up most of the qual
 ## Known limitations
 
 - With a transparent background, glass may look milky in the export.
-- Characters outside the Latin alphabet (Greek, symbols) are replaced by an equivalent in the PDF board.
 - Very large assemblies (several million triangles) slow down the outline styles.

@@ -37,8 +37,12 @@ export function t(key: string, params?: Record<string, string | number>): string
   const dict = DICTS[current]
   let s = (dict && dict[key]) || key
   if (params) for (const [k, v] of Object.entries(params)) s = s.split(`{${k}}`).join(String(v))
+  // on a Mac the Ctrl shortcuts are ⌘ shortcuts: every hint and tooltip says so
+  if (MAC && s.includes('Ctrl')) s = s.replace(/\bCtrl(?=[+/ ·)])/g, '⌘')
   return s
 }
+
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 
 /** Number formatting in the current language (thousands separators, decimals). */
 export const fmtNumber = (n: number, opts?: Intl.NumberFormatOptions) =>

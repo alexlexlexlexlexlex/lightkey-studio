@@ -1,7 +1,7 @@
 {
   "name": "lightkey-studio",
   "private": true,
-  "version": "0.14.0",
+  "version": "0.14.1",
   "description": "Free, open-source product visualization in the browser: STEP/glTF/OBJ import, PBR materials, exploded views, cross-sections, annotations, video and PDF export.",
   "license": "MIT",
   "repository": {
@@ -63,6 +63,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "dejavu-fonts-ttf": "^2.37.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"

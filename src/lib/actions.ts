@@ -14,7 +14,7 @@ import {
   validateGeometry,
   localizeNames,
 } from './model'
-import { hasUnsavedWork, isPersistent, isProjectFile, openProjectFile, restoreScene, setHdrSource, setModelSource, snapshotScene, type SceneSnapshot } from './project'
+import { hasUnsavedWork, isPersistent, isProjectFile, MAX_FILE_BYTES, openProjectFile, rememberPrevious, restoreScene, setHdrSource, setModelSource, snapshotScene, type SceneSnapshot } from './project'
 import { focalToFov, viewportApi } from '../store'
 import { selectedMeshes } from './selection'
 import { restoreOriginalValues } from './nodes'
@@ -65,6 +65,7 @@ export async function confirmReplace(): Promise<SceneSnapshot | null | false> {
 export function replacedNotice(text: string, snap: SceneSnapshot | null) {
   const st = useStore.getState()
   const demoWarning = !isPersistent() && new URLSearchParams(location.search).has('demo') ? ' ' + t('(Session de démonstration : rien n’est sauvegardé dans le navigateur.)') : ''
+  rememberPrevious(snap)
   st.notify('info', text + demoWarning, snap ? { label: t('Annuler'), run: () => void restoreScene(snap) } : undefined)
 }
 
@@ -118,6 +119,11 @@ export async function importFiles(files: File[]) {
   const library = files.find((f) => ext(f.name) === 'lkmat')
   if (library) return importLibrary(library)
 
+  const big = files.find((f) => f.size > MAX_FILE_BYTES)
+  if (big) {
+    st.notify('error', t('{name} est trop volumineux (plus de {n} Go) pour être ouvert dans le navigateur.', { name: big.name, n: MAX_FILE_BYTES / 1e9 }))
+    return
+  }
   const hdr = files.find((f) => HDR_EXT.includes(ext(f.name)))
   const hasModel = files.some((f) => MODEL_EXT.includes(ext(f.name)))
   if (!hdr && !hasModel) {
@@ -130,12 +136,15 @@ export async function importFiles(files: File[]) {
 
   st.set({ loading: true })
   try {
-    if (hdr) {
-      const tex = await loadHdrFile(hdr)
-      st.customHdr?.dispose()
-      st.set({ customHdr: tex, customHdrName: hdr.name, envId: 'custom', showEnvBackground: true })
-      setHdrSource(hdr)
-      if (!hasModel) st.notify('info', t('HDRI chargée : {name}', { name: hdr.name }))
+    const applyHdr = async (f: File) => {
+      const tex = await loadHdrFile(f)
+      useStore.getState().customHdr?.dispose()
+      useStore.getState().set({ customHdr: tex, customHdrName: f.name, envId: 'custom', showEnvBackground: true })
+      setHdrSource(f)
+    }
+    if (hdr && !hasModel) {
+      await applyHdr(hdr)
+      st.notify('info', t('HDRI chargée : {name}', { name: hdr.name }))
     }
     if (hasModel) {
       // read and check the file first: an unreadable file never replaces the current scene
@@ -149,6 +158,8 @@ export async function importFiles(files: File[]) {
       useStore.getState().set({ fileUnit: unit, upAxis: 'y' })
       setModelObject(object, name)
       setModelSource({ kind: 'files', files })
+      // an HDRI dropped with the model applies only once the scene has been replaced
+      if (hdr) await applyHdr(hdr)
       let msg = t('{name} importé — {n} pièce(s)', { name, n: useStore.getState().parts.length })
       if (removed) msg += ' ' + t('({n} élément(s) sans géométrie valide ignoré(s))', { n: removed })
       replacedNotice(msg, snap)

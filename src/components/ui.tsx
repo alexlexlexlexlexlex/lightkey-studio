@@ -52,12 +52,13 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
   )
 }
 
-export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({ label, checked, onChange, ariaLabel }: { label: string; checked: boolean; onChange: (v: boolean) => void; ariaLabel?: string }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={ariaLabel ?? (label || undefined)}
       onClick={() => onChange(!checked)}
       className="flex w-full items-center justify-between gap-3 py-0.5 text-left text-xs text-zinc-300"
     >

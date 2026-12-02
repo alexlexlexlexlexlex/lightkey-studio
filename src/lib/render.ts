@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { Zip, ZipPassThrough } from 'fflate'
 import { renderFrame } from './post'
 import { advance } from '@react-three/fiber'
 import { ASPECTS, useStore, viewportApi, type Aspect } from '../store'
@@ -349,7 +350,6 @@ export async function exportVideo() {
   }
   let enc: Enc
   if (v.format === 'png') {
-    const { Zip, ZipPassThrough } = await import('fflate')
     const zipParts: Blob[] = []
     let zipErr: unknown = null
     const zip = dir

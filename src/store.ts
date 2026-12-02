@@ -442,10 +442,14 @@ export interface State {
   toast: { kind: 'info' | 'error'; text: string; action?: { label: string; run: () => void } } | null
   /** confirmation asked to the user (see askConfirm) */
   confirm: { title: string; text: string; ok: string; cancel?: string; danger?: boolean; resolve: (ok: boolean) => void } | null
+  /** text asked to the user (see askText) */
+  textPrompt: { title: string; value: string; ok: string; resolve: (v: string | null) => void } | null
   /** the WebGL context is lost (sleep, driver reset): the viewport waits for it to come back */
   gpuLost: boolean
   /** an environment (HDRI) is downloading */
   envLoading: boolean
+  /** a replaced scene can be brought back (import / project / demo) */
+  hasPrevious: boolean
 
   envId: EnvId
   customHdr: THREE.Texture | null
@@ -588,8 +592,10 @@ export const useStore = create<State>((set) => ({
   rightTab: 'scene',
   toast: null,
   confirm: null,
+  textPrompt: null,
   gpuLost: false,
   envLoading: false,
+  hasPrevious: false,
 
   envId: 'studio-light',
   customHdr: null,
@@ -687,6 +693,12 @@ export const useStore = create<State>((set) => ({
   bump: () => set((s) => ({ matVersion: s.matVersion + 1 })),
   notify: (kind, text, action) => {
     clearTimeout(toastTimer)
+    // a message arriving right after one with a button (e.g. "Cancel" an import) keeps that button
+    const cur = useStore.getState().toast
+    if (!action && cur?.action && kind === 'info') {
+      text = `${cur.text} — ${text}`
+      action = cur.action
+    }
     set({ toast: { kind, text, action } })
     toastTimer = setTimeout(() => set({ toast: null }), action ? 15000 : kind === 'error' ? 7000 : 3500)
   },
@@ -729,6 +741,22 @@ export function askConfirm(o: { title: string; text: string; ok: string; cancel?
         resolve: (ok) => {
           useStore.getState().set({ confirm: null })
           resolve(ok)
+        },
+      },
+    })
+  })
+}
+
+/** Asks the user for a short text (accessible dialog); resolves to null when cancelled. */
+export function askText(o: { title: string; value: string; ok: string }): Promise<string | null> {
+  return new Promise((resolve) => {
+    useStore.getState().textPrompt?.resolve(null)
+    useStore.getState().set({
+      textPrompt: {
+        ...o,
+        resolve: (v) => {
+          useStore.getState().set({ textPrompt: null })
+          resolve(v)
         },
       },
     })
