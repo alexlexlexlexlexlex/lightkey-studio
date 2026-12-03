@@ -1091,4 +1091,5 @@ export const EN: Record<string, string> = {
   "Rendre quand même": "Render anyway",
   "Voir l’aperçu qualité finale": "See the final-quality preview",
   "Aperçu qualité finale activé : la vue montre maintenant le résultat du rendu final (l’image s’affine en quelques secondes).": "Final-quality preview on: the view now shows what the final render will look like (the image sharpens in a few seconds).",
+  "Tracé de chemins : verre, reflets, ombres douces et lumière indirecte exacts. Plus d’échantillons = moins de bruit. Sur un fond uni clair, l’ombre douce de la vue est posée sur la couleur exacte du fond ; sur un fond sombre, « Cyclo » ajoute un sol brillant qui reflète le produit.": "Path tracing: exact glass, reflections, soft shadows and indirect light. More samples = less noise. On a light solid background the view's soft shadow is laid on the exact background colour; on a dark background, “Sweep” adds a glossy floor that reflects the product.",
 }

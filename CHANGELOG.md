@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.17.3] - 2026-12-03
+
+### Fixed
+- Final renders on a light solid background (e.g. the "Pure white" packshot) were washed out,
+  flat and too yellow compared with the view: the physical white studio backdrop bounced a lot of
+  light onto the product (+40 % on a front face, measured), then the automatic exposure brightened
+  everything again. On light solid backgrounds the final render now keeps the exact background
+  colour and composites the soft ground shadow of the view, like the fast view does; the automatic
+  exposure only applies to a physical backdrop. Measured on a real enclosure: front face 182 in the
+  final render vs 189 in the view (238 before). Dark backgrounds keep the glossy reflective floor.
+
 ## [0.17.2] - 2026-12-03
 
 ### Fixed

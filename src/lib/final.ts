@@ -136,10 +136,16 @@ function fadeMask() {
 function wantsSweep() {
   const st = useStore.getState()
   if (st.final.floor === 'none') return false
-  if (st.final.floor === 'sweep') return true
-  // auto: on a solid background only (a photo or an HDRI already provides the surroundings)
-  return !st.showEnvBackground && !(st.backplate.on && st.backplate.asset)
+  // an HDRI or a photo behind: the backdrop only when asked for
+  if (st.showEnvBackground || (st.backplate.on && st.backplate.asset)) return st.final.floor === 'sweep'
+  // solid light background: a physical white backdrop bounces a lot of light onto the product and
+  // washes it out (+40 % on a front face, measured). Instead the background stays the exact colour
+  // and the soft ground shadow of the view is composited — the final render looks like the view.
+  // Dark backgrounds keep the glossy floor (reflections, no light added).
+  return isDarkBackground()
 }
+
+const isDarkBackground = () => new THREE.Color(useStore.getState().bgColor).getHSL({ h: 0, s: 0, l: 0 }).l < 0.15
 
 function placeSweep(scene: THREE.Scene, camera: THREE.Camera) {
   const st = useStore.getState()
@@ -304,7 +310,7 @@ function present(gl: THREE.WebGLRenderer, transparent: boolean, denoised?: THREE
   gl.setRenderTarget(null)
   finalQuad.render(gl)
   // high-key packshot: expose so the studio backdrop reads pure white (like a photographer would)
-  if (st.final.autoWhite && u.bgMode.value === 1) {
+  if (st.final.autoWhite && u.bgMode.value === 1 && wantsSweep()) {
     const now = performance.now()
     if (!probe || now - probe.at > 500 || probe.size !== `${size.x}x${size.y}`) probe = { at: now, size: `${size.x}x${size.y}`, gain: whiteGain(gl, size, bg) }
     u.gain.value = probe.gain

@@ -89,7 +89,7 @@ export function EngineControls() {
             </div>
           )}
           <Hint>
-            {t('Tracé de chemins : verre, reflets, ombres douces et lumière indirecte exacts. Plus d’échantillons = moins de bruit. Le fond « Cyclo » reçoit ombres et reflets sur fond uni.')}
+            {t('Tracé de chemins : verre, reflets, ombres douces et lumière indirecte exacts. Plus d’échantillons = moins de bruit. Sur un fond uni clair, l’ombre douce de la vue est posée sur la couleur exacte du fond ; sur un fond sombre, « Cyclo » ajoute un sol brillant qui reflète le produit.')}
             {sectionOn && ` ${t('La coupe n’est pas prise en charge : le produit est rendu entier.')}`}
           </Hint>
         </div>
