@@ -244,6 +244,10 @@ catch the light), separate parts and accurate materials make up most of the qual
 
 ### Final-quality rendering, passes and render queue
 
+> **Translucent materials** (translucent plastic, frosted glass…): the fast view shows them almost
+> opaque, the final render partly see-through. For an enclosure, use an opaque plastic; to check, turn on
+> the **final-quality preview** (the app offers it before the render).
+
 - **Export → PNG image → Render engine**: “Fast” (instant) or “Final quality” (path
   tracing: accurate glass, reflections, soft shadows and indirect light). Set the **samples**
   (more = less noise), the **bounces**, the **glass bounces**, the **caustics ↔

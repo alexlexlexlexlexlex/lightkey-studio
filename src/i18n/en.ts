@@ -1085,4 +1085,10 @@ export const EN: Record<string, string> = {
   "Record : {n}": "Best: {n}",
   "Préparation du moteur de rendu (jusqu’à 30 s la première fois)…": "Preparing the render engine (up to 30 s the first time)…",
   "{label} · premier passage…": "{label} · first pass…",
+  "Matériau translucide : la vue rapide le montre presque opaque, mais le rendu final laisse voir l’intérieur et l’arrière de la pièce. Pour un boîtier, préférez un plastique opaque.": "Translucent material: the fast view shows it almost opaque, but the final render shows the inside and the back of the part. For an enclosure, prefer an opaque plastic.",
+  "Pièces translucides": "Translucent parts",
+  "Matériau translucide sur : {list}. Le rendu final montre ces pièces en partie transparentes (on voit l’intérieur et l’arrière), alors que la vue rapide les affiche presque opaques. Pour un boîtier, choisissez plutôt un plastique opaque (Plastique mat ou brillant).": "Translucent material on: {list}. The final render shows these parts partly see-through (the inside and the back show), while the fast view displays them almost opaque. For an enclosure, choose an opaque plastic instead (Matte or Glossy plastic).",
+  "Rendre quand même": "Render anyway",
+  "Voir l’aperçu qualité finale": "See the final-quality preview",
+  "Aperçu qualité finale activé : la vue montre maintenant le résultat du rendu final (l’image s’affine en quelques secondes).": "Final-quality preview on: the view now shows what the final render will look like (the image sharpens in a few seconds).",
 }

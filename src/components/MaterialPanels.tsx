@@ -10,6 +10,7 @@ import { DEFAULT_MAPPING, finishMaterials, MAP_LABELS, MAP_SLOTS, type MapMode, 
 import { saveToLibrary, updateLibFromPart } from '../lib/library'
 import { ColorField, Section, Segmented, Slider } from './ui'
 import { fmtNumber, t } from '../i18n'
+import { isMilky } from '../lib/translucent'
 
 type Phys = THREE.MeshPhysicalMaterial
 
@@ -38,6 +39,7 @@ export function MaterialEditor() {
   useStore((s) => s.assetVersion)
   useStore((s) => s.matLib)
   const bump = useStore((s) => s.bump)
+  const finalPreview = useStore((s) => s.finalPreview)
   const meshes = selectedMeshes()
   const part = meshes[0] ? { mesh: meshes[0], name: nodeLabel(meshes[0]) } : null
 
@@ -176,6 +178,19 @@ export function MaterialEditor() {
             )}
             <Hint>{t('Associez un peu de métallique et un vernis pour un rendu carrosserie.')}</Hint>
           </Group>
+
+          {isMilky(mat) && (
+            <div role="note" className="space-y-2 rounded-md border border-amber-500/30 bg-amber-950/30 p-2.5 text-[11px] leading-relaxed text-amber-100">
+              <p>
+                {t('Matériau translucide : la vue rapide le montre presque opaque, mais le rendu final laisse voir l’intérieur et l’arrière de la pièce. Pour un boîtier, préférez un plastique opaque.')}
+              </p>
+              {!finalPreview && (
+                <button className="rounded-md border border-amber-400/40 px-2 py-1 text-amber-100 hover:bg-amber-900/40" onClick={() => useStore.getState().set({ finalPreview: true })}>
+                  {t('Voir l’aperçu qualité finale')}
+                </button>
+              )}
+            </div>
+          )}
 
           <Group title={t('Transparence')} open={mat.transmission > 0 || mat.opacity < 1}>
             <Slider label={t('Opacité')} value={mat.opacity} min={0} max={1} onChange={(v) => edit((m) => (m.opacity = v), true)} />

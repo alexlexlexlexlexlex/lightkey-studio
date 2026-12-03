@@ -244,6 +244,10 @@ captent pas la lumière), des pièces séparées et des matériaux justes font l
 
 ### Rendu qualité finale, passes et file de rendu
 
+> **Matériaux translucides** (Plastique translucide, verre dépoli…) : la vue rapide les montre presque
+> opaques, le rendu final les montre en partie transparents. Pour un boîtier, prenez un plastique opaque ;
+> pour vérifier, activez l'**aperçu qualité finale** (l'app le propose avant le rendu).
+
 - **Export → Image PNG → Moteur de rendu** : « Rapide » (instantané) ou « Qualité finale » (tracé de
   chemins : verre, reflets, ombres douces et lumière indirecte exacts). Réglez les **échantillons**
   (plus = moins de bruit), les **rebonds**, les **traversées du verre**, le compromis **caustiques ↔

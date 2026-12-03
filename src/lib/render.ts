@@ -278,6 +278,8 @@ export function fitView(ratio: number, margin = 1.06) {
 
 export async function captureImage() {
   const st = useStore.getState()
+  // translucent parts look almost opaque in the fast view: say what the final render will show
+  if (!(await (await import('./translucent')).confirmTranslucentFinal())) return
   const r = await renderStill()
   if (r === null && exportCancelled()) return
   if (!r) {

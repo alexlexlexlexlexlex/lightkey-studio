@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.17.2] - 2026-12-03
+
+### Fixed
+- Translucent ("milky") materials no longer surprise you in final renders. The fast view can only
+  blur what lies behind them, so a translucent plastic looked opaque there while the path tracer
+  showed it see-through (inside walls and back visible, washed-out labels on white backgrounds).
+  The Material panel now says so for such materials, with a button to the final-quality preview,
+  and a final render started with visible translucent parts asks first: render anyway, or look at
+  the final-quality preview. Clear glass and clear plastics (low roughness) are not concerned.
+
 ## [0.17.1] - 2026-12-02
 
 ### Added
