@@ -11,7 +11,7 @@ SITE = 'https://alexlexlexlexlexlex.github.io/lightkey-studio/'
 REPO = 'https://github.com/alexlexlexlexlexlex/lightkey-studio'
 VERSION = '0.17.5'
 # desktop installers linked from the page: the latest PUBLISHED release (a draft's files are not public yet)
-DESKTOP_VERSION = '0.17.4'
+DESKTOP_VERSION = '0.17.5'
 
 CONTENT = {
     'en': {
