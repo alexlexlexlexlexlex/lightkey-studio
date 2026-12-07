@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.17.4] - 2026-12-07
+
+### Fixed
+- Parts carrying labels or logos looked see-through in final renders, where the label was (inside
+  walls and hidden parts visible through the label area). A label is an image laid exactly on the
+  part's surface: in the final render, a ray passing through its transparent pixels also stepped
+  past the part's own surface and entered the part. Labels now sit a hair above the surface
+  (invisible, about 0.04 % of the model size), so the final render shows the part opaque under
+  them, like the view. This is what made labelled enclosures look translucent — not their material.
+
+### Added
+- A message "A new version is ready — Reload" when the app has been updated while it was open.
+  Open tabs now check for updates every hour and when you come back to them, instead of keeping
+  the old version until the next full reload.
+
 ## [0.17.3] - 2026-12-03
 
 ### Fixed

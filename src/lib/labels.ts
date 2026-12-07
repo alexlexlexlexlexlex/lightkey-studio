@@ -53,6 +53,7 @@ function build(label: Label, layer: number): THREE.Mesh | null {
     geo.dispose()
     return null
   }
+  liftOffSurface(geo, layer)
   // DecalGeometry is in world space: bring it into the part's space so it moves with it
   geo.applyMatrix4(mesh.matrixWorld.clone().invert())
   const tex = assetTexture(label.asset, true)
@@ -79,6 +80,27 @@ function build(label: Label, layer: number): THREE.Mesh | null {
   decal.userData.labelId = label.id
   mesh.add(decal)
   return decal
+}
+
+/**
+ * Lifts the decal a hair off the part (world space, before it is brought into the part's space).
+ * The fast view only needs its polygon offset, but the final render traces real rays: a decal lying
+ * exactly on the surface lets a ray that passes through its transparent pixels step past the part's
+ * own surface too, and the part looks see-through wherever a label is. The lift stays well above the
+ * path tracer's ray offset ((|coordinate| + 1) × 1e-4) and far below anything visible.
+ */
+function liftOffSurface(geo: THREE.BufferGeometry, layer: number) {
+  const pos = geo.attributes.position
+  const nrm = geo.attributes.normal
+  let max = 0
+  for (let i = 0; i < pos.count; i++) max = Math.max(max, Math.abs(pos.getX(i)), Math.abs(pos.getY(i)), Math.abs(pos.getZ(i)))
+  const d = (max + 1) * 4e-4 * (1 + layer)
+  const v = new THREE.Vector3()
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(nrm, i).normalize().multiplyScalar(d)
+    pos.setXYZ(i, pos.getX(i) + v.x, pos.getY(i) + v.y, pos.getZ(i) + v.z)
+  }
+  pos.needsUpdate = true
 }
 
 /** Drops triangles facing away from the projection (else thin parts get the logo on both sides). */

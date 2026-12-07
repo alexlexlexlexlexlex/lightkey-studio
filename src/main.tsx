@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
-import { ensureLang } from './i18n'
+import { ensureLang, t } from './i18n'
 import { useStore } from './store'
 import { installApi } from './lib/api'
 import { isDesktop, openLinksInBrowser } from './lib/desktop'
@@ -35,8 +35,25 @@ if (import.meta.env.DEV) {
 // Installable app: offline cache (production builds only, see pwa/sw-template.js)
 if (import.meta.env.PROD && 'serviceWorker' in navigator && !isDesktop) {
   addEventListener('load', () => {
-    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch((err) => {
-      console.warn('Service worker non enregistré', err)
+    navigator.serviceWorker
+      .register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })
+      .then((reg) => {
+        // a tab left open for days also hears about new versions
+        const check = () => reg.update().catch(() => {})
+        setInterval(check, 60 * 60 * 1000)
+        document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check())
+      })
+      .catch((err) => {
+        console.warn('Service worker non enregistré', err)
+      })
+    // a newer version took over (the worker activates at once): this page still runs the old code
+    const updating = !!navigator.serviceWorker.controller
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!updating) return // first install: this page already runs the latest code
+      useStore.getState().notify('info', t('Une nouvelle version de Lightkey Studio est prête : rechargez pour l’utiliser.'), {
+        label: t('Recharger'),
+        run: () => location.reload(),
+      })
     })
   })
 }

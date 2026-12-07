@@ -1,6 +1,6 @@
 [package]
 name = "lightkey-studio"
-version = "0.17.3"
+version = "0.17.4"
 description = "Lightkey Studio — product visualization (desktop app)"
 license = "MIT"
 edition = "2021"
