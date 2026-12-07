@@ -25,7 +25,7 @@ CONTENT = {
                 'and export — no installation, no account, your files never leave your computer.',
         'cta_app': 'Open the app', 'cta_code': 'View on GitHub',
         'mobile_note': 'Designed for a computer: on a phone you can view the demo, editing needs a mouse and a wide screen.',
-        'note': 'Works in Chrome, Edge, Firefox and Safari · installable as a desktop app (Chrome, Edge) · works offline once installed',
+        'note': 'Works in Chrome, Edge, Firefox and Safari · desktop app for Windows, macOS and Linux · works offline once installed',
         'hero_alt': 'Exploded view of an insulated bottle with numbered callouts, rendered in Lightkey Studio',
         'gallery_title': 'What you can make',
         'gallery_sub': 'Every image below was rendered by Lightkey Studio from the built-in demo model.',
@@ -68,7 +68,13 @@ CONTENT = {
             ('Documents', '—', 'A3 PDF board, stand-alone HTML viewer'),
             ('Projects', '.lightkey', '.lightkey'),
         ],
-        'install_title': 'Install it like a desktop app',
+        'install_title': 'Install it on your computer',
+        'download_sub': 'The desktop app: its own window, works offline, opens .lightkey and .step files with a double-click.',
+        'download_os': ['Windows', 'macOS', 'Linux'],
+        'download_hint': ['Installer (.exe)', 'Intel & Apple silicon (.dmg)', 'AppImage'],
+        'download_more': 'Other packages (.msi, .deb, .rpm) and all versions on the <a href="{releases}">releases page</a>. '
+                         'The apps are not signed yet: see <a href="{first}">the first launch</a> (one extra click).',
+        'browser_title': 'Or install it from your browser',
         'install_steps': [
             'Open <a href="./app/">the app</a> in <strong>Chrome</strong> or <strong>Edge</strong>.',
             'Click <strong>“Install the app”</strong> in the top bar (or the install icon in the address bar).',
@@ -78,7 +84,7 @@ CONTENT = {
         'faq_title': 'Frequently asked questions',
         'faq': [
             ('Is Lightkey Studio free?', 'Yes. It is free and open source under the MIT license. There is no account, subscription or watermark.'),
-            ('Do I need to install anything?', 'No. It runs in a modern web browser. You can optionally install it as a desktop app (PWA) for offline use.'),
+            ('Do I need to install anything?', 'No. It runs in a modern web browser. You can also download the desktop app for Windows, macOS or Linux, or install it from Chrome or Edge, to use it offline.'),
             ('Are my CAD files uploaded to a server?', 'No. Everything is processed locally in your browser, including the STEP conversion, which runs in WebAssembly on your machine.'),
             ('Which CAD software does it work with?', 'Any software that exports STEP or IGES — Fusion 360, SolidWorks, Onshape, Inventor, CATIA, Creo, FreeCAD — plus glTF/GLB and OBJ meshes from Blender or SketchUp.'),
             ('Can it make exploded views and cross-sections?', 'Yes. Exploded views can be animated and exported to video; sections have filled or hatched caps and can be swept in animations.'),
@@ -104,7 +110,7 @@ CONTENT = {
                 'exportez — sans installation, sans compte, vos fichiers ne quittent jamais votre ordinateur.',
         'cta_app': "Ouvrir l'application", 'cta_code': 'Voir sur GitHub',
         'mobile_note': 'Conçu pour un ordinateur : sur téléphone vous pouvez regarder la démo, l’édition demande une souris et un grand écran.',
-        'note': 'Chrome, Edge, Firefox et Safari · installable comme un logiciel (Chrome, Edge) · fonctionne hors ligne une fois installé',
+        'note': 'Chrome, Edge, Firefox et Safari · appli de bureau Windows, macOS et Linux · fonctionne hors ligne une fois installé',
         'hero_alt': 'Vue éclatée annotée d’une gourde isotherme, rendue avec Lightkey Studio',
         'gallery_title': 'Ce que vous pouvez produire',
         'gallery_sub': 'Toutes ces images ont été rendues par Lightkey Studio à partir du modèle de démonstration.',
@@ -147,7 +153,13 @@ CONTENT = {
             ('Documents', '—', 'Planche A3 PDF, visionneuse HTML autonome'),
             ('Projets', '.lightkey', '.lightkey'),
         ],
-        'install_title': 'L’installer comme un logiciel',
+        'install_title': 'L’installer sur votre ordinateur',
+        'download_sub': 'L’application de bureau : sa propre fenêtre, fonctionne hors ligne, ouvre les .lightkey et .step par double-clic.',
+        'download_os': ['Windows', 'macOS', 'Linux'],
+        'download_hint': ['Installateur (.exe)', 'Intel et Apple silicon (.dmg)', 'AppImage'],
+        'download_more': 'Autres paquets (.msi, .deb, .rpm) et toutes les versions sur la <a href="{releases}">page des versions</a>. '
+                         'Les applis ne sont pas encore signées : voir <a href="{first}">le premier lancement</a> (un clic de plus).',
+        'browser_title': 'Ou l’installer depuis le navigateur',
         'install_steps': [
             'Ouvrez <a href="../app/">l’application</a> dans <strong>Chrome</strong> ou <strong>Edge</strong>.',
             'Cliquez <strong>« Installer l\'application »</strong> dans la barre du haut (ou l’icône d’installation de la barre d’adresse).',
@@ -157,7 +169,7 @@ CONTENT = {
         'faq_title': 'Questions fréquentes',
         'faq': [
             ('Lightkey Studio est-il gratuit ?', 'Oui, gratuit et open source sous licence MIT, sans compte, sans abonnement et sans filigrane.'),
-            ('Faut-il installer quelque chose ?', 'Non, il fonctionne dans un navigateur récent. Vous pouvez aussi l’installer comme une application (PWA) pour l’utiliser hors ligne.'),
+            ('Faut-il installer quelque chose ?', 'Non, il fonctionne dans un navigateur récent. Vous pouvez aussi télécharger l’application de bureau pour Windows, macOS ou Linux, ou l’installer depuis Chrome ou Edge, pour l’utiliser hors ligne.'),
             ('Mes fichiers CAO sont-ils envoyés sur un serveur ?', 'Non. Tout est traité localement dans le navigateur, y compris la conversion STEP, qui tourne en WebAssembly sur votre machine.'),
             ('Avec quels logiciels de CAO fonctionne-t-il ?', 'Tout logiciel qui exporte en STEP ou IGES — Fusion 360, SolidWorks, Onshape, Inventor, CATIA, Creo, FreeCAD — ainsi que les maillages glTF/GLB et OBJ de Blender ou SketchUp.'),
             ('Peut-il faire des vues éclatées et des coupes ?', 'Oui. Les vues éclatées s’animent et s’exportent en vidéo ; les coupes ont des tranches remplies ou hachurées et peuvent être balayées en animation.'),
@@ -194,13 +206,13 @@ def page(lang: str) -> str:
                 'description': CONTENT['en']['description'],
                 'applicationCategory': 'DesignApplication',
                 'applicationSubCategory': '3D product rendering and technical illustration',
-                'operatingSystem': 'Web browser (Windows, macOS, Linux, ChromeOS)',
+                'operatingSystem': 'Web browser, Windows, macOS, Linux',
                 'softwareVersion': VERSION,
                 'isAccessibleForFree': True,
                 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'EUR'},
                 'license': 'https://opensource.org/licenses/MIT',
                 'installUrl': SITE + 'app/',
-                'downloadUrl': SITE + 'app/',
+                'downloadUrl': REPO + '/releases/latest',
                 'screenshot': [SITE + g[0] for g in CONTENT['en']['gallery']],
                 'image': SITE + 'media/og-image.jpg',
                 'featureList': [f[0] for f in CONTENT['en']['features']],
@@ -235,6 +247,14 @@ def page(lang: str) -> str:
     rows = ''.join(f'<tr><th scope="row">{escape(a)}</th><td>{escape(b)}</td><td>{escape(d)}</td></tr>' for a, b, d in c['formats'])
     head = ''.join(f'<th scope="col">{escape(h)}</th>' for h in c['formats_head'])
     steps = ''.join(f'<li>{s}</li>' for s in c['install_steps'])
+    # desktop installers of this version (built by .github/workflows/desktop.yml for each v* tag)
+    dl = f'{REPO}/releases/download/v{VERSION}/Lightkey.Studio_{VERSION}'
+    files = [f'{dl}_x64-setup.exe', f'{dl}_universal.dmg', f'{dl}_amd64.AppImage']
+    downloads = ''.join(
+        f'<a class="btn dl" href="{u}" download><span>{escape(os_)}</span><small>{escape(h)}</small></a>'
+        for u, os_, h in zip(files, c['download_os'], c['download_hint'])
+    )
+    more = c['download_more'].format(releases=f'{REPO}/releases/latest', first=f'{REPO}/blob/main/docs/DESKTOP.md#first-launch-the-apps-are-not-signed-yet')
     faq = ''.join(f'<details><summary>{escape(q)}</summary><p>{escape(a)}</p></details>' for q, a in c['faq'])
     links = ' · '.join(f'<a href="{u}">{escape(t)}</a>' for t, u in c['links'])
 
@@ -294,6 +314,10 @@ def page(lang: str) -> str:
   </div></section>
   <section id="install"><div class="wrap">
     <h2>{escape(c["install_title"])}</h2>
+    <p class="sub">{escape(c["download_sub"])}</p>
+    <div class="downloads">{downloads}</div>
+    <p class="more">{more} · v{VERSION}</p>
+    <h3>{escape(c["browser_title"])}</h3>
     <ol class="steps">{steps}</ol>
     <p class="sub">{c["install_note"]}</p>
   </div></section>
