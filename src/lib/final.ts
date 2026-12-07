@@ -9,6 +9,7 @@ import { realScale } from './overlay'
 import { lightFrame } from './lighting'
 import { getAsset } from './assets'
 import { hideNonProduct, withShadowsOnly } from './scenefilter'
+import { reflectionHooks } from '../components/Lights'
 import { aiDenoiserSupported, denoiseHDR, loadDenoiser } from './denoise'
 
 /**
@@ -16,8 +17,9 @@ import { aiDenoiserSupported, denoiseHDR, loadDenoiser } from './denoise'
  * reflections, soft shadows, indirect light and physical depth of field. Used by the "final" export
  * engine, the render queue and the live "final preview" in the viewport.
  *
- * Helpers (outlines, contact shadows, mirror floor, light markers, flows…) are hidden while tracing;
- * a studio "sweep" backdrop catches shadows and reflections on solid backgrounds. The traced image is
+ * Helpers (outlines, contact shadows, mirror floor, light markers, flows…) are hidden while tracing.
+ * On solid backgrounds the view's own ground (soft shadow, mirror reflection) is put under the traced
+ * product; a studio "sweep" is traced only behind an HDRI or a photo, when asked for. The traced image is
  * then denoised, tone-mapped, graded and composited over the background exactly like the fast renderer.
  */
 
@@ -133,19 +135,86 @@ function fadeMask() {
   return fade
 }
 
+/** Solid colour behind the product (no HDRI, no photo). */
+const solidBackground = () => {
+  const st = useStore.getState()
+  return !st.showEnvBackground && !(st.backplate.on && st.backplate.asset)
+}
+
+/** Physical studio floor / backdrop traced with the product: only behind an HDRI or a photo, when asked for. */
 function wantsSweep() {
   const st = useStore.getState()
   if (st.final.floor === 'none') return false
-  // an HDRI or a photo behind: the backdrop only when asked for
-  if (st.showEnvBackground || (st.backplate.on && st.backplate.asset)) return st.final.floor === 'sweep'
-  // solid light background: a physical white backdrop bounces a lot of light onto the product and
-  // washes it out (+40 % on a front face, measured). Instead the background stays the exact colour
-  // and the soft ground shadow of the view is composited — the final render looks like the view.
-  // Dark backgrounds keep the glossy floor (reflections, no light added).
-  return isDarkBackground()
+  // On a solid background the view's own floor is used instead (see captureBackdrop): a physical
+  // white backdrop washed the product out (+40 % on a front face, measured), and a physical glossy
+  // floor reflected the studio lights as a grey halo while it mirrored the product 3 to 5 times less
+  // than the view's mirror. The final render now matches the view there.
+  return !solidBackground() && st.final.floor === 'sweep'
 }
 
-const isDarkBackground = () => new THREE.Color(useStore.getState().bgColor).getHSL({ h: 0, s: 0, l: 0 }).l < 0.15
+/**
+ * The view's ground on the exact background colour: soft shadow and mirror reflection, as the fast
+ * view draws them. The product hides the floor behind it (depth only) but stays visible in the mirror.
+ * Captured from the drawing buffer (display values), then put under the traced product.
+ */
+function captureBackdrop(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, into: THREE.FramebufferTexture | null) {
+  const st = useStore.getState()
+  const size = gl.getDrawingBufferSize(new THREE.Vector2())
+  const mats: THREE.Material[] = []
+  for (const p of st.parts) {
+    mats.push(...[p.mesh.material].flat())
+    for (const c of p.mesh.children) if (c.userData.labelHelper) mats.push(...[(c as THREE.Mesh).material].flat())
+  }
+  const saved = mats.map((m) => m.colorWrite)
+  // same things hidden as for the path tracer (helpers, flows…), but the view's ground is kept
+  const parts = new Set<THREE.Object3D>(st.parts.map((p) => p.mesh))
+  const undo: (() => void)[] = []
+  const walk = (o: THREE.Object3D) => {
+    if (!o.visible) return
+    if (o.userData.groundLayer && st.final.floor !== 'none') return // shadow catcher, contact shadows, mirror: as in the view
+    const hide =
+      o.userData.groundLayer ||
+      o.userData.captureHidden ||
+      o.userData.pathHidden ||
+      o.userData.displayHelper ||
+      o.userData.finalFloor ||
+      ((o as THREE.Mesh).isMesh && !parts.has(o) && !o.userData.labelHelper && !o.userData.keepInFinal) ||
+      (o as THREE.Line).isLine ||
+      (o as THREE.Points).isPoints
+    if (hide) {
+      o.visible = false
+      undo.push(() => (o.visible = true))
+      return
+    }
+    o.children.forEach(walk)
+  }
+  scene.children.forEach(walk)
+  const bg = scene.background
+  scene.background = new THREE.Color(st.bgColor)
+  mats.forEach((m) => (m.colorWrite = false))
+  reflectionHooks.before = () => mats.forEach((m, i) => (m.colorWrite = saved[i]))
+  reflectionHooks.after = () => mats.forEach((m) => (m.colorWrite = false))
+  try {
+    gl.setRenderTarget(null)
+    gl.render(scene, camera)
+    let tex = into
+    if (!tex || tex.image.width !== size.x || tex.image.height !== size.y) {
+      tex?.dispose()
+      tex = new THREE.FramebufferTexture(size.x, size.y)
+    }
+    gl.copyFramebufferToTexture(tex)
+    return tex
+  } finally {
+    reflectionHooks.before = reflectionHooks.after = undefined
+    mats.forEach((m, i) => (m.colorWrite = saved[i]))
+    scene.background = bg
+    undo.reverse().forEach((f) => f())
+  }
+}
+
+/** view's ground captured for the final render / the live preview (solid backgrounds) */
+let renderBackdrop: THREE.FramebufferTexture | null = null
+let previewBackdrop: THREE.FramebufferTexture | null = null
 
 function placeSweep(scene: THREE.Scene, camera: THREE.Camera) {
   const st = useStore.getState()
@@ -262,7 +331,7 @@ let denoiseTarget: THREE.WebGLRenderTarget | null = null
 let backTex: THREE.Texture | null = null
 
 /** Draws the traced image to the canvas (current viewport / output size). */
-function present(gl: THREE.WebGLRenderer, transparent: boolean, denoised?: THREE.Texture) {
+function present(gl: THREE.WebGLRenderer, transparent: boolean, denoised?: THREE.Texture, backdrop?: THREE.Texture | null) {
   const st = useStore.getState()
   const p = pt!
   let tex: THREE.Texture = denoised ?? p.target.texture
@@ -284,11 +353,16 @@ function present(gl: THREE.WebGLRenderer, transparent: boolean, denoised?: THREE
   gl.toneMappingExposure = Math.pow(2, style.exposure)
   u.tTrace.value = tex
   const photo = st.backplate.on && st.backplate.asset && !st.showEnvBackground && !transparent ? getAsset(st.backplate.asset) : null
-  u.bgMode.value = transparent || st.showEnvBackground ? 0 : photo?.canvas ? 2 : 1
+  u.bgMode.value = transparent || st.showEnvBackground ? 0 : photo?.canvas || backdrop ? 2 : 1
   // display values (the final shader composites after tone mapping)
   const bg = new THREE.Color(st.bgColor).getRGB(new THREE.Color(), THREE.SRGBColorSpace)
   u.bgColor.value.set(bg.r, bg.g, bg.b)
-  if (photo?.canvas) {
+  if (backdrop && !photo && u.bgMode.value === 2) {
+    // the view's ground on the background colour, pixel for pixel
+    u.tBack.value = backdrop
+    u.backScale.value.set(1, 1)
+    u.backOffset.value.set(0, 0)
+  } else if (photo?.canvas) {
     if (!backTex || backTex.image !== photo.canvas) {
       backTex?.dispose()
       backTex = new THREE.Texture(photo.canvas)
@@ -411,7 +485,9 @@ export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ 
   // ground shadow without a traced floor (environment or photo background): the viewport's soft
   // shadow is rendered on its own and multiplied over the traced image
   let shadowLayer: HTMLCanvasElement | null = null
-  if (st.groundShadow && !st.transparentCapture && !wantsSweep()) {
+  // solid background: the view's ground (shadow, mirror reflection) goes under the product as is
+  const backdrop = !st.transparentCapture && solidBackground() ? (renderBackdrop = captureBackdrop(gl, scene, camera, renderBackdrop)) : null
+  if (!backdrop && st.groundShadow && !st.transparentCapture && !wantsSweep()) {
     shadowLayer = withShadowsOnly(scene, () => {
       gl.render(scene, camera)
       const c = document.createElement('canvas')
@@ -496,7 +572,7 @@ export async function renderFinalBlob(opts: { label?: string } = {}): Promise<{ 
         denoised.needsUpdate = true
       }
     }
-    present(gl, st.transparentCapture, denoised ?? undefined)
+    present(gl, st.transparentCapture, denoised ?? undefined, backdrop)
     denoised?.dispose()
     canvas = composite(w, h, crop)
     if (shadowLayer) {
@@ -550,6 +626,10 @@ export function previewFrame(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera
   const st = useStore.getState()
   if (!st.model) return false
   const p = tracer(gl)
+  // solid background: the view's ground goes under the product, captured again whenever the image restarts
+  const solid = solidBackground()
+  const restart = previewDirty || scene.environment !== lastEnv || !camera.matrixWorld.equals(lastCam) || !camera.projectionMatrix.equals(lastProj)
+  if (solid && (restart || !previewBackdrop)) previewBackdrop = captureBackdrop(gl, scene, camera, previewBackdrop)
   const restore = prepareScene(scene, camera, false)
   try {
     if (previewDirty || scene.environment !== lastEnv) {
@@ -589,7 +669,7 @@ export function previewFrame(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera
         viewportApi.invalidate?.()
       })
     }
-    present(gl, false, previewAi.tex ?? undefined)
+    present(gl, false, previewAi.tex ?? undefined, solid ? previewBackdrop : null)
   } finally {
     restore()
   }

@@ -89,7 +89,7 @@ export function EngineControls() {
             </div>
           )}
           <Hint>
-            {t('Tracé de chemins : verre, reflets, ombres douces et lumière indirecte exacts. Plus d’échantillons = moins de bruit. Sur un fond uni clair, l’ombre douce de la vue est posée sur la couleur exacte du fond ; sur un fond sombre, « Cyclo » ajoute un sol brillant qui reflète le produit.')}
+            {t('Tracé de chemins : verre, reflets, ombres douces et lumière indirecte exacts. Plus d’échantillons = moins de bruit. Sur un fond uni, le sol de la vue (ombre douce, reflet) est repris tel quel sous le produit : le rendu final ressemble à la vue. « Cyclo » sert avec une HDRI ou une photo en fond.')}
             {sectionOn && ` ${t('La coupe n’est pas prise en charge : le produit est rendu entier.')}`}
           </Hint>
         </div>

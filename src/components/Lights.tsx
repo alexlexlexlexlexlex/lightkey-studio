@@ -37,7 +37,7 @@ export function PostRenderer() {
     loadFinal()
     const keys = [
       'model', 'parts', 'matVersion', 'explode', 'renderStyle', 'xrayOpacity', 'labels', 'assetVersion', 'lights', 'envLights',
-      'envId', 'envIntensity', 'envRotation', 'showEnvBackground', 'bgBlur', 'bgColor', 'backplate', 'groundReflect', 'final', 'isolated', 'dof',
+      'envId', 'envIntensity', 'envRotation', 'showEnvBackground', 'bgBlur', 'bgColor', 'backplate', 'groundReflect', 'groundShadow', 'final', 'isolated', 'dof',
     ] as const
     return useStore.subscribe((s, prev) => {
       if (keys.some((k) => s[k] !== prev[k])) finalMod?.markPreviewDirty()

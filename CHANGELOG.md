@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.17.5] - 2026-12-07
+
+### Fixed
+- Final renders on a dark solid background (e.g. the "Deep black" packshot) did not look like the
+  view: the product's reflection on the floor was 3 to 5 times weaker, and seen from higher up the
+  glossy floor reflected the studio lights as a large grey halo the view never shows. The final
+  render was tracing its own physical floor. On every solid background it now puts the view's own
+  ground (soft shadow and mirror reflection, exactly as set in the Light panel) under the traced
+  product, in exports and in the live final-quality preview. Measured on the demo: identical
+  reflection, product within 2 levels out of 255 of the view, on black and on white.
+- The "Sweep" studio floor is now only traced behind an HDRI or a photo, when chosen; the premium
+  packshots use "Auto".
+
 ## [0.17.4] - 2026-12-07
 
 ### Fixed

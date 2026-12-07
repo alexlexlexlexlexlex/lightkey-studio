@@ -9,7 +9,9 @@ from html import escape
 
 SITE = 'https://alexlexlexlexlexlex.github.io/lightkey-studio/'
 REPO = 'https://github.com/alexlexlexlexlexlex/lightkey-studio'
-VERSION = '0.17.4'
+VERSION = '0.17.5'
+# desktop installers linked from the page: the latest PUBLISHED release (a draft's files are not public yet)
+DESKTOP_VERSION = '0.17.4'
 
 CONTENT = {
     'en': {
@@ -248,7 +250,7 @@ def page(lang: str) -> str:
     head = ''.join(f'<th scope="col">{escape(h)}</th>' for h in c['formats_head'])
     steps = ''.join(f'<li>{s}</li>' for s in c['install_steps'])
     # desktop installers of this version (built by .github/workflows/desktop.yml for each v* tag)
-    dl = f'{REPO}/releases/download/v{VERSION}/Lightkey.Studio_{VERSION}'
+    dl = f'{REPO}/releases/download/v{DESKTOP_VERSION}/Lightkey.Studio_{DESKTOP_VERSION}'
     files = [f'{dl}_x64-setup.exe', f'{dl}_universal.dmg', f'{dl}_amd64.AppImage']
     downloads = ''.join(
         f'<a class="btn dl" href="{u}" download><span>{escape(os_)}</span><small>{escape(h)}</small></a>'
@@ -318,7 +320,7 @@ def page(lang: str) -> str:
     <h2>{escape(c["install_title"])}</h2>
     <p class="sub">{escape(c["download_sub"])}</p>
     <div class="downloads">{downloads}</div>
-    <p class="more">{more} · v{VERSION}</p>
+    <p class="more">{more} · v{DESKTOP_VERSION}</p>
     <h3>{escape(c["browser_title"])}</h3>
     <ol class="steps">{steps}</ol>
     <p class="sub">{c["install_note"]}</p>

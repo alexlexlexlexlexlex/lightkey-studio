@@ -86,7 +86,7 @@ export async function applyPackshot(look: PackshotLook) {
     renderEngine: 'final',
     // clean in a few minutes on an ordinary GPU: 6 bounces are enough for opaque products, the
     // denoiser cleans the rest and the time limit keeps the computer usable (all adjustable)
-    final: { ...DEFAULT_FINAL, samples: 64, bounces: 5, transmissive: 6, glossyFilter: 0.2, denoise: 0.45, timeLimit: 180, floor: 'sweep', autoWhite: look !== 'black' },
+    final: { ...DEFAULT_FINAL, samples: 64, bounces: 5, transmissive: 6, glossyFilter: 0.2, denoise: 0.45, timeLimit: 180, floor: 'auto', autoWhite: look !== 'black' },
     explode: { ...st.explode, amount: 0 },
     section: { ...st.section, enabled: false },
     selection: [],
