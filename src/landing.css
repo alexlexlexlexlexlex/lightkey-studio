@@ -90,3 +90,7 @@ footer .wrap { display: grid; gap: 8px; }
 .btn.dl:hover { border-color: var(--accent); }
 section p.more { color: var(--muted); font-size: 13px; margin: 14px 0 36px; max-width: 760px; }
 section h3 { font-size: 18px; margin: 0 0 8px; }
+.hero .cta-dl { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 14px; color: var(--muted); font-size: 14px; }
+.hero .cta-dl span { margin-right: 4px; }
+.btn.small { padding: 6px 12px; font-size: 14px; border-radius: 8px; }
+.btn.small:hover { border-color: var(--accent); }

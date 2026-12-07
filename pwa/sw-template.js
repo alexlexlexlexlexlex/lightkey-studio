@@ -47,7 +47,8 @@ self.addEventListener('fetch', (event) => {
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      // always ask the server (a quick "not modified" when nothing changed): pages are never stale
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           const copy = res.clone()
           caches.open(APP_CACHE).then((c) => c.put(req.url.split('?')[0], copy))

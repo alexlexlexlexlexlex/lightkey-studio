@@ -23,7 +23,7 @@ CONTENT = {
         'lead': 'Lightkey Studio turns your CAD models into packshots, annotated technical views, turntable videos and '
                 'presentation boards. Import STEP files from Fusion 360, SolidWorks or Onshape, apply realistic materials '
                 'and export — no installation, no account, your files never leave your computer.',
-        'cta_app': 'Open the app', 'cta_code': 'View on GitHub',
+        'cta_app': 'Open the app', 'cta_code': 'View on GitHub', 'cta_download': 'Download the desktop app:',
         'mobile_note': 'Designed for a computer: on a phone you can view the demo, editing needs a mouse and a wide screen.',
         'note': 'Works in Chrome, Edge, Firefox and Safari · desktop app for Windows, macOS and Linux · works offline once installed',
         'hero_alt': 'Exploded view of an insulated bottle with numbered callouts, rendered in Lightkey Studio',
@@ -108,7 +108,7 @@ CONTENT = {
         'lead': 'Lightkey Studio transforme vos modèles CAO en packshots, vues techniques annotées, vidéos de présentation et '
                 'planches PDF. Importez vos STEP depuis Fusion 360, SolidWorks ou Onshape, appliquez des matériaux réalistes et '
                 'exportez — sans installation, sans compte, vos fichiers ne quittent jamais votre ordinateur.',
-        'cta_app': "Ouvrir l'application", 'cta_code': 'Voir sur GitHub',
+        'cta_app': "Ouvrir l'application", 'cta_code': 'Voir sur GitHub', 'cta_download': 'Télécharger l’application de bureau :',
         'mobile_note': 'Conçu pour un ordinateur : sur téléphone vous pouvez regarder la démo, l’édition demande une souris et un grand écran.',
         'note': 'Chrome, Edge, Firefox et Safari · appli de bureau Windows, macOS et Linux · fonctionne hors ligne une fois installé',
         'hero_alt': 'Vue éclatée annotée d’une gourde isotherme, rendue avec Lightkey Studio',
@@ -254,6 +254,7 @@ def page(lang: str) -> str:
         f'<a class="btn dl" href="{u}" download><span>{escape(os_)}</span><small>{escape(h)}</small></a>'
         for u, os_, h in zip(files, c['download_os'], c['download_hint'])
     )
+    hero_dl = ''.join(f'<a class="btn small" href="{u}" download>⬇ {escape(os_)}</a>' for u, os_ in zip(files, c['download_os']))
     more = c['download_more'].format(releases=f'{REPO}/releases/latest', first=f'{REPO}/blob/main/docs/DESKTOP.md#first-launch-the-apps-are-not-signed-yet')
     faq = ''.join(f'<details><summary>{escape(q)}</summary><p>{escape(a)}</p></details>' for q, a in c['faq'])
     links = ' · '.join(f'<a href="{u}">{escape(t)}</a>' for t, u in c['links'])
@@ -296,6 +297,7 @@ def page(lang: str) -> str:
     <h1>{escape(c["h1"])}</h1>
     <p class="lead">{escape(c["lead"])}</p>
     <div class="cta"><a class="btn primary" href="{rel}app/">{escape(c["cta_app"])} →</a><a class="btn" href="{REPO}">{escape(c["cta_code"])}</a></div>
+    <div class="cta-dl"><span>{escape(c["cta_download"])}</span>{hero_dl}</div>
     <p class="note">{escape(c["note"])}</p>
     <p class="note mobile-only">{escape(c["mobile_note"])}</p>
     <figure><img src="/media/hero.jpg" alt="{escape(c["hero_alt"])}" width="1920" height="1080" fetchpriority="high" /></figure>
